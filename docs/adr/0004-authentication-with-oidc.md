@@ -1,0 +1,58 @@
+---
+status: Accepted
+date: 2026-12-15
+---
+
+# 0004. Authentication with OIDC
+
+## Context and problem statement
+
+Users must sign in securely from a PWA on iPhone, and later possibly from a Capacitor app. We do not want to build or operate password storage, email verification, password reset or social login ourselves.
+
+## Decision drivers
+
+- No custom credential handling
+- Free or nearly free at small scale
+- Works for a browser PWA now and a native wrapper later
+- Avoid lock-in to one identity provider
+- Local development without cloud dependencies
+
+## Considered options
+
+1. **Authorization Code + PKCE in the PWA**, Spring Boot as an OAuth2 Resource Server
+2. **Backend-for-Frontend (BFF):** Spring performs the login, and the browser only holds a secure session cookie
+3. Custom username/password authentication in Spring
+
+## Decision outcome
+
+Chosen option: **Option 1**.
+
+- **Identity providers:** Amazon Cognito in production, using its hosted Managed Login. Keycloak runs locally in Docker for development and tests. The application only relies on standard OIDC, so either provider works.
+- **Login methods:** email + password and Google at first. Sign in with Apple is added once a paid Apple Developer account exists.
+- **Frontend:** Angular uses Authorization Code with PKCE. Access tokens are short-lived, and refresh tokens rotate.
+- **Backend:** Spring Security Resource Server validates JWTs against the provider's JWKS.
+- **Authentication vs authorisation:** the token only proves identity (the `sub` claim). Spaces, memberships and roles live in our own database (ADR-0003). No group or role claims are configured in the identity provider.
+- **MFA:** optional TOTP can be enabled in Cognito later. Nothing to design now.
+
+### Consequences
+
+- Good, because we store no passwords, and Cognito's free tier (10,000 monthly users for direct and social sign-in, with no expiry) covers us.
+- Good, because changing provider means changing configuration, not code.
+- Good, because the flow works the same for the PWA and for a future Capacitor app.
+- Bad, because tokens are reachable by JavaScript in the browser. We mitigate this with short token lifetimes, refresh token rotation and a strict Content Security Policy.
+- Bad, because Keycloak and Cognito differ in details (claims, logout). Integration tests run against Keycloak, and the skeleton is verified against Cognito in Phase 1.
+
+## Pros and cons of the options
+
+### BFF
+
+- Good, because tokens never reach the browser, which is the most secure browser pattern.
+- Bad, because it needs server-side sessions, more moving parts and extra care with cookies in a Capacitor app. We can revisit it if the risk profile changes.
+
+### Custom authentication
+
+- Bad, because it means owning password security, resets and verification, which is high risk with no benefit.
+
+## More information
+
+- [Amazon Cognito pricing](https://aws.amazon.com/cognito/pricing)

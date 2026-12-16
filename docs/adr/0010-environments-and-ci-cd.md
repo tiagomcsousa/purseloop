@@ -1,0 +1,55 @@
+---
+status: Accepted
+date: 2026-12-15
+---
+
+# 0010. Environments and CI/CD
+
+## Context and problem statement
+
+We need a way to build, test and deploy safely and cheaply, with one developer and two users.
+
+## Decision drivers
+
+- Every change is tested before it reaches users
+- No cost for idle environments
+- Fast feedback on pull requests
+- No long-lived cloud credentials
+
+## Considered options
+
+1. Local + production, GitHub Actions, deploy on merge
+2. Local + staging + production
+3. Manual deployments
+
+## Decision outcome
+
+Chosen option: **Option 1**.
+
+### Environments
+
+- **Local:** Docker Compose with PostgreSQL and Keycloak. Backend and frontend run natively. Integration tests use Testcontainers.
+- **Production:** AWS, as described in ADR-0007.
+- **Staging** is not created yet. It is added before a public launch (see deferred decisions).
+
+### CI/CD (GitHub Actions, free for public repositories)
+
+- **On pull request:** build and test whatever changed (path filters per `backend/`, `frontend/`, `infra/`), lint, run the translation key check (ADR-0006), and `cdk diff` for infrastructure changes.
+- **On merge to `main`:** build, then deploy to production with `cdk deploy`, using GitHub OIDC to assume an AWS role. No stored AWS keys.
+- Branch protection requires green CI before merging (ADR-0002).
+
+### Consequences
+
+- Good, because CI costs nothing and deployment needs no manual steps.
+- Bad, because there is no pre-production environment in AWS, so DSQL-specific behaviour is first seen in production. We mitigate this by keeping SQL within the DSQL-compatible subset and verifying early in Phase 1.
+
+## Pros and cons of the options
+
+### Staging environment
+
+- Good, because it is a production-like test before release.
+- Bad, because it doubles the infrastructure for two users. It is deferred.
+
+### Manual deployments
+
+- Bad, because they are error-prone and not reproducible.

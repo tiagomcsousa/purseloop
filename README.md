@@ -1,3 +1,55 @@
 # Purseloop
 
-Personal finances and shared expenses, in one app. Work in progress.
+> Personal finances and household management in one app.
+
+Purseloop is a personal and portfolio project: a single app to manage personal finances, shared expenses with other people, and (later) household logistics such as a shared shopping list and a pantry.
+
+**Status:** Phase 0 (foundational decisions). No application code yet.
+
+## Modules
+
+| Module | What it does | Phase |
+|---|---|---|
+| Personal finance | Track your own expenses and incomes in a private personal space | 2 |
+| Groups and split expenses | Households, trips and friend groups that track shared expenses and "who owes whom" | 3 |
+| Shopping list | Shared, offline-first shopping list | 4 (future) |
+| Pantry | Products with opening and expiry dates, with alerts | 5 (future) |
+
+See the [roadmap](docs/roadmap.md).
+
+## Stack
+
+- **Frontend:** Angular (standalone, signals, zoneless) + Ionic components, delivered as a PWA. Capacitor can wrap it later for the app stores.
+- **Backend:** Java + Spring Boot as a modular monolith (Spring Modulith), Flyway migrations.
+- **Database:** Aurora DSQL (PostgreSQL-compatible), see [ADR-0007](docs/adr/0007-serverless-hosting-on-aws.md).
+- **Auth:** OIDC. Amazon Cognito in production, Keycloak locally.
+- **Infrastructure:** AWS (Ireland, `eu-west-1`), defined with AWS CDK in TypeScript.
+- **CI/CD:** GitHub Actions.
+
+## Repository layout
+
+```
+backend/    Spring Boot modular monolith
+frontend/   Angular + Ionic PWA
+infra/      AWS CDK (TypeScript)
+docs/       Roadmap, ADRs, deferred decisions
+```
+
+## Foundations
+
+These choices were made before the ADR process started. They are summarised here rather than as retroactive ADRs.
+
+- **PWA first.** One Angular codebase for both of us on iPhone, with no native development needed. Capacitor keeps the App Store open as an option.
+- **Modular monolith.** One deployable unit with strict module boundaries (Spring Modulith). This gives clean separation without the operational cost of microservices.
+- **Multi-tenancy from day one.** Every record belongs to a space (see [ADR-0003](docs/adr/0003-tenancy-personal-space-and-groups.md)).
+- **Identifiers are UUIDs.** Money always carries its currency, and timestamps are UTC (see [ADR-0005](docs/adr/0005-money-and-time-representation.md)).
+- **GDPR by design.** EU hosting, data export, and a data model that makes deletion straightforward.
+- **English** for code and documentation. The product is available in Portuguese and English.
+
+## Architecture decisions
+
+All significant decisions are recorded as ADRs in [`docs/adr`](docs/adr/README.md). Open questions that were consciously postponed are tracked in [deferred decisions](docs/deferred-decisions.md).
+
+## License
+
+No license yet: all rights reserved. See [deferred decisions](docs/deferred-decisions.md).

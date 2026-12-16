@@ -1,0 +1,17 @@
+# Deferred decisions
+
+Decisions we consciously postponed, with the trigger that should bring each one back.
+
+| Topic | Current state | Revisit when |
+|---|---|---|
+| **License** | None. The public repository is "all rights reserved". | Before opening to the public or accepting contributions |
+| **Privacy policy and terms of service** | Not written | Same time as the license, before a public launch |
+| **Account deletion (GDPR right to erasure)** | Not implemented. The data model keeps all user data reachable from the user and their spaces, so deletion is a simple cascade. Planned approach: 30-day grace period, then hard delete; in shared groups, past entries remain attributed to "former member". | Legally required before a public launch |
+| **Sign in with Apple** | Not enabled. Needs a paid Apple Developer account. | When the Apple Developer account exists (also needed for the App Store) |
+| **Staging environment** | Only local and production | Before a public launch |
+| **PostgreSQL Row-Level Security** | Tenancy enforced in the application. RLS is likely unavailable in Aurora DSQL. | If we move to full PostgreSQL (Neon or RDS) |
+| **Currency conversion (FX rates)** | Amounts keep their original currency | Phase 2, when totals across currencies are needed |
+| **Offline sync strategy** | Not designed | Phase 4 (shopping list) |
+| **Optional MFA (TOTP)** | Supported by Cognito, not enabled | When there are users beyond the two of us |
+| **Public brand name** | "Purseloop" is the working name. No trademark check done. | Before a public launch |
+| **Terraform** | Not used. CDK chosen. | Optional learning exercise, no trigger |
