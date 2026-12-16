@@ -4,7 +4,7 @@
 
 Purseloop is a personal and portfolio project: a single app to manage personal finances, shared expenses with other people, and (later) household logistics such as a shared shopping list and a pantry.
 
-**Status:** Phase 0 (foundational decisions). No application code yet.
+**Status:** Phase 1 (walking skeleton), see the [Phase 1 plan](docs/phase-1-plan.md). Phase 0 decisions are recorded as [ADRs](docs/adr/README.md).
 
 ## Modules
 
