@@ -1,0 +1,26 @@
+# Working on Purseloop
+
+Purseloop is a personal finance and household management app: an Angular + Ionic PWA, a Spring Boot modular monolith and AWS serverless infrastructure. Start with the [README](README.md), the [roadmap](docs/roadmap.md) and the [ADRs](docs/adr/README.md). The current phase plan is [docs/phase-1-plan.md](docs/phase-1-plan.md).
+
+## How we work
+
+- **Step by step.** Propose a short plan and ask open questions before writing code. Wait for an OK before starting a step.
+- **One pull request per step**, on a short-lived branch, squash-merged (ADR-0002).
+- **Conventional Commits** with module scopes, for example `feat(finance): add income entry`.
+- **Explain new things.** The owner is an experienced Java/Spring and Angular developer, new to native mobile, Transloco, Aurora DSQL and Row-Level Security. Explain those when they come up.
+- **Everything in English:** code, comments, docs and commit messages. The product UI is PT and EN.
+- **Record decisions.** Significant decisions become ADRs (MADR format, `docs/adr/`). Postponed ones go in [deferred decisions](docs/deferred-decisions.md).
+
+## Hard rules
+
+- **Cost:** no surprise AWS spend. Guardrails are deployed before any application resource. Never add NAT gateways, load balancers, public IPv4 addresses, customer-managed KMS keys, Secrets Manager, provisioned database capacity or log groups without retention, unless a new ADR justifies it (ADR-0009). Tag every resource `project=purseloop`. Log retention is 14 days.
+- **Privacy:** never log personal data (emails, names, amounts, descriptions, tokens). Log only IDs (ADR-0011). Data stays in `eu-west-1`.
+- **Secrets:** the repository is public. Never commit emails, credentials, account IDs or tokens. Use GitHub secrets or deploy-time parameters.
+- **Tenancy:** every tenant-owned table has a `space_id`, and every query is scoped to the current user's spaces, enforced centrally (ADR-0003).
+- **Money and time:** exact decimal + ISO currency code, timestamps in UTC, calendar dates as `LocalDate`, UUIDs as identifiers (ADR-0005).
+- **SQL must run on Aurora DSQL** and local PostgreSQL. See the limits listed in the phase plan (one DDL per transaction, no triggers, `CREATE INDEX ASYNC`, optimistic concurrency).
+
+## Environment
+
+- The owner develops on **Windows**. Docker runs on Docker Desktop with WSL 2. Commands and scripts must work in PowerShell, or run through Gradle or npm, not bash only. Use `gradlew.bat` in instructions for local commands.
+- Local stack: Docker Compose with PostgreSQL and Keycloak. Production: AWS (ADR-0007), deployed with CDK in TypeScript (ADR-0008).
