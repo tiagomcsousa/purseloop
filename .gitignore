@@ -1,0 +1,20 @@
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+*.iml
+
+# Java
+target/
+build/
+.gradle/
+
+# Node / Angular / CDK
+node_modules/
+dist/
+.angular/
+cdk.out/
+
+# Env
+.env
+.env.*
