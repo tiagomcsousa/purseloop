@@ -1,0 +1,57 @@
+{
+  "realm": "purseloop",
+  "displayName": "Purseloop (local)",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "accessTokenLifespan": 300,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["en", "pt"],
+  "defaultLocale": "en",
+  "clients": [
+    {
+      "clientId": "purseloop-web",
+      "name": "Purseloop PWA",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      }
+    }
+  ],
+  "users": [
+    {
+      "id": "9da33b23-574e-41a2-a2f6-3b225f5b95ce",
+      "username": "ana",
+      "email": "ana@example.test",
+      "emailVerified": true,
+      "firstName": "Ana",
+      "lastName": "Test",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "purseloop", "temporary": false }]
+    },
+    {
+      "id": "d0bdf2ae-6ab6-45f7-bff3-43f7c83dc41d",
+      "username": "bruno",
+      "email": "bruno@example.test",
+      "emailVerified": true,
+      "firstName": "Bruno",
+      "lastName": "Test",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "purseloop", "temporary": false }]
+    }
+  ]
+}

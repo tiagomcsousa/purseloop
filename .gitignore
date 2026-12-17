@@ -3,6 +3,12 @@
 .idea/
 .vscode/
 *.iml
+# VS Code Java extension (Eclipse compiler) output and project files
+bin/
+.project
+.classpath
+.settings/
+.factorypath
 
 # Java
 target/
