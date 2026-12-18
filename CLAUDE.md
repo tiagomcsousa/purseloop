@@ -15,7 +15,8 @@ Purseloop is a personal finance and household management app: an Angular + Ionic
 
 - **Cost:** no surprise AWS spend. Guardrails are deployed before any application resource. Never add NAT gateways, load balancers, public IPv4 addresses, customer-managed KMS keys, Secrets Manager, provisioned database capacity or log groups without retention, unless a new ADR justifies it (ADR-0009). Tag every resource `project=purseloop`. Log retention is 14 days.
 - **Privacy:** never log personal data (emails, names, amounts, descriptions, tokens). Log only IDs (ADR-0011). Data stays in `eu-west-1`.
-- **Secrets:** the repository is public. Never commit emails, credentials, account IDs or tokens. Use GitHub secrets or deploy-time parameters.
+- **Secrets:** the repository is public. Never commit emails, credentials, account IDs or tokens. Use GitHub secrets or deploy-time parameters. The only exception is local test data (below).
+- **Local test data:** `compose.yaml` and `docker/keycloak/` may contain fake users and placeholder passwords, because they protect nothing real. Emails must use the reserved `example.test` domain (RFC 2606), services must bind to `127.0.0.1` only, and none of these values may ever be used outside the local stack. Keep the users listed in `backend/README.md` in step with the realm file.
 - **Tenancy:** every tenant-owned table has a `space_id`, and every query is scoped to the current user's spaces, enforced centrally (ADR-0003).
 - **Money and time:** exact decimal + ISO currency code, timestamps in UTC, calendar dates as `LocalDate`, UUIDs as identifiers (ADR-0005).
 - **SQL must run on Aurora DSQL** and local PostgreSQL. See the limits listed in the phase plan (one DDL per transaction, no triggers, `CREATE INDEX ASYNC`, optimistic concurrency).
@@ -23,7 +24,7 @@ Purseloop is a personal finance and household management app: an Angular + Ionic
 ## Environment
 
 - The owner develops on **Windows**. Docker runs on Docker Desktop with WSL 2. Commands and scripts must work in PowerShell, or run through Gradle or npm, not bash only. Use `gradlew.bat` in instructions for local commands.
-- Local stack: Docker Compose with PostgreSQL and Keycloak. Production: AWS (ADR-0007), deployed with CDK in TypeScript (ADR-0008).
+- Local stack: Docker Compose (`compose.yaml` at the repo root) with PostgreSQL 16 and Keycloak. The backend starts it on `bootRun`, see [backend/README.md](backend/README.md). Production: AWS (ADR-0007), deployed with CDK in TypeScript (ADR-0008).
 
 ## Agent skills
 
