@@ -39,6 +39,11 @@ Texts live in `src/i18n/en.json` and `src/i18n/pt.json` ([ADR-0006](../docs/adr/
 - The app uses the iOS look on every device (`mode: 'ios'` in `app.config.ts`), so a desktop browser shows what the iPhone shows.
 - Our own components use the `pl-` prefix. `ion-` is Ionic.
 
+## Brand
+
+- **Colours:** petrol `#1d4e5f` is Ionic's `primary`. Apricot (`--pl-color-accent`) is hard to read on white, so it only goes on top of petrol. Both are set in `src/styles.scss`, and petrol also in `index.html` and `manifest.webmanifest`.
+- **Icon:** `public/icons/icon.svg` is the source: a pocket, and a coin shaped like a loop. After changing it, export the PNGs again at 32, 180 (`apple-touch-icon.png`), 192 and 512 px. Keep the coin within the central 80%, because Android crops the icon to a circle.
+
 ## PWA
 
-The service worker exists only in production builds, so `npm start` never serves cached files. The icons and the theme colour are placeholders until there is a brand.
+The service worker exists only in production builds, so `npm start` never serves cached files.
