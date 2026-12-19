@@ -9,6 +9,17 @@ updates:
       gradle:
         patterns: ["*"]
 
+  # Angular and Ionic releases move together, so they get one pull request.
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: monthly
+    groups:
+      angular:
+        patterns: ["@angular/*", "@ionic/*", "angular-eslint"]
+      npm:
+        patterns: ["*"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
