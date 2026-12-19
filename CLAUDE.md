@@ -2,7 +2,7 @@
 
 Purseloop is a personal finance and household management app: an Angular + Ionic PWA, a Spring Boot modular monolith and AWS serverless infrastructure. Start with the [README](README.md), the [roadmap](docs/roadmap.md) and the [ADRs](docs/adr/README.md). The current phase plan is [docs/phase-1-plan.md](docs/phase-1-plan.md).
 
-**Current focus: the MVP, running locally only.** The MVP is Phases 1 to 3: sign-in and personal space, personal finance, groups and split expenses. Do not create AWS resources or start on `infra/` before it is complete. AWS is still the target, so everything built now must respect [docs/aws-constraints.md](docs/aws-constraints.md). Say so when a request conflicts with it. Deployment is planned in [docs/go-live-plan.md](docs/go-live-plan.md).
+**Current focus: the MVP, running locally only.** The MVP is Phases 1 to 3: sign-in and personal space, expenses and incomes with categories, groups and split expenses. Budgets and recurring items come after go-live. Do not create AWS resources or start on `infra/` before it is complete. AWS is still the target, so everything built now must respect [docs/aws-constraints.md](docs/aws-constraints.md). Say so when a request conflicts with it. Deployment is planned in [docs/go-live-plan.md](docs/go-live-plan.md).
 
 ## How we work
 

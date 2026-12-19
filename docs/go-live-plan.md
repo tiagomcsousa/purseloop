@@ -2,7 +2,7 @@
 
 **Goal:** the MVP runs on AWS for its first real users, with CI/CD and cost guardrails live.
 
-**Starts when** the MVP is complete on the local stack: sign-in and personal space (Phase 1), personal finance (Phase 2), groups and split expenses (Phase 3). Until then nothing is deployed, so there is no AWS spend.
+**Starts when** the MVP is complete on the local stack: sign-in and personal space (Phase 1), expenses, incomes and categories (Phase 2), groups and split expenses (Phase 3). Until then nothing is deployed, so there is no AWS spend.
 
 The target architecture has not changed: ADRs 0004 and 0007 to 0011 still apply. Only the timing moved (decided 2026-12-19). To keep this phase small, everything built before it follows the [AWS constraints](aws-constraints.md).
 
