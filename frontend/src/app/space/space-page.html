@@ -1,0 +1,40 @@
+<ng-container *transloco="let t; prefix: 'space'">
+  <ion-header>
+    <ion-toolbar>
+      <ion-title>Purseloop</ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  <ion-content>
+    <div class="column">
+      @if (auth.userName(); as name) {
+        <h1>{{ t('helloName', { name }) }}</h1>
+      } @else {
+        <h1>{{ t('hello') }}</h1>
+      }
+
+      @if (me.isLoading()) {
+        <ion-spinner [attr.aria-label]="t('loading')" />
+      } @else if (me.error()) {
+        <section class="failure" role="alert">
+          <p>{{ t('loadFailed') }}</p>
+          <ion-button fill="outline" (click)="me.reload()">{{ t('tryAgain') }}</ion-button>
+        </section>
+      } @else if (personalSpace()) {
+        <section class="space">
+          <ion-icon aria-hidden="true" [icon]="lockIcon" />
+          <div>
+            <h2>{{ t('personal') }}</h2>
+            <p>{{ t('onlyYou') }}</p>
+          </div>
+        </section>
+      }
+
+      <ion-list [inset]="true">
+        <ion-item lines="none" [button]="true" [detail]="false" (click)="auth.signOut()">
+          <ion-label color="danger">{{ t('signOut') }}</ion-label>
+        </ion-item>
+      </ion-list>
+    </div>
+  </ion-content>
+</ng-container>

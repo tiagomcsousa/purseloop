@@ -20,18 +20,33 @@ Run from `frontend/` in PowerShell:
 | `npm run i18n:check` | Checks that all languages have the same, non-empty translation keys |
 | `npm run build`      | Production build in `dist/`                                         |
 
-The app does not call the backend yet. Sign-in and the first API call come in Phase 1, step 3.
+`npm start` needs the backend and Keycloak for anything beyond the welcome page. Start them first, see [backend/README.md](../backend/README.md), which also lists the test users. The dev server passes `/api` on to the backend on port 8080 (`proxy.conf.json`).
+
+## Sign-in
+
+Authorization Code with PKCE, through `angular-auth-oidc-client` ([ADR-0004](../docs/adr/0004-authentication-with-oidc.md)). The issuer, client ID and scopes are in `src/environments/environment.ts`.
+
+- `AuthService` is the only code that knows how sign-in and sign-out work. Everything else uses its signals.
+- Call the API with relative URLs (`/api/...`). The interceptor adds the access token to those calls only. When the API answers 401, it renews the token and repeats the call once.
+- Each refresh token works once, so tabs take turns to renew, and a tab first checks whether another one has just done it.
+- If the provider rejects the renewal, the user returns to the welcome page with a message. If the network, backend or provider is down, they stay signed in, and the screen must offer "Try again".
+- Never set the library's `logLevel` to `Debug`: it prints tokens.
+- Sign-in works on `http://localhost:4200` only, so it cannot be tested on a real phone yet. Elsewhere, PKCE needs HTTPS and Keycloak rejects the address.
+
+## Screen sizes
+
+Every screen must work on a phone and in a desktop browser. Design for the iPhone first. Wide layouts start at 992 px.
 
 ## Translations
 
 Texts live in `src/i18n/en.json` and `src/i18n/pt.json` ([ADR-0006](../docs/adr/0006-internationalisation-with-transloco.md)). Add every key to both files, then use it in a template:
 
 ```html
-<ng-container *transloco="let t">{{ t('home.greeting') }}</ng-container>
+<ng-container *transloco="let t">{{ t('welcome.signIn') }}</ng-container>
 ```
 
 - The app starts in the saved language, otherwise in the browser's. Any `pt-*` is Portuguese, and anything that is not Portuguese or English is English.
-- Transloco changes texts only. To format numbers, currencies and dates, pass the `locale()` signal from `LanguageService` to the Angular pipe, as `home.html` does. Otherwise the value stays in the `en` format.
+- Transloco changes texts only. To format numbers, currencies and dates, pass the `locale()` signal from `LanguageService` to the Angular pipe. Otherwise the value stays in the `en` format.
 
 ## Ionic
 
