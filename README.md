@@ -4,7 +4,7 @@
 
 Purseloop is a personal and portfolio project: a single app to manage personal finances, shared expenses with other people, and (later) household logistics such as a shared shopping list and a pantry.
 
-**Status:** Phase 1 (walking skeleton), see the [Phase 1 plan](docs/phase-1-plan.md). Phase 0 decisions are recorded as [ADRs](docs/adr/README.md).
+**Status:** Phase 1 (local walking skeleton), see the [Phase 1 plan](docs/phase-1-plan.md). The app runs only locally until the MVP (Phases 1 to 3) is complete, then it is deployed to AWS ([go-live plan](docs/go-live-plan.md)). Phase 0 decisions are recorded as [ADRs](docs/adr/README.md).
 
 ## Modules
 
@@ -19,20 +19,22 @@ See the [roadmap](docs/roadmap.md).
 
 ## Stack
 
+This is the target stack. AWS services are not in use yet: until go-live, PostgreSQL and Keycloak in Docker stand in for Aurora DSQL and Cognito. [AWS constraints](docs/aws-constraints.md) lists what keeps the code compatible.
+
 - **Frontend:** Angular (standalone, signals, zoneless) + Ionic components, delivered as a PWA. Capacitor can wrap it later for the app stores.
 - **Backend:** Java + Spring Boot as a modular monolith (Spring Modulith), Flyway migrations.
 - **Database:** Aurora DSQL (PostgreSQL-compatible), see [ADR-0007](docs/adr/0007-serverless-hosting-on-aws.md).
 - **Auth:** OIDC. Amazon Cognito in production, Keycloak locally.
 - **Infrastructure:** AWS (Ireland, `eu-west-1`), defined with AWS CDK in TypeScript.
-- **CI/CD:** GitHub Actions.
+- **CI/CD:** GitHub Actions. Build and tests now, deployment from go-live.
 
 ## Repository layout
 
 ```
 backend/    Spring Boot modular monolith
 frontend/   Angular + Ionic PWA
-infra/      AWS CDK (TypeScript)
-docs/       Roadmap, ADRs, deferred decisions
+infra/      AWS CDK (TypeScript), empty until go-live
+docs/       Roadmap, plans, AWS constraints, ADRs, deferred decisions
 ```
 
 ## Foundations

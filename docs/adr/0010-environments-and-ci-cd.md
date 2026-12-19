@@ -26,6 +26,8 @@ We need a way to build, test and deploy safely and cheaply, with one developer a
 
 Chosen option: **Option 1**.
 
+**Timing (updated 2026-12-19):** production and the deploy pipeline are created in the [go-live phase](../go-live-plan.md), after the MVP. Until then, only the local environment and the pull request checks exist.
+
 ### Environments
 
 - **Local:** Docker Compose with PostgreSQL and Keycloak. Backend and frontend run natively. Integration tests use Testcontainers.
@@ -41,7 +43,7 @@ Chosen option: **Option 1**.
 ### Consequences
 
 - Good, because CI costs nothing and deployment needs no manual steps.
-- Bad, because there is no pre-production environment in AWS, so DSQL-specific behaviour is first seen in production. We mitigate this by keeping SQL within the DSQL-compatible subset and verifying early in Phase 1.
+- Bad, because there is no pre-production environment in AWS, so DSQL-specific behaviour is first seen in production. We mitigate this by keeping SQL within the DSQL-compatible subset and verifying against a real cluster before the first production deploy.
 
 ## Pros and cons of the options
 

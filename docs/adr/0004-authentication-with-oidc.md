@@ -40,7 +40,7 @@ Chosen option: **Option 1**.
 - Good, because changing provider means changing configuration, not code.
 - Good, because the flow works the same for the PWA and for a future Capacitor app.
 - Bad, because tokens are reachable by JavaScript in the browser. We mitigate this with short token lifetimes, refresh token rotation and a strict Content Security Policy.
-- Bad, because Keycloak and Cognito differ in details (claims, logout). Integration tests run against Keycloak, and the skeleton is verified against Cognito in Phase 1.
+- Bad, because Keycloak and Cognito differ in details (claims, logout). Integration tests run against Keycloak, and the app is verified against Cognito at [go-live](../go-live-plan.md). Until then, code follows the [AWS constraints](../aws-constraints.md).
 
 ## Pros and cons of the options
 
