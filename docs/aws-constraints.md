@@ -18,6 +18,8 @@ DSQL is PostgreSQL-compatible, not PostgreSQL. As of December 2026 ([unsupported
 
 Local PostgreSQL and the Testcontainers tests do not enforce these limits, so reviews have to.
 
+**Local data is disposable until go-live.** The local database holds test data only, never real expenses, and nothing is migrated from it to AWS. If DSQL rejects a migration, we can rewrite it and recreate the local database.
+
 ## Sign-in: Cognito, later with Google
 
 - **Standard OIDC only.** The issuer, client ID and scopes are configuration. No Keycloak-specific libraries, endpoints, roles or claims.
