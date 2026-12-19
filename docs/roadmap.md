@@ -15,6 +15,8 @@ Each phase settles its own detailed requirements when it starts. Phase 0 only co
 
 ## Notes for planning Phase 2
 
+- **Start with a design round** for navigation and the space screens, before building any. The left menu and overall look of the Phase 1 prototype were rejected, so start from new ideas. The welcome page, icon and colours are settled.
+- **Every screen works on phone and desktop**, see the [frontend README](../frontend/README.md#screen-sizes).
 - **The central space filter comes first**, before any finance endpoint. Step 3 of Phase 1 had no tenant-owned table to protect, so it only provides the list of spaces the current user can access (`CurrentUser` in the `identity` module).
 - By default, Hibernate filters do not apply when an entity is loaded by its ID. Tests must cover that case.
 - Space settings (default currency and timezone, ADR-0003) are added when finance first needs them.

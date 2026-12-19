@@ -1,0 +1,124 @@
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100%;
+  overflow: hidden;
+  padding: calc(var(--ion-safe-area-top) + 8px) 24px calc(var(--ion-safe-area-bottom) + 12px);
+}
+
+.language {
+  align-self: flex-end;
+  min-height: 44px;
+  margin-inline-end: -8px;
+}
+
+.brand {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 0;
+  text-align: center;
+}
+
+.mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 260px;
+  height: 260px;
+}
+
+img {
+  width: 96px;
+  border-radius: 22.5%;
+}
+
+.orbit {
+  position: absolute;
+  inset: 0;
+  border: 2px dashed color-mix(in srgb, var(--ion-color-primary) 40%, white);
+  border-radius: 50%;
+  animation: turn 80s linear infinite;
+
+  span {
+    position: absolute;
+    top: calc(50% - 26px);
+    left: calc(50% - 26px);
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--ion-color-primary) 12%, white);
+    box-shadow: 0 0 0 6px #fff;
+    transform: rotate(var(--angle)) translate(130px) rotate(calc(-1 * var(--angle)));
+  }
+
+  ion-icon {
+    font-size: 26px;
+    color: var(--ion-color-primary);
+    animation: turn 80s linear infinite reverse;
+  }
+}
+
+h1 {
+  margin: 44px 0 8px;
+  font-size: 38px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+p {
+  margin: 0;
+  font-size: 17px;
+  color: #5b5b60;
+}
+
+.actions {
+  width: 100%;
+  max-width: 400px;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #fef3c7;
+  color: #713f12;
+  font-size: 15px;
+
+  ion-icon {
+    flex: none;
+    font-size: 24px;
+  }
+}
+
+@media (min-width: 992px) {
+  main::after {
+    content: '';
+    flex: 1;
+  }
+
+  .brand {
+    justify-content: flex-end;
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit,
+  .orbit ion-icon {
+    animation: none;
+  }
+}

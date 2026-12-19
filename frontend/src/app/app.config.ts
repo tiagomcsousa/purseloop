@@ -1,3 +1,4 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
   ApplicationConfig,
   inject,
@@ -10,6 +11,9 @@ import { provideServiceWorker } from '@angular/service-worker';
 import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular';
 import { provideTransloco } from '@jsverse/transloco';
 import { routes } from './app.routes';
+import { authInterceptor } from './auth/auth-interceptor';
+import { AuthService } from './auth/auth-service';
+import { provideSignIn } from './auth/provide-sign-in';
 import { DEFAULT_LANGUAGE, LANGUAGES } from './language/language';
 import { LanguageService } from './language/language-service';
 import { TranslationLoader } from './language/translation-loader';
@@ -18,6 +22,8 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
+    provideHttpClient(withInterceptors([authInterceptor])),
+    provideSignIn(),
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     // The iOS look everywhere, so development on a desktop matches the iPhone.
     provideIonicAngular({ mode: 'ios' }),
@@ -32,6 +38,8 @@ export const appConfig: ApplicationConfig = {
     }),
     // Loads the first language before rendering, so untranslated keys never flash.
     provideAppInitializer(() => inject(LanguageService).initialise()),
+    // Runs before routing, so the guards know whether the user is signed in.
+    provideAppInitializer(() => inject(AuthService).initialise()),
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000',

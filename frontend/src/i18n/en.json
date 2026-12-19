@@ -1,10 +1,18 @@
 {
-  "home": {
-    "title": "Purseloop",
-    "greeting": "Welcome",
+  "welcome": {
     "intro": "Your household finances, in one place.",
-    "language": "Language",
-    "sampleAmount": "Sample amount",
-    "sampleDate": "Sample date"
+    "signIn": "Sign in",
+    "sessionEnded": "Your session ended. Sign in again to continue.",
+    "signInFailed": "We could not sign you in. Please try again."
+  },
+  "space": {
+    "hello": "Hello",
+    "helloName": "Hello, {{name}}",
+    "loading": "Loading",
+    "personal": "Personal",
+    "onlyYou": "Only you can see it.",
+    "loadFailed": "We could not load your space. Check your connection and try again.",
+    "tryAgain": "Try again",
+    "signOut": "Sign out"
   }
 }

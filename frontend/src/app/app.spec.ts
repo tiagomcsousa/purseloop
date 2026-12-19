@@ -1,38 +1,288 @@
-import { registerLocaleData } from '@angular/common';
-import localePtPt from '@angular/common/locales/pt-PT';
+import { HttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { OidcSecurityService } from 'angular-auth-oidc-client';
+import { NEVER, Observable, of, Subject, throwError } from 'rxjs';
 import { App } from './app';
 import { appConfig } from './app.config';
 import { LanguageService } from './language/language-service';
 
-// Intl uses several kinds of non-breaking space.
-const text = (element: Element | null) => element?.textContent?.replace(/\s+/g, ' ').trim();
+const ME = { id: 'user-id', spaces: [{ id: 'space-id', type: 'PERSONAL', role: 'OWNER' }] };
+const UNAUTHORIZED = { status: 401, statusText: 'Unauthorized' };
+
+class FakeOidc {
+  session: { access: string; refresh: string } | null = null;
+  checkResult: Observable<{ errorMessage?: string }> = of({});
+  renewals = new Subject<string>();
+
+  checkAuth = () => this.checkResult;
+  getAccessToken = () => of(this.session?.access ?? '');
+  getRefreshToken = () => of(this.session?.refresh ?? '');
+  getPayloadFromIdToken = () => of(this.session ? { given_name: 'Ana', name: 'Ana Test' } : {});
+  preloadAuthWellKnownDocument = vi.fn((): Observable<unknown> => of({}));
+  authorize = vi.fn();
+  logoff = vi.fn(() => of(null));
+  logoffLocal = vi.fn(() => (this.session = null));
+  forceRefreshSession = vi.fn(
+    () =>
+      new Observable((subscriber) =>
+        this.renewals.subscribe({
+          next: (accessToken) => {
+            this.session = { access: accessToken, refresh: 'refresh-2' };
+            subscriber.next({ accessToken });
+            subscriber.complete();
+          },
+          error: (error) => subscriber.error(error),
+        }),
+      ),
+  );
+
+  rejectRenewal(): void {
+    this.session = null;
+    this.renewals.error(new Error('invalid_grant'));
+  }
+}
 
 describe('App', () => {
-  beforeEach(async () => {
-    localStorage.clear();
-    registerLocaleData(localePtPt);
-    TestBed.configureTestingModule({ imports: [App], providers: appConfig.providers });
+  let oidc: FakeOidc;
+  let http: HttpTestingController;
+  let page: HTMLElement;
+
+  const text = () => page.textContent?.replace(/\s+/g, ' ') ?? '';
+  const shows = (expected: string) => vi.waitFor(() => expect(text()).toContain(expected));
+  const click = (label: string) =>
+    Array.from(page.querySelectorAll<HTMLElement>('ion-button, ion-item'))
+      .find((element) => element.textContent?.trim() === label)!
+      .click();
+  const renewing = () => vi.waitFor(() => expect(oidc.forceRefreshSession).toHaveBeenCalled());
+  const apiCall = () => vi.waitFor(() => http.expectOne('/api/me'));
+
+  async function start(): Promise<void> {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [
+        ...appConfig.providers,
+        provideHttpClientTesting(),
+        { provide: OidcSecurityService, useValue: oidc },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
     await TestBed.inject(ApplicationInitStatus).donePromise;
+    TestBed.inject(LanguageService).choose('en');
+    const fixture = TestBed.createComponent(App);
+    page = fixture.nativeElement;
+    TestBed.inject(Router).initialNavigation();
+  }
+
+  beforeEach(() => {
+    localStorage.clear();
+    // jsdom has no Web Locks API.
+    Object.defineProperty(navigator, 'locks', {
+      configurable: true,
+      value: { request: (_: string, run: () => unknown) => run() },
+    });
+    oidc = new FakeOidc();
   });
 
-  it('shows the home page and switches language without a reload', async () => {
-    const language = TestBed.inject(LanguageService);
-    language.choose('en');
-    const fixture = TestBed.createComponent(App);
-    TestBed.inject(Router).initialNavigation();
-    const page: HTMLElement = fixture.nativeElement;
+  describe('signed out', () => {
+    it('shows the welcome page instead of the space', async () => {
+      await start();
 
-    await vi.waitFor(() => expect(text(page.querySelector('h1'))).toBe('Welcome'));
-    expect(text(page.querySelector('[data-testid=amount]'))).toBe('€1,234.56');
-    expect(text(page.querySelector('[data-testid=date]'))).toBe('January 31, 2026');
+      await shows('Your household finances, in one place.');
+      expect(TestBed.inject(Router).url).toBe('/welcome');
+      expect(page.querySelector('.notice')).toBeNull();
+      http.expectNone('/api/me');
+    });
 
-    language.choose('pt');
+    it('switches language', async () => {
+      await start();
+      await shows('Sign in');
 
-    await vi.waitFor(() => expect(text(page.querySelector('h1'))).toBe('Olá'));
-    expect(text(page.querySelector('[data-testid=amount]'))).toBe('1 234,56 €');
-    expect(text(page.querySelector('[data-testid=date]'))).toBe('31 de janeiro de 2026');
+      click('Português');
+
+      await shows('Iniciar sessão');
+    });
+
+    it('goes to the provider in the chosen language', async () => {
+      await start();
+      await shows('Sign in');
+
+      click('Sign in');
+
+      expect(oidc.authorize).toHaveBeenCalledWith(undefined, {
+        customParams: { ui_locales: 'en' },
+      });
+    });
+
+    it('says so when the provider is unreachable', async () => {
+      oidc.preloadAuthWellKnownDocument.mockReturnValue(throwError(() => new Error('offline')));
+      await start();
+      await shows('Sign in');
+
+      click('Sign in');
+
+      await shows('We could not sign you in.');
+      expect(oidc.authorize).not.toHaveBeenCalled();
+    });
+
+    it('says so when returning from the provider fails', async () => {
+      oidc.checkResult = of({ errorMessage: 'access_denied' });
+      await start();
+
+      await shows('We could not sign you in.');
+    });
+
+    it('does not wait forever for the provider', async () => {
+      vi.useFakeTimers();
+      try {
+        oidc.checkResult = NEVER;
+        const started = start();
+        await vi.advanceTimersByTimeAsync(10_000);
+        await started;
+      } finally {
+        vi.useRealTimers();
+      }
+
+      await shows('We could not sign you in.');
+    });
+  });
+
+  describe('signed in', () => {
+    beforeEach(() => {
+      oidc.session = { access: 'access-1', refresh: 'refresh-1' };
+    });
+
+    it("shows the user's name and personal space", async () => {
+      await start();
+      const call = await apiCall();
+      expect(call.request.headers.get('Authorization')).toBe('Bearer access-1');
+
+      call.flush(ME);
+
+      await shows('Hello, Ana');
+      await shows('Personal');
+    });
+
+    it('never shows the welcome page', async () => {
+      await start();
+      (await apiCall()).flush(ME);
+
+      await TestBed.inject(Router).navigateByUrl('/welcome');
+
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
+
+    it('stays signed in when the backend fails, and can try again', async () => {
+      await start();
+      (await apiCall()).flush(null, { status: 503, statusText: 'Unavailable' });
+      await shows('We could not load your space.');
+
+      click('Try again');
+
+      (await apiCall()).flush(ME);
+      await shows('Only you can see it.');
+      expect(oidc.forceRefreshSession).not.toHaveBeenCalled();
+    });
+
+    it('renews an expired access token and repeats the call', async () => {
+      await start();
+      (await apiCall()).flush(null, UNAUTHORIZED);
+
+      await renewing();
+      oidc.renewals.next('access-2');
+
+      const repeated = await apiCall();
+      expect(repeated.request.headers.get('Authorization')).toBe('Bearer access-2');
+      repeated.flush(ME);
+      await shows('Only you can see it.');
+    });
+
+    it('uses the token of another tab that has just renewed it', async () => {
+      await start();
+      const call = await apiCall();
+      oidc.session = { access: 'access-from-other-tab', refresh: 'refresh-2' };
+      call.flush(null, UNAUTHORIZED);
+
+      const repeated = await apiCall();
+
+      expect(repeated.request.headers.get('Authorization')).toBe('Bearer access-from-other-tab');
+      expect(oidc.forceRefreshSession).not.toHaveBeenCalled();
+    });
+
+    it('renews only once when the API rejects the new token too', async () => {
+      await start();
+      (await apiCall()).flush(null, UNAUTHORIZED);
+      await renewing();
+      oidc.renewals.next('access-2');
+
+      (await apiCall()).flush(null, UNAUTHORIZED);
+
+      await shows('We could not load your space.');
+      expect(oidc.forceRefreshSession).toHaveBeenCalledTimes(1);
+    });
+
+    it('returns to the welcome page with a message when the session has ended', async () => {
+      await start();
+      (await apiCall()).flush(null, UNAUTHORIZED);
+
+      await renewing();
+      oidc.rejectRenewal();
+
+      await shows('Your session ended.');
+      expect(TestBed.inject(Router).url).toBe('/welcome');
+    });
+
+    it('stays signed in when the provider is unreachable during a renewal', async () => {
+      await start();
+      (await apiCall()).flush(null, UNAUTHORIZED);
+
+      await renewing();
+      oidc.renewals.error(new Error('timeout'));
+
+      await shows('We could not load your space.');
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
+
+    it('shares one renewal between parallel calls', async () => {
+      await start();
+      (await apiCall()).flush(ME);
+      const client = TestBed.inject(HttpClient);
+      client.get('/api/first').subscribe();
+      client.get('/api/second').subscribe();
+      http.expectOne('/api/first').flush(null, UNAUTHORIZED);
+      http.expectOne('/api/second').flush(null, UNAUTHORIZED);
+
+      await renewing();
+      oidc.renewals.next('access-2');
+
+      (await vi.waitFor(() => http.expectOne('/api/first'))).flush({});
+      (await vi.waitFor(() => http.expectOne('/api/second'))).flush({});
+      expect(oidc.forceRefreshSession).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['https://other.test/api/me', '/apis', '/assets/api/me'])(
+      'does not send the token to %s',
+      async (url) => {
+        await start();
+        (await apiCall()).flush(ME);
+
+        TestBed.inject(HttpClient).get(url).subscribe();
+
+        expect(http.expectOne(url).request.headers.has('Authorization')).toBe(false);
+      },
+    );
+
+    it('signs out here and at the provider', async () => {
+      await start();
+      (await apiCall()).flush(ME);
+      await shows('Sign out');
+
+      click('Sign out');
+
+      expect(oidc.logoff).toHaveBeenCalled();
+      expect(oidc.logoffLocal).toHaveBeenCalled();
+    });
   });
 });
