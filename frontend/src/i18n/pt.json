@@ -1,0 +1,10 @@
+{
+  "home": {
+    "title": "Purseloop",
+    "greeting": "Olá",
+    "intro": "As finanças da casa, num só lugar.",
+    "language": "Idioma",
+    "sampleAmount": "Valor de exemplo",
+    "sampleDate": "Data de exemplo"
+  }
+}
