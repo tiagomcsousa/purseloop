@@ -40,7 +40,7 @@ Chosen option: **Option 1, Lambda + Aurora DSQL**, in **Ireland (`eu-west-1`)**.
 
 Aurora DSQL is in the always-free offers (100,000 DPUs and 1 GiB of storage per month at decision time), which is far above our expected usage. Because it is reached over IAM-authenticated public endpoints, the Lambda does not need a VPC or a NAT gateway.
 
-**This must be validated in the Phase 1 walking skeleton.** If Spring, Hibernate or Flyway friction with DSQL is too high, we fall back to option 2 (Neon, free) or option 3 (EC2, roughly €7–10/month).
+**This must be validated at the start of the [go-live phase](../go-live-plan.md)**, before the production stacks are built. If Spring, Hibernate or Flyway friction with DSQL is too high, we fall back to option 2 (Neon, free) or option 3 (EC2, roughly €7–10/month).
 
 ### Consequences
 
@@ -76,5 +76,6 @@ Aurora DSQL is in the always-free offers (100,000 DPUs and 1 GiB of storage per 
 
 ## More information
 
+- Updated 2026-12-19: deployment, and with it the DSQL validation, moved from Phase 1 to after the MVP. The decision itself is unchanged. Until then, code follows the [AWS constraints](../aws-constraints.md).
 - [Aurora DSQL unsupported PostgreSQL features](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-postgresql-compatibility-unsupported-features.html)
 - [AWS always-free database offers](https://aws.amazon.com/free/database/)

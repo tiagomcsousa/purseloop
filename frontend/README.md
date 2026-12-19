@@ -20,7 +20,7 @@ Run from `frontend/` in PowerShell:
 | `npm run i18n:check` | Checks that all languages have the same, non-empty translation keys |
 | `npm run build`      | Production build in `dist/`                                         |
 
-The app does not call the backend yet. Sign-in and the first API call come in Phase 1, step 5.
+The app does not call the backend yet. Sign-in and the first API call come in Phase 1, step 3.
 
 ## Translations
 

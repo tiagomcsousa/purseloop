@@ -42,4 +42,4 @@ Two users exist so that space isolation (ADR-0003) can be tested. These values a
 ## Tests
 
 - `ModularityTests`: Spring Modulith treats each direct subpackage of the base package as a module, and fails the build if a module uses another module's internals or if modules depend on each other in a cycle.
-- `ApplicationIntegrationTests`: starts the whole app against `postgres:16` in Testcontainers and checks health and Flyway. It adds a test-only migration from `src/test/resources/db/testmigration`. Real migrations go in `src/main/resources/db/migration` (from Phase 1, step 4).
+- `ApplicationIntegrationTests`: starts the whole app against `postgres:16` in Testcontainers and checks health and Flyway. It adds a test-only migration from `src/test/resources/db/testmigration`. Real migrations go in `src/main/resources/db/migration` (from Phase 1, step 3) and must also run on Aurora DSQL, see [AWS constraints](../docs/aws-constraints.md).

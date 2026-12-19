@@ -2,6 +2,8 @@
 
 Purseloop is a personal finance and household management app: an Angular + Ionic PWA, a Spring Boot modular monolith and AWS serverless infrastructure. Start with the [README](README.md), the [roadmap](docs/roadmap.md) and the [ADRs](docs/adr/README.md). The current phase plan is [docs/phase-1-plan.md](docs/phase-1-plan.md).
 
+**Current focus: the MVP, running locally only.** The MVP is Phases 1 to 3: sign-in and personal space, expenses and incomes with categories, groups and split expenses. Budgets and recurring items come after go-live. Do not create AWS resources or start on `infra/` before it is complete. AWS is still the target, so everything built now must respect [docs/aws-constraints.md](docs/aws-constraints.md). Say so when a request conflicts with it. Deployment is planned in [docs/go-live-plan.md](docs/go-live-plan.md).
+
 ## How we work
 
 - **Step by step.** Propose a short plan and ask open questions before writing code. Wait for an OK before starting a step.
@@ -20,12 +22,13 @@ Purseloop is a personal finance and household management app: an Angular + Ionic
 - **Local test data:** `compose.yaml` and `docker/keycloak/` may contain fake users and placeholder passwords, because they protect nothing real. Emails must use the reserved `example.test` domain (RFC 2606), services must bind to `127.0.0.1` only, and none of these values may ever be used outside the local stack. Keep the users listed in `backend/README.md` in step with the realm file.
 - **Tenancy:** every tenant-owned table has a `space_id`, and every query is scoped to the current user's spaces, enforced centrally (ADR-0003).
 - **Money and time:** exact decimal + ISO currency code, timestamps in UTC, calendar dates as `LocalDate`, UUIDs as identifiers (ADR-0005).
-- **SQL must run on Aurora DSQL** and local PostgreSQL. See the limits listed in the phase plan (one DDL per transaction, no triggers, `CREATE INDEX ASYNC`, optimistic concurrency).
+- **SQL must run on Aurora DSQL** and local PostgreSQL. See the limits listed in [AWS constraints](docs/aws-constraints.md) (one DDL per transaction, no triggers, `CREATE INDEX ASYNC`, optimistic concurrency).
+- **Sign-in must work with Cognito** as well as local Keycloak: standard OIDC only, nothing specific to Keycloak (ADR-0004, [AWS constraints](docs/aws-constraints.md)).
 
 ## Environment
 
 - The owner develops on **Windows**. Docker runs on Docker Desktop with WSL 2. Commands and scripts must work in PowerShell, or run through Gradle or npm, not bash only. Use `gradlew.bat` in instructions for local commands.
-- Local stack: Docker Compose (`compose.yaml` at the repo root) with PostgreSQL 16 and Keycloak. The backend starts it on `bootRun`, see [backend/README.md](backend/README.md). Production: AWS (ADR-0007), deployed with CDK in TypeScript (ADR-0008).
+- Local stack: Docker Compose (`compose.yaml` at the repo root) with PostgreSQL 16 and Keycloak. The backend starts it on `bootRun`, see [backend/README.md](backend/README.md). Production, from the go-live phase: AWS (ADR-0007), deployed with CDK in TypeScript (ADR-0008).
 
 ## Agent skills
 

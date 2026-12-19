@@ -16,7 +16,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { isLanguage, Language } from '../language/language';
 import { LanguageService } from '../language/language-service';
 
-/** Placeholder that proves Ionic, translations and locale formatting. Step 5 replaces it. */
+/** Placeholder that proves Ionic, translations and locale formatting. Phase 1, step 3 replaces it. */
 @Component({
   imports: [
     CurrencyPipe,
