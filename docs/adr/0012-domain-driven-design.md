@@ -1,0 +1,45 @@
+---
+status: Accepted
+date: 2026-12-19
+---
+
+# 0012. Domain-driven design in a modular monolith
+
+## Context and problem statement
+
+The backend is a modular monolith, but nothing says how to draw module boundaries or where business rules go. The first module sets the example for all others.
+
+## Decision drivers
+
+- Business rules (splitting expenses, balances, memberships) are easy to find and test
+- Modules stay independent
+- Little ceremony for two developers and a small product
+
+## Considered options
+
+1. **Domain-driven design, matched to each module's complexity**
+2. Full tactical DDD everywhere, with separate domain and persistence models
+3. Layered architecture with services and plain data entities
+
+## Decision outcome
+
+Chosen option: **Option 1**.
+
+- **Each module is a bounded context** with its own model. Shared terms are defined in the [glossary](../../GLOSSARY.md).
+- **Aggregates, value objects and domain events** are used where there are real rules. Simple CRUD stays simple.
+- **An aggregate is also the JPA entity.** It has no public setters, and its methods protect its rules.
+- **Aggregates refer to each other by ID**, and a transaction normally changes one aggregate.
+- **Layout:** a module's public API is in its own package. The rest is in `internal/domain` (aggregates and repository interfaces), `internal/application` (use cases and transactions) and `internal/web`. Spring Modulith checks the boundaries.
+
+**First sign-in is an exception:** it creates a `User` and their personal `Space` in one transaction. A user without a personal space is never valid, and events would add a half-created state plus an event table and a way to resend.
+
+### Consequences
+
+- Good, because rules live in the model and can be tested without the web layer.
+- Good, because one class per concept keeps JPA's change tracking and avoids mapping code.
+- Bad, because JPA annotations appear in the domain model.
+- Bad, because "real rules" is a judgement call, made when each module is planned.
+
+## More information
+
+jMolecules can check DDD rules automatically. We can add it when there are enough modules to justify it.

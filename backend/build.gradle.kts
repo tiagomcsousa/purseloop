@@ -25,7 +25,8 @@ dependencies {
 
     implementation(libs.spring.boot.starter.webmvc)
     implementation(libs.spring.boot.starter.actuator)
-    implementation(libs.spring.boot.starter.jdbc)
+    implementation(libs.spring.boot.starter.data.jpa)
+    implementation(libs.spring.boot.starter.security.oauth2.resource.server)
     implementation(libs.spring.boot.starter.flyway)
     implementation(libs.flyway.database.postgresql)
     implementation(libs.spring.modulith.starter.core)
@@ -36,6 +37,7 @@ dependencies {
 
     testImplementation(libs.spring.boot.starter.webmvc.test)
     testImplementation(libs.spring.boot.starter.actuator.test)
+    testImplementation(libs.spring.boot.starter.security.oauth2.resource.server.test)
     testImplementation(libs.spring.boot.testcontainers)
     testImplementation(libs.spring.modulith.starter.test)
     testImplementation(libs.testcontainers.junit.jupiter)
@@ -45,6 +47,10 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    // KeycloakTokenTests reads these, so a change to them must run the tests again.
+    inputs
+        .files("../compose.yaml", "../docker/keycloak/purseloop-realm.json")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 spotless {

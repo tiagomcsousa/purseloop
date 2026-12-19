@@ -43,6 +43,7 @@ These choices were made before the ADR process started. They are summarised here
 
 - **PWA first.** One Angular codebase for both of us on iPhone, with no native development needed. Capacitor keeps the App Store open as an option.
 - **Modular monolith.** One deployable unit with strict module boundaries (Spring Modulith). This gives clean separation without the operational cost of microservices.
+- **Domain-driven design.** Each module is a bounded context with its own model, and the shared language is in the [glossary](GLOSSARY.md) (see [ADR-0012](docs/adr/0012-domain-driven-design.md)).
 - **Multi-tenancy from day one.** Every record belongs to a space (see [ADR-0003](docs/adr/0003-tenancy-personal-space-and-groups.md)).
 - **Identifiers are UUIDs.** Money always carries its currency, and timestamps are UTC (see [ADR-0005](docs/adr/0005-money-and-time-representation.md)).
 - **GDPR by design.** EU hosting, data export, and a data model that makes deletion straightforward.

@@ -2,6 +2,8 @@ package io.github.tiagomcsousa.purseloop;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.tiagomcsousa.purseloop.identity.TestIssuer;
+import io.github.tiagomcsousa.purseloop.identity.TestIssuerConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -10,10 +12,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
-/** Starts the whole application against a PostgreSQL container. */
 @SpringBootTest(properties = "spring.flyway.locations=classpath:db/migration,classpath:db/testmigration")
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, TestIssuerConfiguration.class})
 class ApplicationIntegrationTests {
 
     @Autowired
@@ -21,6 +22,9 @@ class ApplicationIntegrationTests {
 
     @Autowired
     JdbcClient jdbc;
+
+    @Autowired
+    TestIssuer issuer;
 
     @Test
     void healthIsUpWithoutDetails() {
@@ -45,6 +49,9 @@ class ApplicationIntegrationTests {
 
     @Test
     void otherActuatorEndpointsAreNotExposed() {
-        assertThat(mvc.get().uri("/actuator/env")).hasStatus(404);
+        var token = "Bearer " + issuer.accessToken("someone");
+
+        assertThat(mvc.get().uri("/actuator/env").header("Authorization", token))
+                .hasStatus(404);
     }
 }

@@ -1,0 +1,45 @@
+package io.github.tiagomcsousa.purseloop.identity.internal.web;
+
+import io.github.tiagomcsousa.purseloop.identity.CurrentUser;
+import io.github.tiagomcsousa.purseloop.identity.internal.application.UserAccounts;
+import io.github.tiagomcsousa.purseloop.identity.internal.application.UserProfile;
+import io.github.tiagomcsousa.purseloop.identity.internal.domain.SignInIdentity;
+import io.github.tiagomcsousa.purseloop.identity.internal.domain.SpaceAccess;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.stereotype.Component;
+
+@Component
+class TokenCurrentUser implements CurrentUser {
+
+    private final UserAccounts accounts;
+
+    TokenCurrentUser(UserAccounts accounts) {
+        this.accounts = accounts;
+    }
+
+    @Override
+    public UUID id() {
+        return profile().userId();
+    }
+
+    @Override
+    public Set<UUID> spaceIds() {
+        return profile().spaces().stream().map(SpaceAccess::spaceId).collect(Collectors.toUnmodifiableSet());
+    }
+
+    private UserProfile profile() {
+        if (SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken authentication) {
+            return accounts.find(signInIdentity(authentication.getToken()));
+        }
+        throw new IllegalStateException("There is no signed-in user");
+    }
+
+    static SignInIdentity signInIdentity(Jwt token) {
+        return new SignInIdentity(token.getClaimAsString("iss"), token.getSubject());
+    }
+}

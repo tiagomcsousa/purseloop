@@ -39,7 +39,38 @@ Keycloak imports the `purseloop` realm from [`docker/keycloak/purseloop-realm.js
 
 Two users exist so that space isolation (ADR-0003) can be tested. These values are local placeholders, not secrets: see "Local test data" in [CLAUDE.md](../CLAUDE.md).
 
+After a change to the realm file, recreate the Keycloak container with the command above. `bootTestRun` starts only PostgreSQL, so signing in also needs `docker compose up -d keycloak` from the repo root.
+
+## Modules
+
+Each direct subpackage of the base package is a module ([ADR-0012](../docs/adr/0012-domain-driven-design.md)). Types in the module's own package are its public API, and everything under `internal` is hidden from other modules.
+
+| Module | Contents |
+|---|---|
+| `identity` | Users, sign-in identities, spaces and memberships, and the API's security. Other modules use `CurrentUser` to get the user's ID and the spaces they can access. |
+| `shared` | `RetryingTransactions`, which every write goes through ([ADR-0013](../docs/adr/0013-persistence-with-jpa-on-aurora-dsql.md)) |
+
+## API
+
+Every endpoint except the health check needs an access token. Errors are Problem Details with a stable `code` for the frontend to translate.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /api/me` | Returns the user's ID and spaces. The first call creates the user and their personal space. |
+
+| Status | Code | Meaning |
+|---|---|---|
+| 401 | `identity.token.invalid` | The token is missing, expired or not meant for this API |
+| 403 | `identity.user.not_provisioned` | The token is valid, but `GET /api/me` has not been called yet |
+
+## Migrations
+
+They live in `src/main/resources/db/migration` and must also run on Aurora DSQL, see [AWS constraints](../docs/aws-constraints.md). Put one DDL statement in each file, and write indexes as `CREATE INDEX ${indexAsync} ...`.
+
 ## Tests
 
 - `ModularityTests`: Spring Modulith treats each direct subpackage of the base package as a module, and fails the build if a module uses another module's internals or if modules depend on each other in a cycle.
-- `ApplicationIntegrationTests`: starts the whole app against `postgres:16` in Testcontainers and checks health and Flyway. It adds a test-only migration from `src/test/resources/db/testmigration`. Real migrations go in `src/main/resources/db/migration` (from Phase 1, step 3) and must also run on Aurora DSQL, see [AWS constraints](../docs/aws-constraints.md).
+- `ApplicationIntegrationTests`: starts the whole app against `postgres:16` in Testcontainers and checks health and Flyway. It adds a test-only migration from `src/test/resources/db/testmigration`.
+- `IdentityIntegrationTests`: sign-in, space isolation and token checks, with tokens signed by a small test issuer.
+- `KeycloakTokenTests`: tokens from a real Keycloak running the committed realm. Its copy of the realm also allows password sign-in, which the committed file does not.
+- `RetryingTransactionsTests`: retries, using real PostgreSQL conflicts.
