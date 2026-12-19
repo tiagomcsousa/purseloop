@@ -9,6 +9,7 @@ Purseloop is a personal finance and household management app: an Angular + Ionic
 - **Conventional Commits** with module scopes, for example `feat(finance): add income entry`.
 - **Explain new things.** The owner is an experienced Java/Spring and Angular developer, new to native mobile, Transloco, Aurora DSQL and Row-Level Security. Explain those when they come up.
 - **Everything in English:** code, comments, docs and commit messages. The product UI is PT and EN.
+- **Keep the docs current.** Each step's pull request also updates the docs it affects: the module's README, the root README, and the step's ✅ in the phase plan.
 - **Record decisions.** Significant decisions become ADRs (MADR format, `docs/adr/`). Postponed ones go in [deferred decisions](docs/deferred-decisions.md).
 
 ## Hard rules
