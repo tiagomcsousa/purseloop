@@ -30,6 +30,8 @@ jobs:
           filters: |
             backend:
               - 'backend/**'
+              - 'compose.yaml'
+              - 'docker/**'
               - '.github/workflows/ci.yml'
             frontend:
               - 'frontend/**'

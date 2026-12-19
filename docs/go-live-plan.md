@@ -20,9 +20,20 @@ Each step is one pull request. Steps marked **(local)** run on the developer's m
 
 - Every migration and the whole backend against the DSQL limits listed in [AWS constraints](aws-constraints.md#database-aurora-dsql).
 - Flyway itself, including its history table and transaction handling.
+- Hibernate with its standard PostgreSQL dialect, including schema validation at startup. AWS publishes a DSQL dialect, but the version we saw was built for an older Hibernate.
+- `UNIQUE` and primary keys declared inside `CREATE TABLE`, and indexes with `indexAsync` set to `ASYNC`.
+- Which error two parallel first sign-ins cause. `RetryingTransactions` expects SQLSTATE `40001` or `23505`.
+- Connections and migrations at startup. Flyway and Hibernate open connections today, which does not fit SnapStart.
 - IAM authentication: tokens expire, so the connection pool must refresh them. Connections also time out after one hour.
 
 The check comes after the MVP, so a problem found here affects more code than it would have in Phase 1. We accept that because the SQL stays in the shared subset, and Neon (full PostgreSQL) remains the fallback.
+
+## What G3 must include
+
+- A CloudFront route from `/api/*` to the backend, because the frontend calls the API on its own origin.
+- A strict Content Security Policy as a response header (ADR-0004).
+- Cognito refresh token rotation, which must be turned on, and chosen token lifetimes. Refresh tokens last 30 days by default.
+- A second look at keeping tokens in `localStorage`, before any real data goes in (ADR-0004).
 
 ## Inputs needed from the owner
 

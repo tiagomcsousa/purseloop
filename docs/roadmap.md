@@ -13,6 +13,12 @@ Each phase settles its own detailed requirements when it starts. Phase 0 only co
 | **4. Shopping list** | Shared offline-first list | *Future, not planned yet.* Offline sync strategy is decided here. |
 | **5. Pantry** | Opening/expiry dates and alerts | *Future, not planned yet.* |
 
+## Notes for planning Phase 2
+
+- **The central space filter comes first**, before any finance endpoint. Step 3 of Phase 1 had no tenant-owned table to protect, so it only provides the list of spaces the current user can access (`CurrentUser` in the `identity` module).
+- By default, Hibernate filters do not apply when an entity is loaded by its ID. Tests must cover that case.
+- Space settings (default currency and timezone, ADR-0003) are added when finance first needs them.
+
 ## MVP first, then AWS
 
 Phases 1 to 3 are the MVP. They are built and run on the local stack only, so there is no AWS work or spend until the app is worth deploying. Budgets and recurring items are not part of the MVP. AWS remains the target, and everything built before go-live follows the [AWS constraints](aws-constraints.md).

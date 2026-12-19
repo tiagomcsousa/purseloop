@@ -1,0 +1,35 @@
+package io.github.tiagomcsousa.purseloop.identity.internal.web;
+
+import io.github.tiagomcsousa.purseloop.identity.UserNotProvisionedException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+@RestControllerAdvice
+class IdentityExceptionHandler {
+
+    private final BearerTokenAuthenticationEntryPoint bearerChallenge = new BearerTokenAuthenticationEntryPoint();
+
+    @ExceptionHandler
+    ProblemDetail unauthenticated(
+            AuthenticationException exception, HttpServletRequest request, HttpServletResponse response) {
+        bearerChallenge.commence(request, response, exception);
+        return problem(HttpStatus.UNAUTHORIZED, "identity.token.invalid");
+    }
+
+    @ExceptionHandler
+    ProblemDetail notProvisioned(UserNotProvisionedException exception) {
+        return problem(HttpStatus.FORBIDDEN, "identity.user.not_provisioned");
+    }
+
+    private static ProblemDetail problem(HttpStatus status, String code) {
+        var problem = ProblemDetail.forStatus(status);
+        problem.setProperty("code", code);
+        return problem;
+    }
+}

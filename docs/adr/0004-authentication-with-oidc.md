@@ -32,6 +32,9 @@ Chosen option: **Option 1**.
 - **Frontend:** Angular uses Authorization Code with PKCE. Access tokens are short-lived, and refresh tokens rotate.
 - **Backend:** Spring Security Resource Server validates JWTs against the provider's JWKS.
 - **Authentication vs authorisation:** the token only proves identity (the `sub` claim). Spaces, memberships and roles live in our own database (ADR-0003). No group or role claims are configured in the identity provider.
+- **Linking users to identities:** a user has our own ID and one or more sign-in identities, each an issuer and `sub`. Changing provider or adding Google adds an identity and keeps the user ID. Identities are never linked automatically by email, because that can allow an account takeover.
+- **Token checks:** signature, issuer, expiry and client. The claim that names the client is configuration. It is `client_id`, as in Cognito, and the local Keycloak realm adds the same claim. ID tokens do not carry it, so they are rejected.
+- **Token storage:** the PWA keeps tokens in `localStorage`, because iOS often closes PWAs and users would otherwise have to sign in again and again. This is checked again before go-live.
 - **MFA:** optional TOTP can be enabled in Cognito later. Nothing to design now.
 
 ### Consequences
@@ -55,4 +58,5 @@ Chosen option: **Option 1**.
 
 ## More information
 
+- Updated 2026-12-19 (Phase 1, step 3): added identity linking, token checks and token storage.
 - [Amazon Cognito pricing](https://aws.amazon.com/cognito/pricing)

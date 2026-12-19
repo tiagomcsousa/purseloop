@@ -15,5 +15,7 @@ We record significant decisions using [MADR](https://adr.github.io/madr/). Copy 
 | [0009](0009-cost-guardrails.md) | Cost guardrails | Accepted |
 | [0010](0010-environments-and-ci-cd.md) | Environments and CI/CD | Accepted |
 | [0011](0011-privacy-and-observability-baseline.md) | Privacy and observability baseline | Accepted |
+| [0012](0012-domain-driven-design.md) | Domain-driven design in a modular monolith | Accepted |
+| [0013](0013-persistence-with-jpa-on-aurora-dsql.md) | Persistence with JPA on Aurora DSQL | Accepted |
 
 Statuses: Proposed, Accepted, Deprecated, Superseded by ADR-NNNN.
