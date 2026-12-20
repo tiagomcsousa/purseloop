@@ -8,6 +8,34 @@
     </div>
   }
 
+  @if (space.space(); as current) {
+    <h3>{{ t('personalSpace') }}</h3>
+    <div class="rows">
+      <div class="row">
+        <ion-icon aria-hidden="true" [icon]="currencyIcon" />
+        @if (current.role === 'OWNER') {
+          <label for="settings-currency">{{ t('defaultCurrency') }}</label>
+          <select
+            id="settings-currency"
+            #code
+            aria-describedby="settings-currency-hint"
+            (change)="chooseCurrency(code)"
+          >
+            @for (each of currencies(); track each) {
+              <option [value]="each" [selected]="each === currency()">
+                {{ currencyName(each, languages.locale()) }}
+              </option>
+            }
+          </select>
+        } @else {
+          <span class="label">{{ t('defaultCurrency') }}</span>
+          <span>{{ currencyName(currency(), languages.locale()) }}</span>
+        }
+      </div>
+    </div>
+    <p id="settings-currency-hint">{{ t('defaultCurrencyHint') }}</p>
+  }
+
   <div class="rows">
     <div class="row">
       <ion-icon aria-hidden="true" [icon]="globeIcon" />

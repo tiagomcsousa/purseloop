@@ -18,6 +18,7 @@ const TRANSLATED_CODES = new Set([
   'finance.entry.description_too_long',
   'finance.entry.kind_missing',
   'finance.entry.not_found',
+  'identity.space.owner_only',
   'money.amount.missing',
   'money.amount.too_large',
   'money.amount.too_many_decimals',

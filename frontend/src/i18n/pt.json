@@ -19,7 +19,10 @@
   "settings": {
     "title": "Definições",
     "language": "Idioma",
-    "signOut": "Terminar sessão"
+    "signOut": "Terminar sessão",
+    "personalSpace": "Espaço pessoal",
+    "defaultCurrency": "Moeda predefinida",
+    "defaultCurrencyHint": "Os novos registos começam com esta moeda, e o resumo mostra-a primeiro. Os registos que já tem não mudam."
   },
   "categories": {
     "title": "Categorias",
@@ -252,6 +255,11 @@
         "kind_missing": "Escolha despesa ou receita.",
         "category_archived": "Esta categoria foi removida. Escolha outra.",
         "not_found": "Este registo já não existe. Pode ter sido eliminado noutro lugar."
+      }
+    },
+    "identity": {
+      "space": {
+        "owner_only": "Só um proprietário do espaço pode alterar isto."
       }
     },
     "money": {

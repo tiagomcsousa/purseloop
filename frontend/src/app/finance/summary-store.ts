@@ -5,7 +5,6 @@ import { subtract } from './amount';
 import { Category } from './category';
 import { CategoryFilter } from './category-filter';
 import { CategoryStore } from './category-store';
-import { DEFAULT_CURRENCY } from './currency';
 import { EntryStore } from './entry-store';
 import { reloadAfterChanges } from './reload-after-changes';
 import { SelectedPeriod } from './selected-period';
@@ -46,7 +45,7 @@ export class SummaryStore {
   );
 
   /** The currency of the donut and the bars. */
-  readonly currency = computed(() => DEFAULT_CURRENCY);
+  readonly currency = this.currentSpace.defaultCurrency;
   readonly main = computed<Totals>(
     () =>
       this.summary()?.totals.find(({ currency }) => currency === this.currency()) ?? {

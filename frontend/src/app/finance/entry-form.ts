@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { LanguageService } from '../language/language-service';
+import { CurrentSpace } from '../space/current-space';
 import { Confirmation } from '../ui/confirmation';
 import { SheetHeader } from '../ui/sheet-header';
 import { Sheets } from '../ui/sheets';
@@ -26,7 +27,6 @@ import { CategoryPicker } from './category-picker';
 import { CategoryStore } from './category-store';
 import { CategorySuggester } from './category-suggester';
 import { CounterpartyField } from './counterparty-field';
-import { DEFAULT_CURRENCY } from './currency';
 import { Entry, EntryDetails } from './entry';
 import { EntryStore } from './entry-store';
 import { errorKey } from './error-message';
@@ -65,7 +65,8 @@ export class EntryForm {
     const entry = this.entry();
     return entry ? amountToType(entry.amount, untracked(this.locale)) : '';
   });
-  protected readonly currency = linkedSignal(() => this.entry()?.currency ?? DEFAULT_CURRENCY);
+  private readonly initialCurrency = inject(CurrentSpace).defaultCurrency();
+  protected readonly currency = linkedSignal(() => this.entry()?.currency ?? this.initialCurrency);
   protected readonly counterparty = linkedSignal(() => this.entry()?.counterparty ?? '');
   protected readonly suggestedCategory = computed(() => {
     if (this.pickedCategoryId()) return undefined;

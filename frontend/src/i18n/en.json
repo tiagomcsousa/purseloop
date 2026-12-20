@@ -19,7 +19,10 @@
   "settings": {
     "title": "Settings",
     "language": "Language",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "personalSpace": "Personal space",
+    "defaultCurrency": "Default currency",
+    "defaultCurrencyHint": "New entries start with it, and the summary shows it first. Entries you already have do not change."
   },
   "categories": {
     "title": "Categories",
@@ -252,6 +255,11 @@
         "kind_missing": "Choose expense or income.",
         "category_archived": "This category was removed. Choose another one.",
         "not_found": "This entry no longer exists. It may have been deleted somewhere else."
+      }
+    },
+    "identity": {
+      "space": {
+        "owner_only": "Only an owner of the space can change this."
       }
     },
     "money": {

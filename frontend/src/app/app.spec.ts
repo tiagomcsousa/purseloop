@@ -250,7 +250,7 @@ describe('App', () => {
         (await apiCall()).flush(ME);
         await openSettings();
 
-        const select = app.sheet()!.querySelector('select')!;
+        const select = app.sheet()!.querySelector<HTMLSelectElement>('#settings-language')!;
         expect(select.value).toBe('en');
         select.value = 'pt';
         select.dispatchEvent(new Event('change'));

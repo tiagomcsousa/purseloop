@@ -1,4 +1,4 @@
-import { AppHarness, UNAVAILABLE } from '../../testing/app-harness';
+import { AppHarness, ME, UNAVAILABLE } from '../../testing/app-harness';
 
 const CATEGORIES = [
   { id: 'c1', kind: 'EXPENSE', starterKey: 'GROCERIES', icon: 'CART', colour: 'AQUA' },
@@ -37,7 +37,7 @@ describe('Categories', () => {
   it('names the starter categories in the language of the app', async () => {
     app.click('Settings');
     await app.sheetShows('Sign out');
-    const select = app.sheet()!.querySelector('select')!;
+    const select = app.sheet()!.querySelector<HTMLSelectElement>('#settings-language')!;
     select.value = 'pt';
     select.dispatchEvent(new Event('change'));
     await app.shows('Pessoal');
@@ -72,7 +72,7 @@ it('offers the categories only once the space is known', async () => {
 
   expect(app.text()).not.toContain('Categories');
   app.http.expectNone(({ url }) => url.startsWith('/api/spaces'));
-  me.flush({ id: 'user-id', spaces: [{ id: 'space-id', type: 'PERSONAL', role: 'OWNER' }] });
+  me.flush(ME);
 
   await app.shows('Categories');
 });
