@@ -23,7 +23,7 @@ Purseloop is a finance app. Rounding errors, lost currencies, or expenses landin
 - An amount is always a **value plus its ISO 4217 currency code**, for example `12.50 EUR`. There is no amount without a currency anywhere: database, API or UI.
 - It is stored as an exact decimal (`NUMERIC`) plus a `CHAR(3)` currency column. Never floating point.
 - In Java it is a small `Money` value object (`BigDecimal` + `Currency`) of our own, with rounding rules defined in one place. In the API, amounts are sent as decimal strings, so JavaScript never rounds them.
-- **Mixed currencies are allowed from day one.** A space has a default currency, but each transaction keeps its original currency. How totals across currencies are converted (FX rates) is decided in Phase 2.
+- **Mixed currencies are allowed from day one.** A space has a default currency, but each entry keeps its original currency. Totals are separate for each currency ([ADR-0014](0014-separate-totals-per-currency.md)).
 
 ### Time
 

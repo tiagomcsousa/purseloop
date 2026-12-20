@@ -25,3 +25,23 @@ _Avoid_: team, shared space
 **Membership**:
 A user's place in a space, with a role: owner or member.
 _Avoid_: participation, access
+
+**Entry**:
+An expense or an income recorded in a space, with an amount, a currency, a date and a category.
+_Avoid_: transaction, movement, record
+
+**Expense**:
+An entry for money spent. Its amount is positive.
+_Avoid_: cost, debit, payment
+
+**Income**:
+An entry for money received. Its amount is positive.
+_Avoid_: revenue, credit, earning
+
+**Category**:
+What an entry was for, such as groceries or salary. It belongs to one space and is for expenses or for incomes, never both.
+_Avoid_: tag, label, type
+
+**Counterparty**:
+The shop, company or person on the other side of an entry. Optional. The UI says "Where" for an expense and "From" for an income.
+_Avoid_: merchant, vendor, payee
