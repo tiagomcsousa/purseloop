@@ -1,0 +1,12 @@
+package io.github.tiagomcsousa.purseloop.finance.internal.domain;
+
+import java.util.List;
+import java.util.UUID;
+import org.springframework.data.repository.Repository;
+
+public interface CategoryRepository extends Repository<Category, UUID> {
+
+    List<Category> findBySpaceId(UUID spaceId);
+
+    List<Category> saveAll(Iterable<Category> categories);
+}

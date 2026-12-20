@@ -27,6 +27,11 @@ class IdentityExceptionHandler {
         return problem(HttpStatus.FORBIDDEN, "identity.user.not_provisioned");
     }
 
+    @ExceptionHandler
+    ProblemDetail spaceNotFound(SpaceNotFoundException exception) {
+        return problem(HttpStatus.NOT_FOUND, "identity.space.not_found");
+    }
+
     private static ProblemDetail problem(HttpStatus status, String code) {
         var problem = ProblemDetail.forStatus(status);
         problem.setProperty("code", code);

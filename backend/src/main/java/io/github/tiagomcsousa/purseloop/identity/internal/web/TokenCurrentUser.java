@@ -12,11 +12,14 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.annotation.RequestScope;
 
 @Component
+@RequestScope
 class TokenCurrentUser implements CurrentUser {
 
     private final UserAccounts accounts;
+    private UserProfile profile;
 
     TokenCurrentUser(UserAccounts accounts) {
         this.accounts = accounts;
@@ -33,6 +36,13 @@ class TokenCurrentUser implements CurrentUser {
     }
 
     private UserProfile profile() {
+        if (profile == null) {
+            profile = load();
+        }
+        return profile;
+    }
+
+    private UserProfile load() {
         if (SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken authentication) {
             return accounts.find(signInIdentity(authentication.getToken()));
         }
