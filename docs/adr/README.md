@@ -17,5 +17,7 @@ We record significant decisions using [MADR](https://adr.github.io/madr/). Copy 
 | [0011](0011-privacy-and-observability-baseline.md) | Privacy and observability baseline | Accepted |
 | [0012](0012-domain-driven-design.md) | Domain-driven design in a modular monolith | Accepted |
 | [0013](0013-persistence-with-jpa-on-aurora-dsql.md) | Persistence with JPA on Aurora DSQL | Accepted |
+| [0014](0014-separate-totals-per-currency.md) | Separate totals per currency | Accepted |
+| [0015](0015-category-suggestions-in-the-browser.md) | Category suggestions in the browser | Accepted |
 
 Statuses: Proposed, Accepted, Deprecated, Superseded by ADR-NNNN.

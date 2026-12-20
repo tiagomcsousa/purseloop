@@ -4,7 +4,7 @@
 
 Purseloop is a personal and portfolio project: a single app to manage personal finances, shared expenses with other people, and (later) household logistics such as a shared shopping list and a pantry.
 
-**Status:** Phase 1 (local walking skeleton) is complete, see the [Phase 1 plan](docs/phase-1-plan.md). Phase 2 (personal finance) is next, see the [roadmap](docs/roadmap.md). The app runs only locally until the MVP (Phases 1 to 3) is complete, then it is deployed to AWS ([go-live plan](docs/go-live-plan.md)). Phase 0 decisions are recorded as [ADRs](docs/adr/README.md).
+**Status:** Phase 1 (local walking skeleton) is complete, see the [Phase 1 plan](docs/phase-1-plan.md). Phase 2 (personal finance) is in progress, see the [Phase 2 plan](docs/phase-2-plan.md) and the [roadmap](docs/roadmap.md). The app runs only locally until the MVP (Phases 1 to 3) is complete, then it is deployed to AWS ([go-live plan](docs/go-live-plan.md)). Phase 0 decisions are recorded as [ADRs](docs/adr/README.md).
 
 ## Modules
 

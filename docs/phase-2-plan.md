@@ -1,0 +1,42 @@
+# Phase 2: personal finance
+
+**Goal:** record expenses and incomes in the personal space, sort them by category, and see a month or a year at a glance.
+
+The full requirements are in the [spec](https://github.com/tiagomcsousa/purseloop/issues/13). Everything runs on the local stack and follows the [AWS constraints](aws-constraints.md).
+
+Each ticket is one pull request and works from the database to the screen. Finished tickets are marked ✅.
+
+| Ticket | What it delivers | Waits for |
+|---|---|---|
+| [#14](https://github.com/tiagomcsousa/purseloop/issues/14) ✅ | **Docs:** this plan, the glossary terms and the decisions | |
+| [#15](https://github.com/tiagomcsousa/purseloop/issues/15) | **Home screen:** gradient header, settings, light and dark colours | |
+| [#16](https://github.com/tiagomcsousa/purseloop/issues/16) | **Starter categories**, behind the central space filter | #14, #15 |
+| [#17](https://github.com/tiagomcsousa/purseloop/issues/17) | **Add an entry** and see the month's entries | #16 |
+| [#18](https://github.com/tiagomcsousa/purseloop/issues/18) | **Manage categories:** create, change and archive | #17 |
+| [#19](https://github.com/tiagomcsousa/purseloop/issues/19) | **Edit and delete entries** | #17, #18 |
+| [#20](https://github.com/tiagomcsousa/purseloop/issues/20) | **Month summary:** donut, totals, category bars and filter | #17 |
+| [#21](https://github.com/tiagomcsousa/purseloop/issues/21) | **Year view** | #20 |
+| [#22](https://github.com/tiagomcsousa/purseloop/issues/22) | **Category suggestions** | #17 |
+| [#23](https://github.com/tiagomcsousa/purseloop/issues/23) | **Default currency** of a space | #17, #20 |
+
+## Decided for Phase 2
+
+- **No accounts or balances.** Purseloop records what was spent and earned, not where the money is.
+- **Amounts are always positive.** For a refund, the user lowers the expense's amount or deletes it.
+- **Deletion is permanent.** There is no trash or history.
+- **Totals are separate for each currency:** [ADR-0014](adr/0014-separate-totals-per-currency.md).
+- **Category suggestions run in the browser:** [ADR-0015](adr/0015-category-suggestions-in-the-browser.md).
+- **The central space filter comes before any finance endpoint** ([ADR-0003](adr/0003-tenancy-personal-space-and-groups.md)). By default, Hibernate filters do not apply when an entity is loaded by its ID, so code and tests cover that case.
+- **`finance` depends on `identity`, never the other way round.** A space's starter categories are created the first time they are needed, not at sign-in.
+- **One home screen without a menu:** a gradient header with the summary, round action buttons, then the entries. This is the result of a design round with prototypes, which are not published.
+- **Two places to test:** the HTTP API against real PostgreSQL, and the rendered app with a fake API.
+
+## Left out
+
+- Accounts, transfers, budgets and recurring entries.
+- Groups and split expenses (Phase 3).
+- Exchange rates, bank connections, and CSV import or export.
+- Search, tags, receipts and payment methods.
+- Trends, comparisons, and periods other than a month or a year.
+- Subcategories, and restoring an archived category.
+- Offline use.

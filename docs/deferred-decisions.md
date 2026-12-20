@@ -12,7 +12,8 @@ Decisions we consciously postponed, with the trigger that should bring each one 
 | **Sign in with Apple** | Not enabled. Needs a paid Apple Developer account. | When the Apple Developer account exists (also needed for the App Store) |
 | **Staging environment** | Only local for now, then local and production | Before a public launch |
 | **PostgreSQL Row-Level Security** | Tenancy enforced in the application. RLS is likely unavailable in Aurora DSQL. | If we move to full PostgreSQL (Neon or RDS) |
-| **Currency conversion (FX rates)** | Amounts keep their original currency | Phase 2, when totals across currencies are needed |
+| **Currency conversion (FX rates)** | Not converted. Totals are separate for each currency (ADR-0014). | When someone regularly needs one total across currencies, or balances in a group mix currencies (Phase 3) |
+| **Restoring an archived category** | Not possible. The user creates a new one. | When someone archives one by mistake and needs it back |
 | **Offline sync strategy** | Not designed | Phase 4 (shopping list) |
 | **Optional MFA (TOTP)** | Supported by Cognito, not enabled | When there are users beyond the two of us |
 | **Public brand name** | "Purseloop" is the working name. No trademark check done. | Before a public launch |
