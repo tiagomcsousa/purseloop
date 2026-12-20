@@ -1,6 +1,5 @@
 import { DestroyRef, Directive, ElementRef, inject, output } from '@angular/core';
 
-/** Says when the element scrolls into view or out of it. */
 @Directive({ selector: '[plVisibility]' })
 export class Visibility {
   readonly plVisibility = output<boolean>();

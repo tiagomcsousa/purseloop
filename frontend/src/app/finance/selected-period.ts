@@ -1,6 +1,7 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, linkedSignal, signal } from '@angular/core';
 import { LanguageService } from '../language/language-service';
-import { addMonths, formatMonth, today } from './calendar';
+import { addMonths, formatMonth } from './calendar';
+import { CurrentDate } from './current-date';
 
 export type PeriodUnit = 'month' | 'year';
 
@@ -8,7 +9,14 @@ export type PeriodUnit = 'month' | 'year';
 @Injectable({ providedIn: 'root' })
 export class SelectedPeriod {
   private readonly locale = inject(LanguageService).locale;
-  private readonly month = signal(today().slice(0, 7));
+  private readonly currentDate = inject(CurrentDate).value;
+  private readonly currentMonth = computed(() => this.currentDate().slice(0, 7));
+  /** Follows the current month until the user chooses another one. */
+  private readonly month = linkedSignal<string, string>({
+    source: this.currentMonth,
+    computation: (current, previous) =>
+      previous && previous.value !== previous.source ? previous.value : current,
+  });
   private readonly year = computed(() => this.month().slice(0, 4));
 
   readonly unit = signal<PeriodUnit>('month');

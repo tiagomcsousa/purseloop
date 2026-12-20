@@ -53,7 +53,7 @@ Authorization Code with PKCE, through `angular-auth-oidc-client` ([ADR-0004](../
 - `categoryName(category, t)` gives the name to show: the user's own, or the translation of the starter key. `CategoryIcon` shows the icon on the category's colour, and `--size` changes its size.
 - The API sends colours and icons as keys. Colours are `--pl-category-*` in `src/styles.scss`, and icons are in `category-icons.ts`, in the groups the editor shows. To add an icon, add its key there and to the backend's `CategoryIcon`, and its name in both languages. `own-icons.ts` has the ones Ionicons lacks. Removing a key needs a migration, because categories may use it.
 
-- `SelectedPeriod` is the month or year that the whole home screen shows. Switching to the year shows the year of the selected month. Switching back returns to that month, or to the same month of another year if the year was changed.
+- `SelectedPeriod` is the month or year that the whole home screen shows. Switching to the year shows the year of the selected month. Switching back returns to that month, or to the same month of another year if the year was changed. When the user returns to the app in a new month, it moves there, unless they had chosen another month.
 - `EntryStore` loads the entries of that period page by page, and saves additions, changes and deletions. Everything that changes an entry goes through it. Its `changes` signal goes up after each saved change, for parts that must load again. They use `reloadAfterChanges`, because `reload()` does nothing while a resource is loading.
 - `SummaryStore` loads the totals of that period, and again after each change. The donut and the bars show the default currency of the space. Totals in other currencies are listed beside it and never added to it ([ADR-0014](../docs/adr/0014-separate-totals-per-currency.md)).
 - `Summary` shows the totals and the category bars, and `Donut` draws the ring. The header is dark in both themes, so its category colours come from the `pl-dark-categories` class.
@@ -62,7 +62,7 @@ Authorization Code with PKCE, through `angular-auth-oidc-client` ([ADR-0004](../
 - `CategorySuggester` suggests a category for a counterparty: the one last used with that name (`CounterpartyStore`), then the built-in list in `common-counterparties.ts` ([ADR-0015](../docs/adr/0015-category-suggestions-in-the-browser.md)). Add a shop or word there only if it rarely means something else. Never send what the user types before they save.
 - **Amounts stay text** from the field to the API. Use `parseAmount`, `formatAmount` and `subtract` (`amount.ts`), and never turn one into a number, because that would round it. Only shares and bar lengths may be numbers.
 - **Calendar dates are text too.** Use the functions in `calendar.ts`. "Today" is the date on the user's device.
-- `errorKey(error)` turns a failed save into a message. A new error code in the backend needs an entry there and in both translation files.
+- `errorKey(error)` turns a failed save into a message. A new error code in the backend that a user can cause needs an entry there and in both translation files.
 
 ## Tests
 

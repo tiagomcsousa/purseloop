@@ -61,13 +61,9 @@ public class Entry extends SpaceOwned {
     }
 
     private static String text(String value, int maxLength, String tooLongCode) {
-        if (value == null) {
-            return null;
-        }
-        // PostgreSQL cannot store the null character.
-        var trimmed = value.replace("\0", "").strip();
-        require(trimmed.length() <= maxLength, tooLongCode);
-        return trimmed.isEmpty() ? null : trimmed;
+        var trimmed = Text.trimmed(value);
+        require(trimmed == null || trimmed.length() <= maxLength, tooLongCode);
+        return trimmed;
     }
 
     public UUID id() {

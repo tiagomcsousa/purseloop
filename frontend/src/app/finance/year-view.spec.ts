@@ -80,6 +80,29 @@ describe('Year view', () => {
     ).toEqual(['Thursday, March 19', 'Monday, January 19']);
   });
 
+  describe('when the app is opened again in a new month', () => {
+    const openAgainIn = (year: number, month: number) => {
+      vi.setSystemTime(new Date(year, month, 2, 9));
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+
+    it('shows the new month', async () => {
+      openAgainIn(2027, 0);
+
+      await answer('2027-01');
+      await shows('January 2027');
+    });
+
+    it('stays in a month the user chose', async () => {
+      app.click('Previous month');
+      await answer('2026-11');
+
+      openAgainIn(2027, 0);
+
+      await shows('November 2026');
+    });
+  });
+
   it('moves between years', async () => {
     choose('Year');
     await answer('2026');

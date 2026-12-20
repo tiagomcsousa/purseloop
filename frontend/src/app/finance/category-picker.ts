@@ -5,7 +5,7 @@ import {
   ElementRef,
   inject,
   input,
-  model,
+  output,
 } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { LoadState } from '../ui/load-state';
@@ -25,7 +25,7 @@ import { CategoryStore } from './category-store';
             type="button"
             [class.faded]="selected() && selected() !== category.id"
             [attr.aria-pressed]="selected() === category.id"
-            (click)="selected.set(category.id)"
+            (click)="picked.emit(category.id)"
           >
             <pl-category-icon [category]="category" />
             {{ categoryName(category, t) }}
@@ -41,7 +41,9 @@ import { CategoryStore } from './category-store';
 })
 export class CategoryPicker {
   readonly kind = input.required<EntryKind>();
-  readonly selected = model.required<string | null>();
+  readonly selected = input.required<string | null>();
+  /** Also when the user taps the selected category, because that confirms a suggestion. */
+  readonly picked = output<string>();
   /** Says that the selected category was not picked by the user. */
   readonly suggested = input(false);
   protected readonly store = inject(CategoryStore);

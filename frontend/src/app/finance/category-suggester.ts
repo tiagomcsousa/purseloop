@@ -11,7 +11,7 @@ export class CategorySuggester {
   private readonly counterparties = inject(CounterpartyStore);
 
   suggest(kind: EntryKind, counterparty: string): string | null {
-    const usable = this.categories.ofKind(kind).filter(({ archived }) => !archived);
+    const usable = this.categories.ofKind(kind);
     const lastId = this.counterparties.lastCategoryId(kind, counterparty);
     const last = usable.find(({ id }) => id === lastId);
     if (last) return last.id;
