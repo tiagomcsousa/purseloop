@@ -1,4 +1,18 @@
 <ion-content *transloco="let t">
-  <pl-home-header />
+  <pl-home-header (actionsVisible)="actionsVisible.set($event)" />
   <pl-load-state [resource]="currentSpace.me" [failure]="t('home.loadFailed')" />
+  @if (currentSpace.space()) {
+    <main><pl-entry-list /></main>
+    @if (!actionsVisible()) {
+      <button
+        slot="fixed"
+        type="button"
+        class="add"
+        [attr.aria-label]="t('entries.add')"
+        (click)="forms.add('EXPENSE')"
+      >
+        <ion-icon aria-hidden="true" [icon]="addIcon" />
+      </button>
+    }
+  }
 </ion-content>

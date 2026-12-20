@@ -1,0 +1,13 @@
+<ng-container *transloco="let t">
+  @let text = lines(t);
+  @if (category(); as category) {
+    <pl-category-icon [category]="category" />
+  }
+  <span class="text">
+    <strong>{{ text.title }}</strong>
+    @if (text.details) {
+      <small>{{ text.details }}</small>
+    }
+  </span>
+  <span class="amount" [class.income]="entry().kind === 'INCOME'">{{ amount() }}</span>
+</ng-container>

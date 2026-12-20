@@ -1,5 +1,5 @@
 <ng-container *transloco="let t; prefix: 'common'">
-  @if (resource().isLoading()) {
+  @if (resource().isLoading() && !resource().hasValue()) {
     <ion-spinner [attr.aria-label]="t('loading')" />
   } @else if (resource().error()) {
     <section role="alert">

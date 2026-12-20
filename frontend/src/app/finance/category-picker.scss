@@ -1,0 +1,37 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(76px, 22%), 1fr));
+  gap: 14px 2px;
+  padding: 6px 0;
+}
+
+button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 7px;
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 16px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+pl-category-icon {
+  --size: 54px;
+}
+
+.faded pl-category-icon {
+  opacity: 0.45;
+}
+
+[aria-pressed='true'] pl-category-icon {
+  outline: 3px solid var(--ion-text-color);
+  outline-offset: 2px;
+}

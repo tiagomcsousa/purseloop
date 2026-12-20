@@ -1,0 +1,32 @@
+<ng-container *transloco="let t">
+  <div class="pl-line">
+    <input
+      class="pl-field"
+      inputmode="decimal"
+      autocomplete="off"
+      aria-describedby="amount-error"
+      [placeholder]="placeholder()"
+      [attr.aria-label]="t('entries.amount')"
+      [attr.aria-invalid]="!!error()"
+      [value]="amount()"
+      (input)="left.set(false); amount.set($any($event.target).value)"
+      (blur)="left.set(true)"
+    />
+    <select
+      class="pl-field"
+      [attr.aria-label]="t('entries.currency')"
+      (change)="currency.set($any($event.target).value)"
+    >
+      @for (code of currencies(); track code) {
+        <option [value]="code" [selected]="code === currency()">
+          {{ code }} · {{ currencyName(code, locale()) }}
+        </option>
+      }
+    </select>
+  </div>
+  <p id="amount-error" aria-live="polite">
+    @if (error(); as error) {
+      {{ t(error) }}
+    }
+  </p>
+</ng-container>

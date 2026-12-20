@@ -5,6 +5,9 @@
       {{ t('home.personal') }}
     </h1>
   }
+  @if (space()) {
+    <pl-period-picker />
+  }
   <button
     type="button"
     class="user"
@@ -14,7 +17,13 @@
     <pl-avatar [name]="auth.userName()" />
   </button>
   @if (space()) {
-    <div class="actions">
+    <div class="actions" (plVisibility)="actionsVisible.emit($event)">
+      <pl-round-button class="main" [icon]="expenseIcon" (click)="forms.add('EXPENSE')">
+        {{ t('entries.kind.EXPENSE') }}
+      </pl-round-button>
+      <pl-round-button [icon]="incomeIcon" (click)="forms.add('INCOME')">
+        {{ t('entries.kind.INCOME') }}
+      </pl-round-button>
       <pl-round-button [icon]="categoriesIcon" (click)="openCategories()">
         {{ t('categories.title') }}
       </pl-round-button>

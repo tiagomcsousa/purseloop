@@ -16,10 +16,6 @@ button {
   &:focus-visible {
     outline-color: #fff;
   }
-
-  &:hover span {
-    background: #ffffff4d;
-  }
 }
 
 span {
@@ -30,4 +26,17 @@ span {
   border-radius: 50%;
   font-size: 24px;
   background: #ffffff2e;
+}
+
+button:hover span {
+  background: #ffffff4d;
+}
+
+:host(.main) span {
+  color: #112d37;
+  background: #fff;
+}
+
+:host(.main) button:hover span {
+  background: #ffffffd9;
 }

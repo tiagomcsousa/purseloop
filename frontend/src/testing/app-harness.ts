@@ -45,6 +45,29 @@ export class FakeOidc {
   }
 }
 
+/** jsdom has no layout, so tests say what is on screen. */
+class FakeIntersectionObserver {
+  static readonly active = new Map<Element, FakeIntersectionObserver>();
+
+  constructor(private readonly callback: IntersectionObserverCallback) {}
+
+  observe(element: Element): void {
+    FakeIntersectionObserver.active.set(element, this);
+  }
+
+  disconnect(): void {
+    for (const [element, observer] of FakeIntersectionObserver.active) {
+      if (observer === this) FakeIntersectionObserver.active.delete(element);
+    }
+  }
+
+  static report(element: Element, isIntersecting: boolean): void {
+    const observer = this.active.get(element)!;
+    const entry = { isIntersecting, target: element } as unknown as IntersectionObserverEntry;
+    observer.callback([entry], observer as unknown as IntersectionObserver);
+  }
+}
+
 /** The whole app with its real configuration, a fake provider and a fake API. Create one for each test. */
 export class AppHarness {
   readonly oidc = new FakeOidc();
@@ -61,6 +84,7 @@ export class AppHarness {
   }
 
   async start(): Promise<void> {
+    vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
     TestBed.configureTestingModule({
       imports: [App],
       providers: [
@@ -117,7 +141,41 @@ export class AppHarness {
     this.click(label, this.sheet()!);
   }
 
+  async chooseLanguage(language: 'en' | 'pt'): Promise<void> {
+    TestBed.inject(LanguageService).choose(language);
+  }
+
+  /** A field of the open sheet, by its label. */
+  field(label: string): HTMLInputElement | HTMLSelectElement {
+    return this.sheet()!.querySelector(`[aria-label="${label}"]`)!;
+  }
+
+  type(label: string, value: string): void {
+    const field = this.field(label);
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+    field.dispatchEvent(new Event('change'));
+    field.dispatchEvent(new Event('blur'));
+  }
+
+  toasts(message: string): Promise<void> {
+    return vi.waitFor(() =>
+      expect(
+        Array.from(document.querySelectorAll('ion-toast'), (toast) => toast.message),
+      ).toContain(message),
+    );
+  }
+
+  scrollTo(selector: string): void {
+    FakeIntersectionObserver.report(this.page.querySelector(selector)!, true);
+  }
+
+  scrollPast(selector: string): void {
+    FakeIntersectionObserver.report(this.page.querySelector(selector)!, false);
+  }
+
   cleanUp(): void {
-    document.querySelectorAll('ion-modal').forEach((modal) => modal.remove());
+    document.querySelectorAll('ion-modal, ion-toast').forEach((overlay) => overlay.remove());
+    vi.unstubAllGlobals();
   }
 }
