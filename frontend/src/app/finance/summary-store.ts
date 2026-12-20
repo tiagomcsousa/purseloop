@@ -83,5 +83,13 @@ export class SummaryStore {
 
 /** Its money still counts, even if the category was added on another device a moment ago. */
 function unknownCategory(id: string): Category {
-  return { id, kind: 'EXPENSE', starterKey: 'OTHER', icon: 'DOTS', colour: 'GREY' };
+  return {
+    id,
+    kind: 'EXPENSE',
+    starterKey: 'OTHER',
+    name: null,
+    icon: 'DOTS',
+    colour: 'GREY',
+    archived: true,
+  };
 }

@@ -42,14 +42,15 @@ Authorization Code with PKCE, through `angular-auth-oidc-client` ([ADR-0004](../
 - Everything else opens over the home screen with `Sheets.open(titleKey, load, options)` (`src/app/ui/sheets.ts`): a bottom sheet on a phone, a dialog on desktop, or a panel on the right with `sidePanel: true`. `inputs` sets the component's inputs. `load` imports the component when it is first needed, `titleKey` names the dialog for screen readers, and `Sheets.close()` closes it. One sheet can be open at a time, and it closes when the user leaves the screen. A sheet's component scrolls itself and needs the class `ion-content-scroll-host`, otherwise Ionic closes the sheet when the user scrolls back up.
 - `SettingsSheet` (`src/app/settings/`) has the language and sign-out. It also opens while the space is loading or failed to load.
 
-- `src/app/ui/` has the shared parts: `SheetHeader` (title and close button), `LoadState` (loading, or a message with "Try again") and `plVisibility` (says when an element scrolls in or out of view).
+- `src/app/ui/` has the shared parts: `SheetHeader` (title and close button), `LoadState` (loading, or a message with "Try again"), `Confirmation` (asks before something that cannot be undone), `Toasts` (short messages) and `plVisibility` (says when an element scrolls in or out of view).
 
 ## Finance
 
 `src/app/finance/` holds the categories and entries.
 
-- `CategoryStore` loads the categories of the current space when something first needs them. It finds them by kind or ID, and `resource.reload()` loads them again.
-- `categoryName(category, t)` gives the name to show. `CategoryIcon` shows the icon on the category's colour, and `--size` changes its size.
+- `CategoryStore` loads the categories of the current space when something first needs them. It also creates, changes and archives them. `ofKind(kind)` gives the ones to offer, and `find(id)` also finds archived ones, because old entries keep them.
+- `CategoriesSheet` shows the categories, and `CategoryEditor` takes its place in the same sheet.
+- `categoryName(category, t)` gives the name to show: the user's own, or the translation of the starter key. `CategoryIcon` shows the icon on the category's colour, and `--size` changes its size.
 - The API sends colours and icons as keys. Colours are `--pl-category-*` in `src/styles.scss`, and icons are in `category-icon.ts`.
 
 - `SelectedPeriod` is the month that the whole home screen shows.

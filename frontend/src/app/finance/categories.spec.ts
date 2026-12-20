@@ -29,8 +29,8 @@ describe('Categories', () => {
 
     await app.sheetShows('Groceries');
     expect(lists()).toEqual([
-      { title: 'Expenses', names: ['Groceries', 'Other'] },
-      { title: 'Incomes', names: ['Salary'] },
+      { title: 'Expenses', names: ['Groceries', 'Other', 'New'] },
+      { title: 'Incomes', names: ['Salary', 'New'] },
     ]);
   });
 

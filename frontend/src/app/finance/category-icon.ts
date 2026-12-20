@@ -1,17 +1,26 @@
 import { Component, computed, input } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import {
+  airplane,
+  barbell,
+  book,
   briefcase,
   bus,
+  car,
   cart,
   cash,
   ellipsisHorizontal,
   flash,
   gameController,
   gift,
+  heart,
   home,
   medkit,
+  paw,
+  phonePortrait,
   restaurant,
+  school,
+  shirt,
 } from 'ionicons/icons';
 import { Category, CategoryIconKey } from './category';
 
@@ -26,8 +35,19 @@ const ICONS: Record<CategoryIconKey, string> = {
   CASH: cash,
   BRIEFCASE: briefcase,
   GIFT: gift,
+  PAW: paw,
+  AIRPLANE: airplane,
+  BARBELL: barbell,
+  SCHOOL: school,
+  SHIRT: shirt,
+  CAR: car,
+  PHONE: phonePortrait,
+  BOOK: book,
+  HEART: heart,
   DOTS: ellipsisHorizontal,
 };
+
+export const CATEGORY_ICONS = Object.keys(ICONS) as CategoryIconKey[];
 
 @Component({
   imports: [IonIcon],
@@ -37,7 +57,7 @@ const ICONS: Record<CategoryIconKey, string> = {
   host: { '[style.background]': 'background()' },
 })
 export class CategoryIcon {
-  readonly category = input.required<Category>();
+  readonly category = input.required<Pick<Category, 'icon' | 'colour'>>();
   protected readonly icon = computed(() => ICONS[this.category().icon]);
   protected readonly background = computed(
     () => `var(--pl-category-${this.category().colour.toLowerCase()})`,

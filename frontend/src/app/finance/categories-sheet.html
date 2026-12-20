@@ -1,20 +1,46 @@
 <ng-container *transloco="let t">
-  <pl-sheet-header [title]="t('categories.title')" />
-  <pl-load-state [resource]="store.resource" [failure]="t('categories.loadFailed')" />
+  @if (editing(); as edited) {
+    <pl-category-editor
+      [kind]="edited.kind"
+      [category]="edited.category"
+      (saved)="showAll($event)"
+      (back)="showAll(edited.category?.id ?? edited.kind)"
+    />
+  } @else {
+    <pl-sheet-header [title]="t('categories.title')" />
+    <pl-load-state [resource]="store.resource" [failure]="t('categories.loadFailed')" />
 
-  @if (store.resource.hasValue()) {
-    @for (kind of kinds; track kind) {
-      <section>
-        <h3>{{ t('categories.kind.' + kind) }}</h3>
-        <ul>
-          @for (category of store.ofKind(kind); track category.id) {
+    @if (store.resource.hasValue()) {
+      @for (kind of kinds; track kind) {
+        <section>
+          <h3>{{ t('categories.kind.' + kind) }}</h3>
+          <ul>
+            @for (category of store.ofKind(kind); track category.id) {
+              <li>
+                <button
+                  type="button"
+                  [attr.data-tile]="category.id"
+                  (click)="editing.set({ kind, category })"
+                >
+                  <pl-category-icon [category]="category" />
+                  {{ categoryName(category, t) }}
+                </button>
+              </li>
+            }
             <li>
-              <pl-category-icon [category]="category" />
-              {{ categoryName(category, t) }}
+              <button
+                type="button"
+                [attr.data-tile]="kind"
+                [attr.aria-label]="t('categories.newOf.' + kind)"
+                (click)="editing.set({ kind })"
+              >
+                <span class="new"><ion-icon aria-hidden="true" [icon]="newIcon" /></span>
+                {{ t('categories.new') }}
+              </button>
             </li>
-          }
-        </ul>
-      </section>
+          </ul>
+        </section>
+      }
     }
   }
 </ng-container>

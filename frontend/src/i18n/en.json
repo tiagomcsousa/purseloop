@@ -2,7 +2,9 @@
   "common": {
     "loading": "Loading",
     "tryAgain": "Try again",
-    "close": "Close"
+    "close": "Close",
+    "back": "Back",
+    "cancel": "Cancel"
   },
   "welcome": {
     "intro": "Your household finances, in one place.",
@@ -38,6 +40,54 @@
       "FREELANCE": "Freelance",
       "GIFTS": "Gifts",
       "OTHER": "Other"
+    },
+    "new": "New",
+    "newOf": {
+      "EXPENSE": "New expense category",
+      "INCOME": "New income category"
+    },
+    "create": "New category",
+    "edit": "Edit category",
+    "name": "Name",
+    "starterNameHint": "Without a name of your own, the name follows the language of the app.",
+    "colour": "Colour",
+    "icon": "Icon",
+    "save": "Save",
+    "remove": "Remove",
+    "confirmRemove": "Remove “{{name}}”? Entries that use it keep it. You cannot bring it back.",
+    "yesRemove": "Yes, remove",
+    "colours": {
+      "BLUE": "Blue",
+      "ORANGE": "Orange",
+      "AQUA": "Aqua",
+      "YELLOW": "Yellow",
+      "MAGENTA": "Magenta",
+      "GREEN": "Green",
+      "VIOLET": "Violet",
+      "RED": "Red",
+      "GREY": "Grey"
+    },
+    "icons": {
+      "HOME": "House",
+      "RESTAURANT": "Cutlery",
+      "CART": "Shopping cart",
+      "BOLT": "Lightning",
+      "GAMEPAD": "Game controller",
+      "MEDKIT": "First aid kit",
+      "BUS": "Bus",
+      "CASH": "Banknotes",
+      "BRIEFCASE": "Briefcase",
+      "GIFT": "Present",
+      "PAW": "Paw",
+      "AIRPLANE": "Plane",
+      "BARBELL": "Dumbbell",
+      "SCHOOL": "Graduation cap",
+      "SHIRT": "Shirt",
+      "CAR": "Car",
+      "PHONE": "Phone",
+      "BOOK": "Book",
+      "HEART": "Heart",
+      "DOTS": "Three dots"
     }
   },
   "period": {
@@ -97,7 +147,13 @@
     "amountInvalid": "Type an amount, for example 12.50.",
     "finance": {
       "category": {
-        "not_found": "This category no longer exists. Choose another one."
+        "not_found": "This category no longer exists. Choose another one.",
+        "colour_missing": "Choose a colour.",
+        "icon_missing": "Choose an icon.",
+        "kind_missing": "Choose expense or income.",
+        "name_missing": "Type a name.",
+        "name_too_long": "The name can have up to 30 characters.",
+        "other_cannot_be_archived": "“Other” cannot be removed."
       },
       "entry": {
         "amount_not_positive": "The amount must be above zero.",
@@ -107,7 +163,8 @@
         "date_missing": "Choose a date.",
         "date_out_of_range": "Choose a date between 1900 and 2999.",
         "description_too_long": "The description can have up to 200 characters.",
-        "kind_missing": "Choose expense or income."
+        "kind_missing": "Choose expense or income.",
+        "category_archived": "This category was removed. Choose another one."
       }
     },
     "money": {
