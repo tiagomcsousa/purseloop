@@ -4,7 +4,9 @@
 }
 
 form {
+  position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding: 18px 18px calc(var(--ion-safe-area-bottom, 0px) + 24px);
 }
@@ -33,9 +35,17 @@ form {
   }
 }
 
-pl-counterparty-field {
-  flex: 1;
-  min-width: 0;
+.names {
+  flex-wrap: wrap;
+}
+
+.announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .date {

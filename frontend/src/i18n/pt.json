@@ -172,13 +172,16 @@
       "INCOME": "Receita"
     },
     "category": "Categoria",
+    "suggested": "Sugerida",
+    "suggestedCategory": "Categoria sugerida: {{name}}",
     "amount": "Valor",
     "currency": "Moeda",
     "counterparty": {
       "EXPENSE": "Onde",
       "EXPENSE_HINT": "Onde? (opcional)",
       "INCOME": "De quem",
-      "INCOME_HINT": "De quem? (opcional)"
+      "INCOME_HINT": "De quem? (opcional)",
+      "known": "Nomes já usados"
     },
     "date": "Data",
     "description": "Descrição",

@@ -1,0 +1,42 @@
+// The names get a line of their own in the form, below the field and whatever is next to it.
+:host {
+  display: contents;
+}
+
+input {
+  flex: 1 1 0;
+  width: 0;
+}
+
+[role='listbox'] {
+  display: flex;
+  flex: 0 0 100%;
+  order: 1;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+[role='option'] {
+  flex: none;
+  max-width: 240px;
+  padding: 0 16px;
+  border: 2px solid var(--pl-color-line);
+  border-radius: 22px;
+  font-size: 15px;
+  line-height: 40px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &[aria-selected='true'] {
+    border-color: var(--ion-color-primary);
+    color: var(--ion-color-primary-contrast);
+    background: var(--ion-color-primary);
+  }
+}
