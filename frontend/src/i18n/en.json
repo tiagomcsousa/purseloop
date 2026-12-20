@@ -5,14 +5,16 @@
     "sessionEnded": "Your session ended. Sign in again to continue.",
     "signInFailed": "We could not sign you in. Please try again."
   },
-  "space": {
-    "hello": "Hello",
-    "helloName": "Hello, {{name}}",
+  "home": {
     "loading": "Loading",
     "personal": "Personal",
-    "onlyYou": "Only you can see it.",
     "loadFailed": "We could not load your space. Check your connection and try again.",
-    "tryAgain": "Try again",
+    "tryAgain": "Try again"
+  },
+  "settings": {
+    "title": "Settings",
+    "close": "Close",
+    "language": "Language",
     "signOut": "Sign out"
   }
 }

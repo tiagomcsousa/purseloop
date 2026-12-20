@@ -1,0 +1,11 @@
+<header *transloco="let t">
+  @if (space()) {
+    <h1>
+      <span class="tile"><ion-icon aria-hidden="true" [icon]="lockIcon" /></span>
+      {{ t('home.personal') }}
+    </h1>
+  }
+  <button type="button" [attr.aria-label]="t('settings.title')" (click)="openSettings()">
+    <pl-avatar [name]="auth.userName()" />
+  </button>
+</header>

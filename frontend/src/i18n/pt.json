@@ -5,14 +5,16 @@
     "sessionEnded": "A sua sessão terminou. Inicie sessão novamente para continuar.",
     "signInFailed": "Não foi possível iniciar sessão. Tente novamente."
   },
-  "space": {
-    "hello": "Olá",
-    "helloName": "Olá, {{name}}",
+  "home": {
     "loading": "A carregar",
     "personal": "Pessoal",
-    "onlyYou": "Só você o pode ver.",
     "loadFailed": "Não foi possível carregar o seu espaço. Verifique a ligação e tente novamente.",
-    "tryAgain": "Tentar novamente",
+    "tryAgain": "Tentar novamente"
+  },
+  "settings": {
+    "title": "Definições",
+    "close": "Fechar",
+    "language": "Idioma",
     "signOut": "Terminar sessão"
   }
 }

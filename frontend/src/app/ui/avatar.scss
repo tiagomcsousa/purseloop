@@ -1,0 +1,16 @@
+:host {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--pl-color-accent-text);
+  background: var(--pl-color-accent);
+}
+
+ion-icon {
+  font-size: 22px;
+}

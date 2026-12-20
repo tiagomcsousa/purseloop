@@ -57,7 +57,7 @@ export class AuthService {
       tap((refreshToken) => this.signedInState.set(!!refreshToken)),
       switchMap((refreshToken) => (refreshToken ? this.oidc.getPayloadFromIdToken() : of(null))),
       tap((claims: NameClaims | null) =>
-        this.userNameState.set(claims?.given_name ?? claims?.name ?? null),
+        this.userNameState.set(claims?.name ?? claims?.given_name ?? null),
       ),
     );
   }

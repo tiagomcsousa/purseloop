@@ -26,7 +26,10 @@ export const appConfig: ApplicationConfig = {
     provideSignIn(),
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     // The iOS look everywhere, so development on a desktop matches the iPhone.
-    provideIonicAngular({ mode: 'ios' }),
+    provideIonicAngular({
+      mode: 'ios',
+      animated: !matchMedia('(prefers-reduced-motion: reduce)').matches,
+    }),
     provideTransloco({
       config: {
         availableLangs: [...LANGUAGES],

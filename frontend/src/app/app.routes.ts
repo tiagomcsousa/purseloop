@@ -6,7 +6,7 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     canActivate: [signedInGuard],
-    loadComponent: () => import('./space/space-page').then((m) => m.SpacePage),
+    loadComponent: () => import('./home/home-page').then((m) => m.HomePage),
   },
   {
     path: 'welcome',
