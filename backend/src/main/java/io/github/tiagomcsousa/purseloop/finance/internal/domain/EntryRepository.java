@@ -12,10 +12,10 @@ public interface EntryRepository extends Repository<Entry, UUID> {
     Entry save(Entry entry);
 
     /** Newest first. IDs are UUIDv7, so they follow the order of creation. */
-    default EntryPage findPage(UUID spaceId, Period period, EntryCursor cursor, int size) {
+    default EntryPage findPage(UUID spaceId, Period period, UUID categoryId, EntryCursor cursor, int size) {
         var after = cursor == null ? EntryCursor.startOf(period) : cursor;
-        var found =
-                findAfter(spaceId, period.firstDay(), period.lastDay(), after.date(), after.id(), Limit.of(size + 1));
+        var found = findAfter(
+                spaceId, period.firstDay(), period.lastDay(), categoryId, after.date(), after.id(), Limit.of(size + 1));
         if (found.size() <= size) {
             return new EntryPage(found, null);
         }
@@ -26,9 +26,25 @@ public interface EntryRepository extends Repository<Entry, UUID> {
     @Query("""
             select e from Entry e
             where e.spaceId = :spaceId and e.date between :firstDay and :lastDay
+              and (:categoryId is null or e.categoryId = :categoryId)
               and (e.date < :afterDate or (e.date = :afterDate and e.id < :afterId))
             order by e.date desc, e.id desc
             """)
     List<Entry> findAfter(
-            UUID spaceId, LocalDate firstDay, LocalDate lastDay, LocalDate afterDate, UUID afterId, Limit limit);
+            UUID spaceId,
+            LocalDate firstDay,
+            LocalDate lastDay,
+            UUID categoryId,
+            LocalDate afterDate,
+            UUID afterId,
+            Limit limit);
+
+    @Query("""
+            select new io.github.tiagomcsousa.purseloop.finance.internal.domain.CategoryTotal(
+                e.kind, e.categoryId, e.money.currency, sum(e.money.amount))
+            from Entry e
+            where e.spaceId = :spaceId and e.date between :firstDay and :lastDay
+            group by e.kind, e.categoryId, e.money.currency
+            """)
+    List<CategoryTotal> totalsByCategory(UUID spaceId, LocalDate firstDay, LocalDate lastDay);
 }

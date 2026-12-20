@@ -13,19 +13,22 @@ import org.hibernate.type.SqlTypes;
 public record Money(
         BigDecimal amount, @JdbcTypeCode(SqlTypes.CHAR) Currency currency) {
 
-    private static final int MAX_INTEGER_DIGITS = 12;
+    private static final int MAX_INPUT_INTEGER_DIGITS = 12;
 
     public Money {
         require(currency != null, "money.currency.unknown");
         require(amount != null, "money.amount.missing");
         var exact = amount.stripTrailingZeros();
-        // Checked before setScale, which would write out every digit of an amount like 1e2147483647.
-        require((long) exact.precision() - exact.scale() <= MAX_INTEGER_DIGITS, "money.amount.too_large");
         require(exact.scale() <= currency.getDefaultFractionDigits(), "money.amount.too_many_decimals");
         amount = exact.setScale(currency.getDefaultFractionDigits());
     }
 
+    /** For amounts from outside. Sums may be larger than the largest amount a user can enter. */
     public static Money of(BigDecimal amount, String currencyCode) {
+        // Otherwise an amount like 1e2147483647 would be written out digit by digit.
+        require(
+                amount == null || (long) amount.precision() - amount.scale() <= MAX_INPUT_INTEGER_DIGITS,
+                "money.amount.too_large");
         return new Money(amount, currency(currencyCode));
     }
 
