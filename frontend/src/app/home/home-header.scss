@@ -52,6 +52,11 @@ pl-period-picker {
   margin-top: 10px;
 }
 
+pl-summary {
+  grid-column: 1 / -1;
+  margin-top: 10px;
+}
+
 .actions {
   display: flex;
   grid-column: 1 / -1;
@@ -72,6 +77,10 @@ pl-period-picker {
     margin: 0;
   }
 
+  pl-summary {
+    margin-top: 38px;
+  }
+
   .user {
     grid-column: 3;
     justify-self: end;
@@ -79,5 +88,6 @@ pl-period-picker {
 
   .actions {
     gap: 56px;
+    margin-top: 38px;
   }
 }

@@ -44,6 +44,20 @@
     "previousMonth": "Previous month",
     "nextMonth": "Next month"
   },
+  "summary": {
+    "title": "Summary",
+    "spent": "Spent",
+    "earned": "Earned",
+    "difference": "Difference",
+    "moreCurrencies": "+ {{count}} currencies",
+    "alsoSpent": "Also spent: {{amounts}}",
+    "allCategories": "All categories ({{count}})",
+    "showLess": "Show less",
+    "noExpenses": "No expenses yet.",
+    "noExpensesIn": "No expenses in {{currency}}.",
+    "clearFilter": "Clear filter: {{name}}",
+    "loadFailed": "We could not load the summary. Check your connection and try again."
+  },
   "entries": {
     "add": "Add entry",
     "kindOfEntry": "Kind of entry",

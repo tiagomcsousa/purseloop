@@ -1,0 +1,17 @@
+<svg viewBox="7.5 7.5 185 185" aria-hidden="true">
+  <circle class="track" cx="100" cy="100" [attr.r]="radius" />
+  @for (slice of slices(); track slice.id) {
+    <circle
+      class="slice"
+      cx="100"
+      cy="100"
+      aria-hidden="true"
+      [attr.r]="radius"
+      [attr.stroke-dasharray]="slice.dash"
+      [attr.stroke-dashoffset]="slice.offset"
+      [class.dim]="selected() && selected() !== slice.id"
+      [style.stroke]="slice.colour"
+      (click)="choose.emit(slice.id)"
+    />
+  }
+</svg>

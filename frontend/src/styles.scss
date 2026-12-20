@@ -4,6 +4,18 @@
 @import '@ionic/angular/css/typography.css';
 @import '@ionic/angular/css/padding.css';
 
+@mixin dark-categories {
+  --pl-category-blue: #338ced;
+  --pl-category-orange: #e76624;
+  --pl-category-aqua: #00a888;
+  --pl-category-yellow: #d28e05;
+  --pl-category-magenta: #e24d8b;
+  --pl-category-green: #0aac23;
+  --pl-category-violet: #9887ef;
+  --pl-category-red: #eb6263;
+  --pl-category-grey: #82949c;
+}
+
 :root {
   color-scheme: light dark;
 
@@ -66,16 +78,13 @@
     --pl-color-notice: #3b2c10;
     --pl-color-notice-text: #fbdc9a;
 
-    --pl-category-blue: #338ced;
-    --pl-category-orange: #e76624;
-    --pl-category-aqua: #00a888;
-    --pl-category-yellow: #d28e05;
-    --pl-category-magenta: #e24d8b;
-    --pl-category-green: #0aac23;
-    --pl-category-violet: #9887ef;
-    --pl-category-red: #eb6263;
-    --pl-category-grey: #82949c;
+    @include dark-categories;
   }
+}
+
+/* For the header, which is dark in both themes. */
+.pl-dark-categories {
+  @include dark-categories;
 }
 
 :focus-visible {

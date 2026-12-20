@@ -17,6 +17,7 @@
     <pl-avatar [name]="auth.userName()" />
   </button>
   @if (space()) {
+    <pl-summary />
     <div class="actions" (plVisibility)="actionsVisible.emit($event)">
       <pl-round-button class="main" [icon]="expenseIcon" (click)="forms.add('EXPENSE')">
         {{ t('entries.kind.EXPENSE') }}

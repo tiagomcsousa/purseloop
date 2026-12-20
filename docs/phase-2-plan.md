@@ -14,7 +14,7 @@ Each ticket is one pull request and works from the database to the screen. Finis
 | [#17](https://github.com/tiagomcsousa/purseloop/issues/17) ✅ | **Add an entry** and see the month's entries | #16 |
 | [#18](https://github.com/tiagomcsousa/purseloop/issues/18) | **Manage categories:** create, change and archive | #17 |
 | [#19](https://github.com/tiagomcsousa/purseloop/issues/19) | **Edit and delete entries** | #17, #18 |
-| [#20](https://github.com/tiagomcsousa/purseloop/issues/20) | **Month summary:** donut, totals, category bars and filter | #17 |
+| [#20](https://github.com/tiagomcsousa/purseloop/issues/20) ✅ | **Month summary:** donut, totals, category bars and filter | #17 |
 | [#21](https://github.com/tiagomcsousa/purseloop/issues/21) | **Year view** | #20 |
 | [#22](https://github.com/tiagomcsousa/purseloop/issues/22) | **Category suggestions** | #17 |
 | [#23](https://github.com/tiagomcsousa/purseloop/issues/23) | **Default currency** of a space | #17, #20 |

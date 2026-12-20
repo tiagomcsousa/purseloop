@@ -5,6 +5,7 @@ import { add, arrowDown, lockClosedOutline, pricetags } from 'ionicons/icons';
 import { AuthService } from '../auth/auth-service';
 import { EntryForms } from '../finance/entry-forms';
 import { PeriodPicker } from '../finance/period-picker';
+import { Summary } from '../finance/summary';
 import { CurrentSpace } from '../space/current-space';
 import { Avatar } from '../ui/avatar';
 import { RoundButton } from '../ui/round-button';
@@ -12,7 +13,7 @@ import { Sheets } from '../ui/sheets';
 import { Visibility } from '../ui/visibility';
 
 @Component({
-  imports: [Avatar, IonIcon, PeriodPicker, RoundButton, TranslocoDirective, Visibility],
+  imports: [Avatar, IonIcon, PeriodPicker, RoundButton, Summary, TranslocoDirective, Visibility],
   selector: 'pl-home-header',
   templateUrl: './home-header.html',
   styleUrl: './home-header.scss',
