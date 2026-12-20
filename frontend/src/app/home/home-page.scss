@@ -1,0 +1,15 @@
+ion-spinner {
+  display: block;
+  margin: 48px auto;
+}
+
+.failure {
+  max-width: 560px;
+  margin: 24px auto;
+  padding: 20px;
+  text-align: center;
+
+  p {
+    margin: 0 0 12px;
+  }
+}

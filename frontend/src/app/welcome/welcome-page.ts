@@ -11,14 +11,8 @@ import {
   walletOutline,
 } from 'ionicons/icons';
 import { AuthService } from '../auth/auth-service';
-import { Language } from '../language/language';
+import { LANGUAGE_NAMES } from '../language/language';
 import { LanguageService } from '../language/language-service';
-
-// Each language is named in itself, so users can always find their own.
-const OTHER_LANGUAGE: Record<Language, { code: Language; name: string }> = {
-  en: { code: 'pt', name: 'Português' },
-  pt: { code: 'en', name: 'English' },
-};
 
 @Component({
   imports: [IonButton, IonContent, IonIcon, TranslocoDirective],
@@ -29,7 +23,10 @@ const OTHER_LANGUAGE: Record<Language, { code: Language; name: string }> = {
 export class WelcomePage {
   protected readonly auth = inject(AuthService);
   protected readonly languages = inject(LanguageService);
-  protected readonly otherLanguage = computed(() => OTHER_LANGUAGE[this.languages.language()]);
+  protected readonly otherLanguage = computed(() =>
+    this.languages.language() === 'en' ? 'pt' : 'en',
+  );
+  protected readonly languageNames = LANGUAGE_NAMES;
   protected readonly globeIcon = globeOutline;
   protected readonly noticeIcon = timeOutline;
   protected readonly orbitIcons = [

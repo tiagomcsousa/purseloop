@@ -1,8 +1,8 @@
 <ion-content *transloco="let t; prefix: 'welcome'">
   <main>
-    <ion-button fill="clear" class="language" (click)="languages.choose(otherLanguage().code)">
+    <ion-button fill="clear" class="language" (click)="languages.choose(otherLanguage())">
       <ion-icon slot="start" aria-hidden="true" [icon]="globeIcon" />
-      <span [attr.lang]="otherLanguage().code">{{ otherLanguage().name }}</span>
+      <span [attr.lang]="otherLanguage()">{{ languageNames[otherLanguage()] }}</span>
     </ion-button>
 
     <div class="brand">

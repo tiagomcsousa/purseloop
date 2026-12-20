@@ -20,7 +20,8 @@ class FakeOidc {
   checkAuth = () => this.checkResult;
   getAccessToken = () => of(this.session?.access ?? '');
   getRefreshToken = () => of(this.session?.refresh ?? '');
-  getPayloadFromIdToken = () => of(this.session ? { given_name: 'Ana', name: 'Ana Test' } : {});
+  claims: object = { given_name: 'Ana', name: 'Ana Test' };
+  getPayloadFromIdToken = () => of(this.session ? this.claims : {});
   preloadAuthWellKnownDocument = vi.fn((): Observable<unknown> => of({}));
   authorize = vi.fn();
   logoff = vi.fn(() => of(null));
@@ -52,9 +53,12 @@ describe('App', () => {
 
   const text = () => page.textContent?.replace(/\s+/g, ' ') ?? '';
   const shows = (expected: string) => vi.waitFor(() => expect(text()).toContain(expected));
-  const click = (label: string) =>
-    Array.from(page.querySelectorAll<HTMLElement>('ion-button, ion-item'))
-      .find((element) => element.textContent?.trim() === label)!
+  const click = (label: string, within: HTMLElement = page) =>
+    Array.from(within.querySelectorAll<HTMLElement>('ion-button, button'))
+      .find(
+        (element) =>
+          element.textContent?.trim() === label || element.getAttribute('aria-label') === label,
+      )!
       .click();
   const renewing = () => vi.waitFor(() => expect(oidc.forceRefreshSession).toHaveBeenCalled());
   const apiCall = () => vi.waitFor(() => http.expectOne('/api/me'));
@@ -85,6 +89,8 @@ describe('App', () => {
     });
     oidc = new FakeOidc();
   });
+
+  afterEach(() => document.querySelectorAll('ion-modal').forEach((modal) => modal.remove()));
 
   describe('signed out', () => {
     it('shows the welcome page instead of the space', async () => {
@@ -154,15 +160,28 @@ describe('App', () => {
       oidc.session = { access: 'access-1', refresh: 'refresh-1' };
     });
 
-    it("shows the user's name and personal space", async () => {
+    it('shows the personal space and the initials of the user', async () => {
       await start();
       const call = await apiCall();
       expect(call.request.headers.get('Authorization')).toBe('Bearer access-1');
 
       call.flush(ME);
 
-      await shows('Hello, Ana');
       await shows('Personal');
+      expect(page.querySelector('pl-avatar')?.textContent?.trim()).toBe('AT');
+    });
+
+    it.each([
+      [{ name: 'Ana Maria de Test' }, 'AT'],
+      [{ given_name: 'élia' }, 'É'],
+      [{}, ''],
+    ])('shows initials for %o', async (claims, expected) => {
+      oidc.claims = claims;
+      await start();
+      (await apiCall()).flush(ME);
+
+      await shows('Personal');
+      expect(page.querySelector('pl-avatar')?.textContent?.trim()).toBe(expected);
     });
 
     it('never shows the welcome page', async () => {
@@ -182,7 +201,7 @@ describe('App', () => {
       click('Try again');
 
       (await apiCall()).flush(ME);
-      await shows('Only you can see it.');
+      await shows('Personal');
       expect(oidc.forceRefreshSession).not.toHaveBeenCalled();
     });
 
@@ -196,7 +215,7 @@ describe('App', () => {
       const repeated = await apiCall();
       expect(repeated.request.headers.get('Authorization')).toBe('Bearer access-2');
       repeated.flush(ME);
-      await shows('Only you can see it.');
+      await shows('Personal');
     });
 
     it('uses the token of another tab that has just renewed it', async () => {
@@ -274,15 +293,67 @@ describe('App', () => {
       },
     );
 
-    it('signs out here and at the provider', async () => {
-      await start();
-      (await apiCall()).flush(ME);
-      await shows('Sign out');
+    describe('settings', () => {
+      const sheet = () => document.querySelector<HTMLElement>('ion-modal');
+      const openSettings = async () => {
+        await vi.waitFor(() => click('Settings'));
+        await vi.waitFor(() => expect(sheet()?.textContent).toContain('Sign out'));
+      };
+      const clickInSheet = (label: string) => click(label, sheet()!);
 
-      click('Sign out');
+      it('opens over the home screen and closes again', async () => {
+        await start();
+        (await apiCall()).flush(ME);
+        await shows('Personal');
 
-      expect(oidc.logoff).toHaveBeenCalled();
-      expect(oidc.logoffLocal).toHaveBeenCalled();
+        await openSettings();
+
+        expect(sheet()?.textContent).toContain('Ana Test');
+        const dialog = sheet()?.shadowRoot?.querySelector('[role=dialog]');
+        expect(dialog?.getAttribute('aria-label')).toBe('Settings');
+        await shows('Personal');
+        clickInSheet('Close');
+        await vi.waitFor(() => expect(sheet()).toBeNull());
+      });
+
+      it('changes the language everywhere', async () => {
+        await start();
+        (await apiCall()).flush(ME);
+        await openSettings();
+
+        const select = sheet()!.querySelector('select')!;
+        expect(select.value).toBe('en');
+        select.value = 'pt';
+        select.dispatchEvent(new Event('change'));
+
+        await shows('Pessoal');
+        await vi.waitFor(() => expect(sheet()?.textContent).toContain('Terminar sessão'));
+        expect(localStorage.getItem('purseloop.language')).toBe('pt');
+      });
+
+      it('signs out here and at the provider, even when the space did not load', async () => {
+        await start();
+        (await apiCall()).flush(null, { status: 503, statusText: 'Unavailable' });
+        await openSettings();
+
+        clickInSheet('Sign out');
+
+        expect(oidc.logoff).toHaveBeenCalled();
+        expect(oidc.logoffLocal).toHaveBeenCalled();
+      });
+
+      it('closes when the session ends', async () => {
+        await start();
+        const call = await apiCall();
+        await openSettings();
+
+        call.flush(null, UNAUTHORIZED);
+        await renewing();
+        oidc.rejectRenewal();
+
+        await shows('Your session ended.');
+        await vi.waitFor(() => expect(sheet()).toBeNull());
+      });
     });
   });
 });

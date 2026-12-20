@@ -33,6 +33,14 @@ Authorization Code with PKCE, through `angular-auth-oidc-client` ([ADR-0004](../
 - Never set the library's `logLevel` to `Debug`: it prints tokens.
 - Sign-in works on `http://localhost:4200` only, so it cannot be tested on a real phone yet. Elsewhere, PKCE needs HTTPS and Keycloak rejects the address.
 
+## Home screen
+
+`src/app/home/` holds the only screen after sign-in. There is no menu.
+
+- `HomePage` loads `/api/me` and finds the current space. `HomeHeader` is the gradient header: the space name and the user's initials, which open settings. The summary and the round buttons belong inside its grid, and the entries below it.
+- Everything else opens over the home screen with `Sheets.open(titleKey, load)` (`src/app/ui/sheets.ts`): a bottom sheet on a phone, a dialog on desktop. `load` imports the component when it is first needed, `titleKey` names the dialog for screen readers, and `Sheets.close()` closes it. One sheet can be open at a time, and it closes when the user leaves the screen.
+- `SettingsSheet` (`src/app/settings/`) has the language and sign-out. It also opens while the space is loading or failed to load.
+
 ## Screen sizes
 
 Every screen must work on a phone and in a desktop browser. Design for the iPhone first. Wide layouts start at 992 px.
@@ -56,7 +64,11 @@ Texts live in `src/i18n/en.json` and `src/i18n/pt.json` ([ADR-0006](../docs/adr/
 
 ## Brand
 
-- **Colours:** petrol `#1d4e5f` is Ionic's `primary`. Apricot (`--pl-color-accent`) is hard to read on white, so it only goes on top of petrol. Both are set in `src/styles.scss`, and petrol also in `index.html` and `manifest.webmanifest`.
+- **Colours:** set once in `src/styles.scss`, first light, then dark. The app follows the device (`prefers-color-scheme`). Use the variables (`--ion-color-primary`, `--ion-background-color`, `--pl-color-*`), not fixed colours, and check both.
+- **Petrol** `#1d4e5f` is Ionic's `primary`, and the lighter `#7cc4d8` replaces it in dark. It is also in `index.html` and `manifest.webmanifest`.
+- **Apricot** (`--pl-color-accent`) is hard to read on white, so use it only as a background, with `--pl-color-accent-text` on top.
+- **The header** looks the same in light and dark, so its colours are fixed in `home-header.scss`.
+- **Reduced motion:** Ionic's animations are off when the device asks for it (`app.config.ts`). Our own CSS animations need a `prefers-reduced-motion` rule.
 - **Icon:** `public/icons/icon.svg` is the source: a pocket, and a coin shaped like a loop. After changing it, export the PNGs again at 32, 180 (`apple-touch-icon.png`), 192 and 512 px. Keep the coin within the central 80%, because Android crops the icon to a circle.
 
 ## PWA

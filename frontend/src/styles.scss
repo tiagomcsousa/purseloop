@@ -5,6 +5,8 @@
 @import '@ionic/angular/css/padding.css';
 
 :root {
+  color-scheme: light dark;
+
   --ion-color-primary: #1d4e5f;
   --ion-color-primary-rgb: 29, 78, 95;
   --ion-color-primary-contrast: #ffffff;
@@ -12,6 +14,59 @@
   --ion-color-primary-shade: #1a4554;
   --ion-color-primary-tint: #34606f;
 
-  /* Unreadable on white: use it only on top of the primary colour. */
+  --ion-background-color: #eff3f5;
+  --ion-background-color-rgb: 239, 243, 245;
+  --ion-text-color: #0f2129;
+  --ion-text-color-rgb: 15, 33, 41;
+
+  --pl-color-card: #ffffff;
+  --pl-color-muted: #596a72;
+  --pl-color-line: #dbe3e7;
+  --pl-color-danger: #c22f30;
+  --pl-color-notice: #fef3c7;
+  --pl-color-notice-text: #713f12;
+
+  /* Unreadable on white: use it only as a background, with the accent text on top. */
   --pl-color-accent: #ffb86b;
+  --pl-color-accent-text: #112d37;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ion-color-primary: #7cc4d8;
+    --ion-color-primary-rgb: 124, 196, 216;
+    --ion-color-primary-contrast: #08191f;
+    --ion-color-primary-contrast-rgb: 8, 25, 31;
+    --ion-color-primary-shade: #6dacbe;
+    --ion-color-primary-tint: #89cadc;
+
+    --ion-background-color: #0a151a;
+    --ion-background-color-rgb: 10, 21, 26;
+    --ion-text-color: #eef5f7;
+    --ion-text-color-rgb: 238, 245, 247;
+
+    --pl-color-card: #13232a;
+    --pl-color-muted: #9bb0b9;
+    --pl-color-line: #22373f;
+    --pl-color-danger: #ff8a86;
+    --pl-color-notice: #3b2c10;
+    --pl-color-notice-text: #fbdc9a;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid var(--ion-color-primary);
+  outline-offset: 2px;
+}
+
+.pl-sheet {
+  --height: auto;
+  --border-radius: 34px;
+}
+
+@media (min-width: 992px) {
+  .pl-sheet {
+    --width: 480px;
+    --border-radius: 28px;
+  }
 }

@@ -1,0 +1,33 @@
+<ng-container *transloco="let t; prefix: 'settings'">
+  <header>
+    <h2>{{ t('title') }}</h2>
+    <button type="button" class="close" [attr.aria-label]="t('close')" (click)="sheets.close()">
+      <ion-icon aria-hidden="true" [icon]="closeIcon" />
+    </button>
+  </header>
+
+  @if (auth.userName(); as name) {
+    <div class="user">
+      <pl-avatar [name]="name" />
+      <span>{{ name }}</span>
+    </div>
+  }
+
+  <div class="rows">
+    <div class="row">
+      <ion-icon aria-hidden="true" [icon]="globeIcon" />
+      <label for="settings-language">{{ t('language') }}</label>
+      <select id="settings-language" #language (change)="chooseLanguage(language.value)">
+        @for (code of languageCodes; track code) {
+          <option [value]="code" [selected]="code === languages.language()" [attr.lang]="code">
+            {{ languageNames[code] }}
+          </option>
+        }
+      </select>
+    </div>
+    <button type="button" class="row sign-out" (click)="auth.signOut()">
+      <ion-icon aria-hidden="true" [icon]="signOutIcon" />
+      {{ t('signOut') }}
+    </button>
+  </div>
+</ng-container>

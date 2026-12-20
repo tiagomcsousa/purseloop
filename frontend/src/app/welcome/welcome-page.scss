@@ -1,3 +1,7 @@
+ion-content {
+  --background: var(--pl-color-card);
+}
+
 main {
   display: flex;
   flex-direction: column;
@@ -39,7 +43,7 @@ img {
 .orbit {
   position: absolute;
   inset: 0;
-  border: 2px dashed color-mix(in srgb, var(--ion-color-primary) 40%, white);
+  border: 2px dashed color-mix(in srgb, var(--ion-color-primary) 40%, var(--pl-color-card));
   border-radius: 50%;
   animation: turn 80s linear infinite;
 
@@ -52,8 +56,8 @@ img {
     width: 52px;
     height: 52px;
     border-radius: 50%;
-    background: color-mix(in srgb, var(--ion-color-primary) 12%, white);
-    box-shadow: 0 0 0 6px #fff;
+    background: color-mix(in srgb, var(--ion-color-primary) 12%, var(--pl-color-card));
+    box-shadow: 0 0 0 6px var(--pl-color-card);
     transform: rotate(var(--angle)) translate(130px) rotate(calc(-1 * var(--angle)));
   }
 
@@ -74,7 +78,7 @@ h1 {
 p {
   margin: 0;
   font-size: 17px;
-  color: #5b5b60;
+  color: var(--pl-color-muted);
 }
 
 .actions {
@@ -89,8 +93,8 @@ p {
   margin-bottom: 12px;
   padding: 14px 16px;
   border-radius: 14px;
-  background: #fef3c7;
-  color: #713f12;
+  background: var(--pl-color-notice);
+  color: var(--pl-color-notice-text);
   font-size: 15px;
 
   ion-icon {
