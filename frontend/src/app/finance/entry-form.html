@@ -14,6 +14,7 @@
     [selected]="categoryId()"
     (selectedChange)="pickedCategoryId.set($event)"
     [suggested]="!!suggestedCategory()"
+    [original]="entry()?.categoryId"
   />
   <p class="announcement" role="status">
     @if (suggestedCategory(); as category) {
@@ -47,7 +48,28 @@
   @if (failure(); as failure) {
     <p class="failure" role="alert">{{ t(failure) }}</p>
   }
-  <button class="save" type="submit" [disabled]="!details() || saving()">
-    {{ t('entries.save') }} {{ amountToSave() }}
-  </button>
+  @if (confirming()) {
+    <pl-confirmation
+      [question]="t('entries.confirmDelete')"
+      [action]="t('entries.yesDelete')"
+      [busy]="saving()"
+      (confirmed)="remove()"
+      (cancelled)="keep()"
+    />
+  } @else {
+    <button class="save" type="submit" [disabled]="!details() || saving()">
+      {{ t('entries.save') }} {{ amountToSave() }}
+    </button>
+    @if (entry()) {
+      <button
+        #deleteButton
+        class="delete"
+        type="button"
+        [disabled]="saving()"
+        (click)="confirming.set(true)"
+      >
+        {{ t('entries.delete') }}
+      </button>
+    }
+  }
 </form>

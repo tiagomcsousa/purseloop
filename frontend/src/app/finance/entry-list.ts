@@ -1,15 +1,17 @@
-import { Component, computed, inject } from '@angular/core';
+import { afterRenderEffect, Component, computed, ElementRef, inject } from '@angular/core';
 import { IonButton, IonIcon, IonSpinner } from '@ionic/angular';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { close } from 'ionicons/icons';
 import { LanguageService } from '../language/language-service';
 import { LoadState } from '../ui/load-state';
+import { Sheets } from '../ui/sheets';
 import { Visibility } from '../ui/visibility';
 import { addDays, formatDay, today } from './calendar';
 import { categoryName } from './category';
 import { CategoryFilter } from './category-filter';
 import { CategoryStore } from './category-store';
 import { Entry } from './entry';
+import { EntryForms } from './entry-forms';
 import { EntryRow } from './entry-row';
 import { EntryStore } from './entry-store';
 
@@ -49,6 +51,32 @@ export class EntryList {
     }
     return days;
   });
+
+  private readonly forms = inject(EntryForms);
+  private readonly sheets = inject(Sheets);
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+  private openedIndex: number | null = null;
+
+  constructor() {
+    afterRenderEffect(() => {
+      if (this.sheets.isOpen() || this.store.firstPage.isLoading()) return;
+      const index = this.openedIndex;
+      this.openedIndex = null;
+      // The row that had the focus is gone when its entry was deleted or moved.
+      if (index !== null && document.activeElement === document.body) this.focusNear(index);
+    });
+  }
+
+  protected open(entry: Entry): void {
+    this.openedIndex = this.store.entries().indexOf(entry);
+    this.forms.edit(entry);
+  }
+
+  private focusNear(index: number): void {
+    const rows = this.host.querySelectorAll<HTMLElement>('li button');
+    const target = rows[Math.min(index, rows.length - 1)] ?? this.host.querySelector('.empty');
+    target?.focus();
+  }
 
   protected dayName(date: string, t: (key: string) => string): string {
     if (date === today()) return t('entries.today');

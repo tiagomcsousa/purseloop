@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { CurrentSpace } from '../space/current-space';
 import { CategoryFilter } from './category-filter';
 import { Entry, EntryDetails, EntryPage } from './entry';
+import { errorKey } from './error-message';
 import { reloadAfterChanges } from './reload-after-changes';
 import { SelectedPeriod } from './selected-period';
 
@@ -84,6 +85,29 @@ export class EntryStore {
     const entry = await firstValueFrom(this.http.post<Entry>(this.url()!, details));
     this.changed();
     return entry;
+  }
+
+  async update(id: string, details: EntryDetails): Promise<Entry> {
+    const entry = await this.reloadIfGone(
+      firstValueFrom(this.http.put<Entry>(`${this.url()}/${id}`, details)),
+    );
+    this.changed();
+    return entry;
+  }
+
+  async remove(id: string): Promise<void> {
+    await this.reloadIfGone(firstValueFrom(this.http.delete(`${this.url()}/${id}`)));
+    this.changed();
+  }
+
+  /** The entry may have been deleted on another device. */
+  private async reloadIfGone<T>(request: Promise<T>): Promise<T> {
+    try {
+      return await request;
+    } catch (error) {
+      if (errorKey(error) === 'errors.finance.entry.not_found') this.changed();
+      throw error;
+    }
   }
 
   private changed(): void {

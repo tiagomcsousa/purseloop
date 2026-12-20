@@ -1,9 +1,28 @@
 :host {
+  display: block;
+}
+
+button {
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
   min-height: 64px;
+  margin: 0;
   padding: 10px 4px;
+  border: 0;
+  border-radius: 16px;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: none;
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--pl-color-card);
+    }
+  }
 }
 
 .text {

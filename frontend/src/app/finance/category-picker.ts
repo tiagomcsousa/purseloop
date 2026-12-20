@@ -45,7 +45,14 @@ export class CategoryPicker {
   /** Says that the selected category was not picked by the user. */
   readonly suggested = input(false);
   protected readonly store = inject(CategoryStore);
-  protected readonly categories = computed(() => this.store.ofKind(this.kind()));
+  /** An entry may keep its category after that was archived. */
+  readonly original = input<string>();
+  protected readonly categories = computed(() => {
+    const offered = this.store.ofKind(this.kind());
+    const original = this.store.find(this.original() ?? '');
+    const isHidden = original?.archived && original.kind === this.kind();
+    return isHidden ? [...offered, original] : offered;
+  });
   protected readonly categoryName = categoryName;
 
   constructor() {
