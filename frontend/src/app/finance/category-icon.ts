@@ -1,0 +1,45 @@
+import { Component, computed, input } from '@angular/core';
+import { IonIcon } from '@ionic/angular';
+import {
+  briefcase,
+  bus,
+  cart,
+  cash,
+  ellipsisHorizontal,
+  flash,
+  gameController,
+  gift,
+  home,
+  medkit,
+  restaurant,
+} from 'ionicons/icons';
+import { Category, CategoryIconKey } from './category';
+
+const ICONS: Record<CategoryIconKey, string> = {
+  HOME: home,
+  RESTAURANT: restaurant,
+  CART: cart,
+  BOLT: flash,
+  GAMEPAD: gameController,
+  MEDKIT: medkit,
+  BUS: bus,
+  CASH: cash,
+  BRIEFCASE: briefcase,
+  GIFT: gift,
+  DOTS: ellipsisHorizontal,
+};
+
+@Component({
+  imports: [IonIcon],
+  selector: 'pl-category-icon',
+  template: `<ion-icon aria-hidden="true" [icon]="icon()" />`,
+  styleUrl: './category-icon.scss',
+  host: { '[style.background]': 'background()' },
+})
+export class CategoryIcon {
+  readonly category = input.required<Category>();
+  protected readonly icon = computed(() => ICONS[this.category().icon]);
+  protected readonly background = computed(
+    () => `var(--pl-category-${this.category().colour.toLowerCase()})`,
+  );
+}

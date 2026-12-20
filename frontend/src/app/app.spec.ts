@@ -1,96 +1,27 @@
 import { HttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { OidcSecurityService } from 'angular-auth-oidc-client';
-import { NEVER, Observable, of, Subject, throwError } from 'rxjs';
-import { App } from './app';
-import { appConfig } from './app.config';
-import { LanguageService } from './language/language-service';
+import { NEVER, of, throwError } from 'rxjs';
+import { AppHarness, FakeOidc, ME, UNAVAILABLE } from '../testing/app-harness';
 
-const ME = { id: 'user-id', spaces: [{ id: 'space-id', type: 'PERSONAL', role: 'OWNER' }] };
 const UNAUTHORIZED = { status: 401, statusText: 'Unauthorized' };
 
-class FakeOidc {
-  session: { access: string; refresh: string } | null = null;
-  checkResult: Observable<{ errorMessage?: string }> = of({});
-  renewals = new Subject<string>();
-
-  checkAuth = () => this.checkResult;
-  getAccessToken = () => of(this.session?.access ?? '');
-  getRefreshToken = () => of(this.session?.refresh ?? '');
-  claims: object = { given_name: 'Ana', name: 'Ana Test' };
-  getPayloadFromIdToken = () => of(this.session ? this.claims : {});
-  preloadAuthWellKnownDocument = vi.fn((): Observable<unknown> => of({}));
-  authorize = vi.fn();
-  logoff = vi.fn(() => of(null));
-  logoffLocal = vi.fn(() => (this.session = null));
-  forceRefreshSession = vi.fn(
-    () =>
-      new Observable((subscriber) =>
-        this.renewals.subscribe({
-          next: (accessToken) => {
-            this.session = { access: accessToken, refresh: 'refresh-2' };
-            subscriber.next({ accessToken });
-            subscriber.complete();
-          },
-          error: (error) => subscriber.error(error),
-        }),
-      ),
-  );
-
-  rejectRenewal(): void {
-    this.session = null;
-    this.renewals.error(new Error('invalid_grant'));
-  }
-}
-
 describe('App', () => {
+  let app: AppHarness;
   let oidc: FakeOidc;
-  let http: HttpTestingController;
-  let page: HTMLElement;
 
-  const text = () => page.textContent?.replace(/\s+/g, ' ') ?? '';
-  const shows = (expected: string) => vi.waitFor(() => expect(text()).toContain(expected));
-  const click = (label: string, within: HTMLElement = page) =>
-    Array.from(within.querySelectorAll<HTMLElement>('ion-button, button'))
-      .find(
-        (element) =>
-          element.textContent?.trim() === label || element.getAttribute('aria-label') === label,
-      )!
-      .click();
+  const start = () => app.start();
+  const shows = (expected: string) => app.shows(expected);
+  const click = (label: string) => app.click(label);
   const renewing = () => vi.waitFor(() => expect(oidc.forceRefreshSession).toHaveBeenCalled());
-  const apiCall = () => vi.waitFor(() => http.expectOne('/api/me'));
-
-  async function start(): Promise<void> {
-    TestBed.configureTestingModule({
-      imports: [App],
-      providers: [
-        ...appConfig.providers,
-        provideHttpClientTesting(),
-        { provide: OidcSecurityService, useValue: oidc },
-      ],
-    });
-    http = TestBed.inject(HttpTestingController);
-    await TestBed.inject(ApplicationInitStatus).donePromise;
-    TestBed.inject(LanguageService).choose('en');
-    const fixture = TestBed.createComponent(App);
-    page = fixture.nativeElement;
-    TestBed.inject(Router).initialNavigation();
-  }
+  const apiCall = () => app.call('/api/me');
 
   beforeEach(() => {
-    localStorage.clear();
-    // jsdom has no Web Locks API.
-    Object.defineProperty(navigator, 'locks', {
-      configurable: true,
-      value: { request: (_: string, run: () => unknown) => run() },
-    });
-    oidc = new FakeOidc();
+    app = new AppHarness();
+    oidc = app.oidc;
   });
 
-  afterEach(() => document.querySelectorAll('ion-modal').forEach((modal) => modal.remove()));
+  afterEach(() => app.cleanUp());
 
   describe('signed out', () => {
     it('shows the welcome page instead of the space', async () => {
@@ -98,8 +29,8 @@ describe('App', () => {
 
       await shows('Your household finances, in one place.');
       expect(TestBed.inject(Router).url).toBe('/welcome');
-      expect(page.querySelector('.notice')).toBeNull();
-      http.expectNone('/api/me');
+      expect(app.page.querySelector('.notice')).toBeNull();
+      app.http.expectNone('/api/me');
     });
 
     it('switches language', async () => {
@@ -168,7 +99,7 @@ describe('App', () => {
       call.flush(ME);
 
       await shows('Personal');
-      expect(page.querySelector('pl-avatar')?.textContent?.trim()).toBe('AT');
+      expect(app.page.querySelector('pl-avatar')?.textContent?.trim()).toBe('AT');
     });
 
     it.each([
@@ -181,7 +112,7 @@ describe('App', () => {
       (await apiCall()).flush(ME);
 
       await shows('Personal');
-      expect(page.querySelector('pl-avatar')?.textContent?.trim()).toBe(expected);
+      expect(app.page.querySelector('pl-avatar')?.textContent?.trim()).toBe(expected);
     });
 
     it('never shows the welcome page', async () => {
@@ -195,7 +126,7 @@ describe('App', () => {
 
     it('stays signed in when the backend fails, and can try again', async () => {
       await start();
-      (await apiCall()).flush(null, { status: 503, statusText: 'Unavailable' });
+      (await apiCall()).flush(null, UNAVAILABLE);
       await shows('We could not load your space.');
 
       click('Try again');
@@ -270,14 +201,14 @@ describe('App', () => {
       const client = TestBed.inject(HttpClient);
       client.get('/api/first').subscribe();
       client.get('/api/second').subscribe();
-      http.expectOne('/api/first').flush(null, UNAUTHORIZED);
-      http.expectOne('/api/second').flush(null, UNAUTHORIZED);
+      app.http.expectOne('/api/first').flush(null, UNAUTHORIZED);
+      app.http.expectOne('/api/second').flush(null, UNAUTHORIZED);
 
       await renewing();
       oidc.renewals.next('access-2');
 
-      (await vi.waitFor(() => http.expectOne('/api/first'))).flush({});
-      (await vi.waitFor(() => http.expectOne('/api/second'))).flush({});
+      (await vi.waitFor(() => app.http.expectOne('/api/first'))).flush({});
+      (await vi.waitFor(() => app.http.expectOne('/api/second'))).flush({});
       expect(oidc.forceRefreshSession).toHaveBeenCalledTimes(1);
     });
 
@@ -289,17 +220,15 @@ describe('App', () => {
 
         TestBed.inject(HttpClient).get(url).subscribe();
 
-        expect(http.expectOne(url).request.headers.has('Authorization')).toBe(false);
+        expect(app.http.expectOne(url).request.headers.has('Authorization')).toBe(false);
       },
     );
 
     describe('settings', () => {
-      const sheet = () => document.querySelector<HTMLElement>('ion-modal');
       const openSettings = async () => {
         await vi.waitFor(() => click('Settings'));
-        await vi.waitFor(() => expect(sheet()?.textContent).toContain('Sign out'));
+        await app.sheetShows('Sign out');
       };
-      const clickInSheet = (label: string) => click(label, sheet()!);
 
       it('opens over the home screen and closes again', async () => {
         await start();
@@ -308,12 +237,12 @@ describe('App', () => {
 
         await openSettings();
 
-        expect(sheet()?.textContent).toContain('Ana Test');
-        const dialog = sheet()?.shadowRoot?.querySelector('[role=dialog]');
+        expect(app.sheet()?.textContent).toContain('Ana Test');
+        const dialog = app.sheet()?.shadowRoot?.querySelector('[role=dialog]');
         expect(dialog?.getAttribute('aria-label')).toBe('Settings');
         await shows('Personal');
-        clickInSheet('Close');
-        await vi.waitFor(() => expect(sheet()).toBeNull());
+        app.clickInSheet('Close');
+        await vi.waitFor(() => expect(app.sheet()).toBeNull());
       });
 
       it('changes the language everywhere', async () => {
@@ -321,22 +250,22 @@ describe('App', () => {
         (await apiCall()).flush(ME);
         await openSettings();
 
-        const select = sheet()!.querySelector('select')!;
+        const select = app.sheet()!.querySelector('select')!;
         expect(select.value).toBe('en');
         select.value = 'pt';
         select.dispatchEvent(new Event('change'));
 
         await shows('Pessoal');
-        await vi.waitFor(() => expect(sheet()?.textContent).toContain('Terminar sessão'));
+        await app.sheetShows('Terminar sessão');
         expect(localStorage.getItem('purseloop.language')).toBe('pt');
       });
 
       it('signs out here and at the provider, even when the space did not load', async () => {
         await start();
-        (await apiCall()).flush(null, { status: 503, statusText: 'Unavailable' });
+        (await apiCall()).flush(null, UNAVAILABLE);
         await openSettings();
 
-        clickInSheet('Sign out');
+        app.clickInSheet('Sign out');
 
         expect(oidc.logoff).toHaveBeenCalled();
         expect(oidc.logoffLocal).toHaveBeenCalled();
@@ -352,7 +281,7 @@ describe('App', () => {
         oidc.rejectRenewal();
 
         await shows('Your session ended.');
-        await vi.waitFor(() => expect(sheet()).toBeNull());
+        await vi.waitFor(() => expect(app.sheet()).toBeNull());
       });
     });
   });

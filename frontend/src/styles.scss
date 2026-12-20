@@ -29,6 +29,18 @@
   /* Unreadable on white: use it only as a background, with the accent text on top. */
   --pl-color-accent: #ffb86b;
   --pl-color-accent-text: #112d37;
+
+  --pl-category-blue: #257de0;
+  --pl-category-orange: #f47230;
+  --pl-category-aqua: #00b894;
+  --pl-category-yellow: #f2a600;
+  --pl-category-magenta: #ee7fac;
+  --pl-category-green: #008a17;
+  --pl-category-violet: #6a4ce2;
+  --pl-category-red: #ec4647;
+  --pl-category-grey: #7b8a91;
+  /* White is hard to see on half of these colours. */
+  --pl-category-icon: #08191f;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -51,6 +63,16 @@
     --pl-color-danger: #ff8a86;
     --pl-color-notice: #3b2c10;
     --pl-color-notice-text: #fbdc9a;
+
+    --pl-category-blue: #338ced;
+    --pl-category-orange: #e76624;
+    --pl-category-aqua: #00a888;
+    --pl-category-yellow: #d28e05;
+    --pl-category-magenta: #e24d8b;
+    --pl-category-green: #0aac23;
+    --pl-category-violet: #9887ef;
+    --pl-category-red: #eb6263;
+    --pl-category-grey: #82949c;
   }
 }
 

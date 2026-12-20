@@ -1,4 +1,9 @@
 {
+  "common": {
+    "loading": "Loading",
+    "tryAgain": "Try again",
+    "close": "Close"
+  },
   "welcome": {
     "intro": "Your household finances, in one place.",
     "signIn": "Sign in",
@@ -6,15 +11,33 @@
     "signInFailed": "We could not sign you in. Please try again."
   },
   "home": {
-    "loading": "Loading",
     "personal": "Personal",
-    "loadFailed": "We could not load your space. Check your connection and try again.",
-    "tryAgain": "Try again"
+    "loadFailed": "We could not load your space. Check your connection and try again."
   },
   "settings": {
     "title": "Settings",
-    "close": "Close",
     "language": "Language",
     "signOut": "Sign out"
+  },
+  "categories": {
+    "title": "Categories",
+    "loadFailed": "We could not load the categories. Check your connection and try again.",
+    "kind": {
+      "EXPENSE": "Expenses",
+      "INCOME": "Incomes"
+    },
+    "starter": {
+      "HOUSING": "Housing",
+      "EATING_OUT": "Eating out",
+      "GROCERIES": "Groceries",
+      "BILLS": "Bills",
+      "LEISURE": "Leisure",
+      "HEALTH": "Health",
+      "TRANSPORT": "Transport",
+      "SALARY": "Salary",
+      "FREELANCE": "Freelance",
+      "GIFTS": "Gifts",
+      "OTHER": "Other"
+    }
   }
 }

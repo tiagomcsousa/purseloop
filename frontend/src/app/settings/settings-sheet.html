@@ -1,10 +1,5 @@
 <ng-container *transloco="let t; prefix: 'settings'">
-  <header>
-    <h2>{{ t('title') }}</h2>
-    <button type="button" class="close" [attr.aria-label]="t('close')" (click)="sheets.close()">
-      <ion-icon aria-hidden="true" [icon]="closeIcon" />
-    </button>
-  </header>
+  <pl-sheet-header [title]="t('title')" />
 
   @if (auth.userName(); as name) {
     <div class="user">

@@ -1,0 +1,10 @@
+<ng-container *transloco="let t; prefix: 'common'">
+  @if (resource().isLoading()) {
+    <ion-spinner [attr.aria-label]="t('loading')" />
+  } @else if (resource().error()) {
+    <section role="alert">
+      <p>{{ failure() }}</p>
+      <ion-button fill="outline" (click)="resource().reload()">{{ t('tryAgain') }}</ion-button>
+    </section>
+  }
+</ng-container>

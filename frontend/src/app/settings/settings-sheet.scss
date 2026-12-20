@@ -4,21 +4,10 @@
   padding: 20px 18px calc(var(--ion-safe-area-bottom, 0px) + 24px);
 }
 
-header,
 .user,
 .row {
   display: flex;
   align-items: center;
-}
-
-header {
-  justify-content: space-between;
-}
-
-h2 {
-  margin: 0 0 0 4px;
-  font-size: 22px;
-  font-weight: 700;
 }
 
 button {
@@ -27,16 +16,6 @@ button {
   font: inherit;
   color: inherit;
   cursor: pointer;
-}
-
-.close {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  font-size: 24px;
-  background: var(--pl-color-card);
 }
 
 .user {

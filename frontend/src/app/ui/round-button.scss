@@ -1,0 +1,33 @@
+button {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  min-width: 70px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline-color: #fff;
+  }
+
+  &:hover span {
+    background: #ffffff4d;
+  }
+}
+
+span {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  font-size: 24px;
+  background: #ffffff2e;
+}

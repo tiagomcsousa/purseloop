@@ -1,0 +1,20 @@
+<ng-container *transloco="let t">
+  <pl-sheet-header [title]="t('categories.title')" />
+  <pl-load-state [resource]="store.resource" [failure]="t('categories.loadFailed')" />
+
+  @if (store.resource.hasValue()) {
+    @for (kind of kinds; track kind) {
+      <section>
+        <h3>{{ t('categories.kind.' + kind) }}</h3>
+        <ul>
+          @for (category of store.ofKind(kind); track category.id) {
+            <li>
+              <pl-category-icon [category]="category" />
+              {{ categoryName(category, t) }}
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</ng-container>

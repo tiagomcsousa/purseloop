@@ -1,12 +1,4 @@
-<ion-content *transloco="let t; prefix: 'home'">
-  <pl-home-header [space]="space()" />
-
-  @if (me.isLoading()) {
-    <ion-spinner [attr.aria-label]="t('loading')" />
-  } @else if (me.error()) {
-    <section class="failure" role="alert">
-      <p>{{ t('loadFailed') }}</p>
-      <ion-button fill="outline" (click)="me.reload()">{{ t('tryAgain') }}</ion-button>
-    </section>
-  }
+<ion-content *transloco="let t">
+  <pl-home-header />
+  <pl-load-state [resource]="currentSpace.me" [failure]="t('home.loadFailed')" />
 </ion-content>

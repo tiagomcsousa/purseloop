@@ -1,4 +1,9 @@
 {
+  "common": {
+    "loading": "A carregar",
+    "tryAgain": "Tentar novamente",
+    "close": "Fechar"
+  },
   "welcome": {
     "intro": "As finanças da casa, num só lugar.",
     "signIn": "Iniciar sessão",
@@ -6,15 +11,33 @@
     "signInFailed": "Não foi possível iniciar sessão. Tente novamente."
   },
   "home": {
-    "loading": "A carregar",
     "personal": "Pessoal",
-    "loadFailed": "Não foi possível carregar o seu espaço. Verifique a ligação e tente novamente.",
-    "tryAgain": "Tentar novamente"
+    "loadFailed": "Não foi possível carregar o seu espaço. Verifique a ligação e tente novamente."
   },
   "settings": {
     "title": "Definições",
-    "close": "Fechar",
     "language": "Idioma",
     "signOut": "Terminar sessão"
+  },
+  "categories": {
+    "title": "Categorias",
+    "loadFailed": "Não foi possível carregar as categorias. Verifique a ligação e tente novamente.",
+    "kind": {
+      "EXPENSE": "Despesas",
+      "INCOME": "Receitas"
+    },
+    "starter": {
+      "HOUSING": "Habitação",
+      "EATING_OUT": "Restaurantes",
+      "GROCERIES": "Supermercado",
+      "BILLS": "Contas da casa",
+      "LEISURE": "Lazer",
+      "HEALTH": "Saúde",
+      "TRANSPORT": "Transportes",
+      "SALARY": "Ordenado",
+      "FREELANCE": "Trabalho extra",
+      "GIFTS": "Presentes",
+      "OTHER": "Outros"
+    }
   }
 }
