@@ -11,5 +11,14 @@ public enum CategoryIcon {
     CASH,
     BRIEFCASE,
     GIFT,
+    PAW,
+    AIRPLANE,
+    BARBELL,
+    SCHOOL,
+    SHIRT,
+    CAR,
+    PHONE,
+    BOOK,
+    HEART,
     DOTS
 }

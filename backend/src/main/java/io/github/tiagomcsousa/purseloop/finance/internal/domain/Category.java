@@ -2,6 +2,7 @@ package io.github.tiagomcsousa.purseloop.finance.internal.domain;
 
 import static io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryKind.EXPENSE;
 import static io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryKind.INCOME;
+import static io.github.tiagomcsousa.purseloop.shared.BrokenRuleException.require;
 
 import io.github.tiagomcsousa.purseloop.identity.SpaceOwned;
 import jakarta.persistence.Entity;
@@ -9,12 +10,15 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.hibernate.annotations.UuidGenerator;
 
 @Entity
 public class Category extends SpaceOwned {
+
+    private static final int MAX_NAME_LENGTH = 30;
 
     @Id
     @GeneratedValue
@@ -33,6 +37,10 @@ public class Category extends SpaceOwned {
     @Enumerated(EnumType.STRING)
     private CategoryColour colour;
 
+    private String name;
+
+    private Instant archivedAt;
+
     protected Category() {}
 
     private Category(
@@ -42,6 +50,37 @@ public class Category extends SpaceOwned {
         this.starterKey = starterKey;
         this.icon = icon;
         this.colour = colour;
+    }
+
+    public Category(UUID spaceId, EntryKind kind, String name, CategoryIcon icon, CategoryColour colour) {
+        super(spaceId);
+        require(kind != null, "finance.category.kind_missing");
+        this.kind = kind;
+        change(name, icon, colour);
+    }
+
+    /** A starter category without a name shows the translation of its key. */
+    public void change(String name, CategoryIcon icon, CategoryColour colour) {
+        var trimmed =
+                name == null || name.isBlank() ? null : name.replace("\0", "").strip();
+        require(trimmed != null || starterKey != null, "finance.category.name_missing");
+        require(trimmed == null || trimmed.length() <= MAX_NAME_LENGTH, "finance.category.name_too_long");
+        require(icon != null, "finance.category.icon_missing");
+        require(colour != null, "finance.category.colour_missing");
+        this.name = trimmed;
+        this.icon = icon;
+        this.colour = colour;
+    }
+
+    public void archive() {
+        require(starterKey != StarterCategory.OTHER, "finance.category.other_cannot_be_archived");
+        if (archivedAt == null) {
+            archivedAt = Instant.now();
+        }
+    }
+
+    public boolean isArchived() {
+        return archivedAt != null;
     }
 
     public static List<Category> startersFor(UUID spaceId) {
@@ -71,6 +110,10 @@ public class Category extends SpaceOwned {
 
     public StarterCategory starterKey() {
         return starterKey;
+    }
+
+    public String name() {
+        return name;
     }
 
     public CategoryIcon icon() {

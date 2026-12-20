@@ -46,6 +46,7 @@ public class Entry extends SpaceOwned {
     public Entry(UUID spaceId, EntryDetails details, Category category) {
         super(spaceId);
         require(category.kind() == details.kind(), "finance.entry.category_kind_mismatch");
+        require(!category.isArchived(), "finance.entry.category_archived");
         this.kind = details.kind();
         this.money = details.money();
         this.date = details.date();

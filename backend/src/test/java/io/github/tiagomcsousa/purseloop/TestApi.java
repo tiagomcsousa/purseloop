@@ -85,6 +85,14 @@ public class TestApi {
             return send(subject, HttpMethod.GET, uri, null);
         }
 
+        public MvcTestResult put(String uri, Object body) {
+            return send(subject, HttpMethod.PUT, uri, JsonMapper.shared().writeValueAsString(body));
+        }
+
+        public MvcTestResult delete(String uri) {
+            return send(subject, HttpMethod.DELETE, uri, null);
+        }
+
         public MvcTestResult post(String uri, Object body) {
             return send(subject, HttpMethod.POST, uri, JsonMapper.shared().writeValueAsString(body));
         }

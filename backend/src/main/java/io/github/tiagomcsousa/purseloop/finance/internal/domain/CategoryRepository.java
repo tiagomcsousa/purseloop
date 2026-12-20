@@ -11,5 +11,7 @@ public interface CategoryRepository extends Repository<Category, UUID> {
 
     Optional<Category> findByIdAndSpaceId(UUID id, UUID spaceId);
 
+    Category save(Category category);
+
     List<Category> saveAll(Iterable<Category> categories);
 }
