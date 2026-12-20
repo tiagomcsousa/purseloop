@@ -1,6 +1,7 @@
 package io.github.tiagomcsousa.purseloop.identity.internal.web;
 
 import io.github.tiagomcsousa.purseloop.identity.UserNotProvisionedException;
+import io.github.tiagomcsousa.purseloop.identity.internal.domain.OwnerOnlyException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
@@ -30,6 +31,11 @@ class IdentityExceptionHandler {
     @ExceptionHandler
     ProblemDetail spaceNotFound(SpaceNotFoundException exception) {
         return problem(HttpStatus.NOT_FOUND, "identity.space.not_found");
+    }
+
+    @ExceptionHandler
+    ProblemDetail ownerOnly(OwnerOnlyException exception) {
+        return problem(HttpStatus.FORBIDDEN, "identity.space.owner_only");
     }
 
     private static ProblemDetail problem(HttpStatus status, String code) {

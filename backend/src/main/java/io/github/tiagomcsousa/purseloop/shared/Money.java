@@ -29,14 +29,14 @@ public record Money(
         require(
                 amount == null || (long) amount.precision() - amount.scale() <= MAX_INPUT_INTEGER_DIGITS,
                 "money.amount.too_large");
-        return new Money(amount, currency(currencyCode));
+        return new Money(amount, currencyOf(currencyCode));
     }
 
     public boolean isPositive() {
         return amount.signum() > 0;
     }
 
-    private static Currency currency(String code) {
+    public static Currency currencyOf(String code) {
         return Currency.getAvailableCurrencies().stream()
                 .filter(currency -> currency.getCurrencyCode().equals(code))
                 // Codes such as XXX (no currency) and XAU (gold) have no decimals defined.

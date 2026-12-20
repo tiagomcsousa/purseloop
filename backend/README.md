@@ -63,7 +63,8 @@ Every endpoint except the health check needs an access token. Errors are Problem
 
 | Endpoint | What it does |
 |---|---|
-| `GET /api/me` | Returns the user's ID and spaces. The first call creates the user and their personal space. |
+| `GET /api/me` | Returns the user's ID and spaces, each with its default currency. The first call creates the user and their personal space. |
+| `PUT /api/spaces/{spaceId}/default-currency` | Changes the currency that new entries start with. Only for owners. |
 | `GET /api/spaces/{spaceId}/categories` | Returns the categories for expenses and incomes, archived ones too. A starter category without a `name` shows the translation of its `starterKey`. |
 | `POST /api/spaces/{spaceId}/categories` | Creates a category |
 | `PUT /api/spaces/{spaceId}/categories/{id}` | Changes the name, icon and colour |
@@ -82,6 +83,7 @@ Amounts are decimal strings, so JavaScript never rounds them. A `period` is a mo
 | 400 | `finance.entry.*`, `finance.category.*`, `finance.period.invalid`, `money.*` | The request breaks a rule, for example `finance.entry.amount_not_positive` |
 | 401 | `identity.token.invalid` | The token is missing, expired or not meant for this API |
 | 403 | `identity.user.not_provisioned` | The token is valid, but `GET /api/me` has not been called yet |
+| 403 | `identity.space.owner_only` | Only an owner of the space can do this |
 | 404 | `identity.space.not_found` | The space does not exist, or the user cannot access it |
 | 404 | `finance.category.not_found`, `finance.entry.not_found` | The space has no such category or entry |
 
@@ -98,5 +100,6 @@ Tests of the API use `@IntegrationTest` and `TestApi`, which signs up users and 
 - `IdentityIntegrationTests`: sign-in, space isolation and token checks, with tokens signed by a small test issuer.
 - `CategoryIntegrationTests`, `CounterpartyIntegrationTests`, `EntryIntegrationTests` and `SummaryIntegrationTests`: the API of the `finance` module.
 - `SpaceFilterIntegrationTests`: the space filter on its own, through test-only endpoints that do not check the space.
+- `SpaceSettingsIntegrationTests`: the default currency of a space.
 - `KeycloakTokenTests`: tokens from a real Keycloak running the committed realm. Its copy of the realm also allows password sign-in, which the committed file does not.
 - `RetryingTransactionsTests`: retries, using real PostgreSQL conflicts.
