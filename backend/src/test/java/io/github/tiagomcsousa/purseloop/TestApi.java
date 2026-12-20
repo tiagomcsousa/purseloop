@@ -73,5 +73,9 @@ public class TestApi {
         public MvcTestResult get(String uri) {
             return send(subject, HttpMethod.GET, uri, null);
         }
+
+        public MvcTestResult post(String uri, Object body) {
+            return send(subject, HttpMethod.POST, uri, JsonMapper.shared().writeValueAsString(body));
+        }
     }
 }

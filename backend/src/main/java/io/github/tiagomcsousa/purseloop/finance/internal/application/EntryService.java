@@ -1,0 +1,45 @@
+package io.github.tiagomcsousa.purseloop.finance.internal.application;
+
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.Category;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.CategoryRepository;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.Entry;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryCursor;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryDetails;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryPage;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryRepository;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.Period;
+import io.github.tiagomcsousa.purseloop.shared.NotFoundException;
+import io.github.tiagomcsousa.purseloop.shared.RetryingTransactions;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+
+@Service
+public class EntryService {
+
+    private static final int PAGE_SIZE = 50;
+
+    private final EntryRepository entries;
+    private final CategoryRepository categories;
+    private final RetryingTransactions transactions;
+
+    EntryService(EntryRepository entries, CategoryRepository categories, RetryingTransactions transactions) {
+        this.entries = entries;
+        this.categories = categories;
+        this.transactions = transactions;
+    }
+
+    public EntryPage list(UUID spaceId, Period period, EntryCursor cursor) {
+        return entries.findPage(spaceId, period, cursor, PAGE_SIZE);
+    }
+
+    public Entry add(UUID spaceId, EntryDetails details) {
+        return transactions.execute(
+                () -> entries.save(new Entry(spaceId, details, category(spaceId, details.categoryId()))));
+    }
+
+    private Category category(UUID spaceId, UUID categoryId) {
+        return categories
+                .findByIdAndSpaceId(categoryId, spaceId)
+                .orElseThrow(() -> new NotFoundException("finance.category.not_found"));
+    }
+}
