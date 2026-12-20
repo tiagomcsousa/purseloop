@@ -134,6 +134,16 @@ class EntryIntegrationTests {
     }
 
     @Test
+    void aYearListsItsEntriesFromTheFirstToTheLastDay() {
+        addOn("2025-12-31");
+        addOn("2026-01-01");
+        addOn("2026-12-31");
+        addOn("2027-01-01");
+
+        assertThat(dates(entries(ana, "2026"))).containsExactly("2026-12-31", "2026-01-01");
+    }
+
+    @Test
     void theNewestEntriesComeFirst() {
         var first = addOn("2026-12-10");
         var second = addOn("2026-12-10");
@@ -161,7 +171,7 @@ class EntryIntegrationTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"period=2026-13", "period=december", "period="})
+    @ValueSource(strings = {"period=2026-13", "period=december", "period=", "period=26", "period=12026"})
     void anInvalidPeriodIsRejected(String query) {
         assertProblem(ana.get(ana.space("/entries?" + query)), 400, "finance.period.invalid");
     }

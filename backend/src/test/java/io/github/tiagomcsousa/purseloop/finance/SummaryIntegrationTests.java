@@ -75,6 +75,16 @@ class SummaryIntegrationTests {
     }
 
     @Test
+    void aYearCountsEveryEntryFromItsFirstToItsLastDay() {
+        spend("1.00", "EUR", "2025-12-31", groceries);
+        spend("2.00", "EUR", "2026-01-01", groceries);
+        spend("4.00", "EUR", "2026-12-31", groceries);
+        spend("8.00", "EUR", "2027-01-01", groceries);
+
+        assertThat(categories(summary(ana, "2026"))).containsExactly(tuple(groceries, "EUR", "6.00"));
+    }
+
+    @Test
     void aTotalCanBeLargerThanTheLargestEntry() {
         spend("999999999999.99", "EUR", "2026-12-01", groceries);
         spend("999999999999.99", "EUR", "2026-12-01", groceries);
@@ -113,7 +123,11 @@ class SummaryIntegrationTests {
     }
 
     private static JsonNode summary(TestApi.Person person) {
-        return json(person.get(person.space("/summary?period=2026-12")));
+        return summary(person, "2026-12");
+    }
+
+    private static JsonNode summary(TestApi.Person person, String period) {
+        return json(person.get(person.space("/summary?period=" + period)));
     }
 
     private static Tuple totals(JsonNode total) {
