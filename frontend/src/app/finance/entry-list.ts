@@ -14,6 +14,7 @@ import { Entry } from './entry';
 import { EntryForms } from './entry-forms';
 import { EntryRow } from './entry-row';
 import { EntryStore } from './entry-store';
+import { SelectedPeriod } from './selected-period';
 
 /** The entries of the selected period, grouped by day. */
 @Component({
@@ -24,6 +25,7 @@ import { EntryStore } from './entry-store';
 })
 export class EntryList {
   protected readonly store = inject(EntryStore);
+  protected readonly period = inject(SelectedPeriod);
   private readonly categoryStore = inject(CategoryStore);
   private readonly categories = this.categoryStore.resource;
   private readonly locale = inject(LanguageService).locale;

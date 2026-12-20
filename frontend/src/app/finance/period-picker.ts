@@ -9,19 +9,43 @@ import { SelectedPeriod } from './selected-period';
   selector: 'pl-period-picker',
   template: `
     <ng-container *transloco="let t; prefix: 'period'">
-      <button type="button" [attr.aria-label]="t('previousMonth')" (click)="period.step(-1)">
-        <ion-icon aria-hidden="true" [icon]="backIcon" />
-      </button>
-      <h2 aria-live="polite">{{ period.title() }}</h2>
-      <button type="button" [attr.aria-label]="t('nextMonth')" (click)="period.step(1)">
-        <ion-icon aria-hidden="true" [icon]="forwardIcon" />
-      </button>
+      <div class="step">
+        <button
+          type="button"
+          [attr.aria-label]="t('previous.' + period.unit())"
+          (click)="period.step(-1)"
+        >
+          <ion-icon aria-hidden="true" [icon]="backIcon" />
+        </button>
+        <h2 aria-live="polite">{{ period.title() }}</h2>
+        <button
+          type="button"
+          [attr.aria-label]="t('next.' + period.unit())"
+          (click)="period.step(1)"
+        >
+          <ion-icon aria-hidden="true" [icon]="forwardIcon" />
+        </button>
+      </div>
+      <div class="units" role="radiogroup" [attr.aria-label]="t('show')">
+        @for (unit of units; track unit) {
+          <label>
+            <input
+              type="radio"
+              name="period-unit"
+              [checked]="period.unit() === unit"
+              (change)="period.unit.set(unit)"
+            />
+            <span>{{ t(unit) }}</span>
+          </label>
+        }
+      </div>
     </ng-container>
   `,
   styleUrl: './period-picker.scss',
 })
 export class PeriodPicker {
   protected readonly period = inject(SelectedPeriod);
+  protected readonly units = ['month', 'year'] as const;
   protected readonly backIcon = chevronBack;
   protected readonly forwardIcon = chevronForward;
 }

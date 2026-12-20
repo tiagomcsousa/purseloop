@@ -147,8 +147,17 @@
     }
   },
   "period": {
-    "previousMonth": "Mês anterior",
-    "nextMonth": "Mês seguinte"
+    "show": "Mostrar",
+    "month": "Mês",
+    "year": "Ano",
+    "previous": {
+      "month": "Mês anterior",
+      "year": "Ano anterior"
+    },
+    "next": {
+      "month": "Mês seguinte",
+      "year": "Ano seguinte"
+    }
   },
   "summary": {
     "title": "Resumo",
@@ -214,6 +223,7 @@
     "today": "Hoje",
     "yesterday": "Ontem",
     "empty": "Ainda não há registos.",
+    "emptyYear": "Sem registos em {{year}}.",
     "loadFailed": "Não foi possível carregar os registos. Verifique a ligação e tente novamente.",
     "loadMoreFailed": "Não foi possível carregar mais registos."
   },
