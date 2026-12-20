@@ -2,6 +2,7 @@ package io.github.tiagomcsousa.purseloop.finance.internal.domain;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.Query;
@@ -10,6 +11,10 @@ import org.springframework.data.repository.Repository;
 public interface EntryRepository extends Repository<Entry, UUID> {
 
     Entry save(Entry entry);
+
+    void delete(Entry entry);
+
+    Optional<Entry> findByIdAndSpaceId(UUID id, UUID spaceId);
 
     /** Newest first. IDs are UUIDv7, so they follow the order of creation. */
     default EntryPage findPage(UUID spaceId, Period period, UUID categoryId, EntryCursor cursor, int size) {

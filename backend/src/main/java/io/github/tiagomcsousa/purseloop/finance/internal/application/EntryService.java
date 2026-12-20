@@ -37,6 +37,27 @@ public class EntryService {
                 () -> entries.save(new Entry(spaceId, details, category(spaceId, details.categoryId()))));
     }
 
+    public Entry change(UUID spaceId, UUID id, EntryDetails details) {
+        return transactions.execute(() -> {
+            var entry = find(spaceId, id);
+            entry.change(details, category(spaceId, details.categoryId()));
+            return entry;
+        });
+    }
+
+    public void delete(UUID spaceId, UUID id) {
+        transactions.execute(() -> {
+            var entry = find(spaceId, id);
+            entries.delete(entry);
+            return entry;
+        });
+    }
+
+    private Entry find(UUID spaceId, UUID id) {
+        return entries.findByIdAndSpaceId(id, spaceId)
+                .orElseThrow(() -> new NotFoundException("finance.entry.not_found"));
+    }
+
     private Category category(UUID spaceId, UUID categoryId) {
         return categories
                 .findByIdAndSpaceId(categoryId, spaceId)
