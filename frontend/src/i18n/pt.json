@@ -44,6 +44,20 @@
     "previousMonth": "Mês anterior",
     "nextMonth": "Mês seguinte"
   },
+  "summary": {
+    "title": "Resumo",
+    "spent": "Gasto",
+    "earned": "Recebido",
+    "difference": "Diferença",
+    "moreCurrencies": "+ {{count}} moedas",
+    "alsoSpent": "Gasto também: {{amounts}}",
+    "allCategories": "Todas as categorias ({{count}})",
+    "showLess": "Mostrar menos",
+    "noExpenses": "Ainda sem despesas.",
+    "noExpensesIn": "Sem despesas em {{currency}}.",
+    "clearFilter": "Limpar filtro: {{name}}",
+    "loadFailed": "Não foi possível carregar o resumo. Verifique a ligação e tente novamente."
+  },
   "entries": {
     "add": "Adicionar registo",
     "kindOfEntry": "Tipo de registo",

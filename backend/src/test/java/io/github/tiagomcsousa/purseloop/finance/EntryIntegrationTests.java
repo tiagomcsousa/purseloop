@@ -39,7 +39,7 @@ class EntryIntegrationTests {
     void signUp() {
         ana = api.signUp("ana");
         bruno = api.signUp("bruno");
-        groceries = category(ana, "EXPENSE", "GROCERIES");
+        groceries = ana.category("EXPENSE", "GROCERIES");
     }
 
     @Test
@@ -62,7 +62,7 @@ class EntryIntegrationTests {
 
     @Test
     void anIncomeUsesAnIncomeCategory() {
-        var salary = category(ana, "INCOME", "SALARY");
+        var salary = ana.category("INCOME", "SALARY");
 
         var added = json(add(Map.of("kind", "INCOME", "categoryId", salary)));
 
@@ -164,6 +164,16 @@ class EntryIntegrationTests {
     }
 
     @Test
+    void theListCanShowOneCategory() {
+        var inGroceries = addOn("2026-12-10");
+        add(Map.of("categoryId", ana.category("EXPENSE", "HEALTH")));
+
+        var filtered = page(ana, "period=2026-12&categoryId=" + groceries);
+
+        assertThat(filtered.get("entries")).containsExactly(inGroceries);
+    }
+
+    @Test
     void anInvalidCursorIsRejected() {
         assertProblem(
                 ana.get(ana.space("/entries?period=2026-12&cursor=nonsense")), 400, "finance.entry.cursor_invalid");
@@ -181,7 +191,7 @@ class EntryIntegrationTests {
 
     @Test
     void anotherUsersCategoryCannotBeUsed() {
-        var body = entry(Map.of("categoryId", category(bruno, "EXPENSE", "GROCERIES")));
+        var body = entry(Map.of("categoryId", bruno.category("EXPENSE", "GROCERIES")));
 
         assertProblem(ana.post(ana.space("/entries"), body), 404, "finance.category.not_found");
     }
@@ -224,16 +234,5 @@ class EntryIntegrationTests {
 
     private static List<String> dates(List<JsonNode> entries) {
         return entries.stream().map(entry -> entry.get("date").asString()).toList();
-    }
-
-    private static String category(TestApi.Person person, String kind, String starterKey) {
-        return json(person.get(person.space("/categories")))
-                .valueStream()
-                .filter(category -> category.get("kind").asString().equals(kind)
-                        && category.get("starterKey").asString().equals(starterKey))
-                .findFirst()
-                .orElseThrow()
-                .get("id")
-                .asString();
     }
 }

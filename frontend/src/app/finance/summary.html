@@ -1,0 +1,107 @@
+<section *transloco="let t" [attr.aria-label]="t('summary.title')">
+  <pl-load-state [resource]="pending()" [failure]="t('summary.loadFailed')" />
+
+  @if (ready()) {
+    <div class="body">
+      <div class="ring" [style.--length]="centreLength()">
+        <pl-donut
+          [spending]="store.spending()"
+          [selected]="store.selected()?.category?.id"
+          (choose)="filter.toggle($event)"
+        />
+        <div class="centre" aria-live="polite">
+          <small>
+            @if (store.selected(); as selected) {
+              {{ categoryName(selected.category, t) }}
+            } @else {
+              {{ t('summary.spent') }}
+            }
+          </small>
+          <strong>
+            @for (part of centre(); track $index) {
+              <span [class.minor]="part.minor">{{ part.text }}</span>
+            }
+          </strong>
+          @if (store.selected(); as selected) {
+            <small>{{ share(selected.share) }}</small>
+          } @else if (fitsInCentre()) {
+            @for (amount of otherSpent(); track $index) {
+              <small>+ {{ amount }}</small>
+            }
+          } @else {
+            <small>{{ t('summary.moreCurrencies', { count: otherSpent().length }) }}</small>
+          }
+        </div>
+      </div>
+
+      <div class="details">
+        <dl>
+          <div>
+            <dt>{{ t('summary.earned') }}</dt>
+            <dd class="earned">{{ earned() }}</dd>
+            @for (amount of otherEarned(); track $index) {
+              <dd class="other">+ {{ amount }}</dd>
+            }
+          </div>
+          <div>
+            <dt>{{ t('summary.difference') }}</dt>
+            <dd>{{ difference() }}</dd>
+          </div>
+        </dl>
+        @if (!fitsInCentre()) {
+          <p class="also">{{ t('summary.alsoSpent', { amounts: otherSpent().join(' · ') }) }}</p>
+        }
+
+        <div class="bars">
+          @for (row of store.spending(); track row.category.id) {
+            @let name = categoryName(row.category, t);
+            @let isSelected = filter.id() === row.category.id;
+            <button
+              type="button"
+              [class.extra]="$index >= shortList && !expanded() && !isSelected"
+              [class.dim]="filter.id() && !isSelected"
+              [attr.aria-label]="name + ', ' + money(row.spent) + ', ' + share(row.share)"
+              [attr.aria-pressed]="isSelected"
+              (click)="filter.toggle(row.category.id)"
+            >
+              <pl-category-icon [category]="row.category" />
+              <span class="label">
+                <span class="name">{{ name }}</span>
+                <b>{{ money(row.spent) }}</b>
+                <i
+                  [style.width.%]="(row.share / store.spending()[0].share) * 100"
+                  [style.background]="
+                    'var(--pl-category-' + row.category.colour.toLowerCase() + ')'
+                  "
+                ></i>
+              </span>
+            </button>
+          } @empty {
+            <p>
+              {{
+                store.others().length
+                  ? t('summary.noExpensesIn', { currency: store.currency() })
+                  : t('summary.noExpenses')
+              }}
+            </p>
+          }
+        </div>
+        @if (store.spending().length > shortList) {
+          <button
+            type="button"
+            class="more"
+            [attr.aria-expanded]="expanded()"
+            (click)="expanded.set(!expanded())"
+          >
+            {{
+              expanded()
+                ? t('summary.showLess')
+                : t('summary.allCategories', { count: store.spending().length })
+            }}
+            <ion-icon aria-hidden="true" [icon]="moreIcon" />
+          </button>
+        }
+      </div>
+    </div>
+  }
+</section>

@@ -1,0 +1,36 @@
+svg {
+  display: block;
+  overflow: visible;
+  transform: rotate(-90deg);
+}
+
+circle {
+  fill: none;
+  stroke-width: 17;
+}
+
+.track {
+  stroke: #ffffff24;
+}
+
+.slice {
+  cursor: pointer;
+  pointer-events: stroke;
+  transition:
+    opacity 0.2s,
+    stroke-width 0.2s;
+
+  &:hover {
+    stroke-width: 21;
+  }
+}
+
+.dim {
+  opacity: 0.25;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slice {
+    transition: none;
+  }
+}

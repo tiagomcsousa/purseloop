@@ -65,7 +65,8 @@ Every endpoint except the health check needs an access token. Errors are Problem
 |---|---|
 | `GET /api/me` | Returns the user's ID and spaces. The first call creates the user and their personal space. |
 | `GET /api/spaces/{spaceId}/categories` | Returns the categories for expenses and incomes. `starterKey` is the name to translate. |
-| `GET /api/spaces/{spaceId}/entries?period=2026-12` | Returns the entries of a month, newest first, 50 at a time. Pass `nextCursor` as `cursor` to get the next page. |
+| `GET /api/spaces/{spaceId}/entries?period=2026-12` | Returns the entries of a month, newest first, 50 at a time. Pass `nextCursor` as `cursor` to get the next page, and `categoryId` to see one category. |
+| `GET /api/spaces/{spaceId}/summary?period=2026-12` | Returns spent and earned for each currency, and spending for each category and currency, largest first |
 | `POST /api/spaces/{spaceId}/entries` | Adds an entry |
 
 Amounts are decimal strings, so JavaScript never rounds them.
@@ -89,7 +90,7 @@ Tests of the API use `@IntegrationTest` and `TestApi`, which signs up users and 
 - `ModularityTests`: Spring Modulith treats each direct subpackage of the base package as a module, and fails the build if a module uses another module's internals or if modules depend on each other in a cycle.
 - `ApplicationIntegrationTests`: starts the whole app against `postgres:16` in Testcontainers and checks health and Flyway. It adds a test-only migration from `src/test/resources/db/testmigration`.
 - `IdentityIntegrationTests`: sign-in, space isolation and token checks, with tokens signed by a small test issuer.
-- `CategoryIntegrationTests` and `EntryIntegrationTests`: the API of the `finance` module.
+- `CategoryIntegrationTests`, `EntryIntegrationTests` and `SummaryIntegrationTests`: the API of the `finance` module.
 - `SpaceFilterIntegrationTests`: the space filter on its own, through test-only endpoints that do not check the space.
 - `KeycloakTokenTests`: tokens from a real Keycloak running the committed realm. Its copy of the realm also allows password sign-in, which the committed file does not.
 - `RetryingTransactionsTests`: retries, using real PostgreSQL conflicts.

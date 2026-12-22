@@ -70,6 +70,17 @@ public class TestApi {
             return "/api/spaces/" + spaceId + path;
         }
 
+        public String category(String kind, String starterKey) {
+            return json(get(space("/categories")))
+                    .valueStream()
+                    .filter(category -> category.get("kind").asString().equals(kind)
+                            && category.get("starterKey").asString().equals(starterKey))
+                    .findFirst()
+                    .orElseThrow()
+                    .get("id")
+                    .asString();
+        }
+
         public MvcTestResult get(String uri) {
             return send(subject, HttpMethod.GET, uri, null);
         }

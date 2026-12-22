@@ -1,10 +1,13 @@
 import { Component, computed, inject } from '@angular/core';
-import { IonButton, IonSpinner } from '@ionic/angular';
+import { IonButton, IonIcon, IonSpinner } from '@ionic/angular';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { close } from 'ionicons/icons';
 import { LanguageService } from '../language/language-service';
 import { LoadState } from '../ui/load-state';
 import { Visibility } from '../ui/visibility';
 import { addDays, formatDay, today } from './calendar';
+import { categoryName } from './category';
+import { CategoryFilter } from './category-filter';
 import { CategoryStore } from './category-store';
 import { Entry } from './entry';
 import { EntryRow } from './entry-row';
@@ -12,15 +15,24 @@ import { EntryStore } from './entry-store';
 
 /** The entries of the selected period, grouped by day. */
 @Component({
-  imports: [EntryRow, IonButton, IonSpinner, LoadState, TranslocoDirective, Visibility],
+  imports: [EntryRow, IonButton, IonIcon, IonSpinner, LoadState, TranslocoDirective, Visibility],
   selector: 'pl-entry-list',
   templateUrl: './entry-list.html',
   styleUrl: './entry-list.scss',
 })
 export class EntryList {
   protected readonly store = inject(EntryStore);
-  private readonly categories = inject(CategoryStore).resource;
+  private readonly categoryStore = inject(CategoryStore);
+  private readonly categories = this.categoryStore.resource;
   private readonly locale = inject(LanguageService).locale;
+
+  protected readonly filter = inject(CategoryFilter);
+  protected readonly filtered = computed(() => {
+    const id = this.filter.id();
+    return id ? this.categoryStore.find(id) : undefined;
+  });
+  protected readonly categoryName = categoryName;
+  protected readonly clearIcon = close;
 
   protected readonly ready = computed(
     () => this.store.firstPage.hasValue() && this.categories.hasValue(),

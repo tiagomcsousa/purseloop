@@ -28,8 +28,8 @@ public class EntryService {
         this.transactions = transactions;
     }
 
-    public EntryPage list(UUID spaceId, Period period, EntryCursor cursor) {
-        return entries.findPage(spaceId, period, cursor, PAGE_SIZE);
+    public EntryPage list(UUID spaceId, Period period, UUID categoryId, EntryCursor cursor) {
+        return entries.findPage(spaceId, period, categoryId, cursor, PAGE_SIZE);
     }
 
     public Entry add(UUID spaceId, EntryDetails details) {

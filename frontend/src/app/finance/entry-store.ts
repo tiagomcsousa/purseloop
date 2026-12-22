@@ -2,6 +2,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { computed, inject, Injectable, linkedSignal, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { CurrentSpace } from '../space/current-space';
+import { CategoryFilter } from './category-filter';
 import { Entry, EntryDetails, EntryPage } from './entry';
 import { reloadAfterChanges } from './reload-after-changes';
 import { SelectedPeriod } from './selected-period';
@@ -17,8 +18,12 @@ export class EntryStore {
   private readonly http = inject(HttpClient);
   private readonly currentSpace = inject(CurrentSpace);
   private readonly period = inject(SelectedPeriod);
+  private readonly filter = inject(CategoryFilter);
 
-  private readonly query = computed(() => ({ period: this.period.value() }));
+  private readonly query = computed(() => {
+    const categoryId = this.filter.id();
+    return { period: this.period.value(), ...(categoryId && { categoryId }) };
+  });
   private readonly url = computed(() => this.currentSpace.url('/entries'));
 
   readonly firstPage = httpResource<EntryPage>(() => {

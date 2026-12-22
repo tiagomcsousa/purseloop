@@ -1,0 +1,237 @@
+:host {
+  --ion-color-primary: #fff;
+
+  display: block;
+  color: #fff;
+}
+
+section {
+  min-height: 240px;
+}
+
+.ring {
+  position: relative;
+  container-type: inline-size;
+  width: 190px;
+  margin: 4px auto 8px;
+}
+
+.centre {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: 2px;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+small,
+dt {
+  font-size: 13px;
+  font-weight: 400;
+  color: #ffffffc4;
+}
+
+/* Shrinks with the number of characters, so that any total fits inside the ring. */
+strong {
+  font-size: min(15cqw, 150cqw / var(--length));
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.minor {
+  font-size: max(0.62em, 10px);
+}
+
+dl {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 26px;
+  margin: 0 0 14px;
+  text-align: center;
+}
+
+dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.earned {
+  color: #7fe3a6;
+}
+
+.other {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+p {
+  margin: 0;
+  padding: 12px 8px;
+  text-align: center;
+  color: #ffffffc4;
+}
+
+.also {
+  padding: 0 8px 14px;
+  font-size: 13px;
+}
+
+button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 46px;
+  margin: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 16px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+  transition: opacity 0.2s;
+
+  &:hover,
+  &[aria-pressed='true'] {
+    background: #ffffff24;
+  }
+
+  &:focus-visible {
+    outline-color: #fff;
+  }
+}
+
+.dim {
+  opacity: 0.5;
+}
+
+pl-category-icon {
+  --size: 32px;
+}
+
+.label {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 8px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 17px;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+i {
+  grid-column: 1 / -1;
+  min-width: 6px;
+  height: 6px;
+  border-radius: 0 4px 4px 0;
+}
+
+.more {
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+
+  ion-icon {
+    transition: transform 0.2s;
+  }
+
+  &[aria-expanded='true'] ion-icon {
+    transform: rotate(180deg);
+  }
+}
+
+@media (max-width: 991.98px) {
+  .extra {
+    display: none;
+  }
+}
+
+@media (min-width: 992px) {
+  section {
+    display: grid;
+    align-items: center;
+    min-height: 270px;
+  }
+
+  .body {
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    gap: 64px;
+    align-items: center;
+  }
+
+  .ring {
+    width: 270px;
+    margin: 0;
+  }
+
+  /* The margins line up the text and the last icon, not their boxes, with the ring. */
+  .details {
+    margin: -2px 0 -7px;
+  }
+
+  dl {
+    justify-content: flex-start;
+    gap: 48px;
+    margin-bottom: 28px;
+    padding: 0 8px;
+    text-align: left;
+  }
+
+  dt {
+    line-height: 13px;
+  }
+
+  dd:not(.other) {
+    margin-top: 4px;
+    font-size: 22px;
+    line-height: 26px;
+  }
+
+  .also {
+    margin-top: -14px;
+    text-align: left;
+  }
+
+  .bars {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 24px;
+
+    p {
+      grid-column: 1 / -1;
+      text-align: left;
+    }
+  }
+
+  .more {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .more ion-icon {
+    transition: none;
+  }
+}

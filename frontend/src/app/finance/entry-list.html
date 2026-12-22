@@ -1,4 +1,17 @@
 <ng-container *transloco="let t">
+  @if (filtered(); as category) {
+    @let name = categoryName(category, t);
+    <button
+      type="button"
+      class="filter"
+      [attr.aria-label]="t('summary.clearFilter', { name })"
+      (click)="filter.clear()"
+    >
+      {{ name }}
+      <ion-icon aria-hidden="true" [icon]="clearIcon" />
+    </button>
+  }
+
   <pl-load-state [resource]="pending()" [failure]="t('entries.loadFailed')" />
 
   @if (ready()) {

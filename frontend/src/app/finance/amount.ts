@@ -33,6 +33,46 @@ export function formatAmount(value: string, currency: string, locale: string): s
   }).format(value as unknown as number);
 }
 
+/** Splits a formatted amount, so that its decimals and symbol can be shown smaller. */
+export function amountParts(
+  value: string,
+  currency: string,
+  locale: string,
+): { text: string; minor: boolean }[] {
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency,
+    currencyDisplay: 'symbol',
+  })
+    .formatToParts(value as unknown as number)
+    .map(({ type, value: text }) => ({
+      text,
+      minor: type === 'decimal' || type === 'fraction' || type === 'currency',
+    }));
+}
+
+/** Exact, for decimal strings without a sign. */
+export function subtract(from: string, value: string): string {
+  const decimals = Math.max(...[from, value].map((each) => each.split('.')[1]?.length ?? 0));
+  const scaled = (each: string) => {
+    const [whole, fraction = ''] = each.split('.');
+    return BigInt(whole + fraction.padEnd(decimals, '0'));
+  };
+  const difference = scaled(from) - scaled(value);
+  const digits = String(difference < 0n ? -difference : difference).padStart(decimals + 1, '0');
+  const whole = digits.slice(0, digits.length - decimals);
+  const result = decimals ? `${whole}.${digits.slice(-decimals)}` : whole;
+  return difference < 0n ? `-${result}` : result;
+}
+
+/** Only nothing is 0%, and only everything is 100%. */
+export function formatShare(share: number, locale: string): string {
+  const percent = new Intl.NumberFormat(locale, { style: 'percent' });
+  if (share > 0 && share < 0.01) return `<${percent.format(0.01)}`;
+  if (share < 1 && share > 0.99) return `>${percent.format(0.99)}`;
+  return percent.format(share);
+}
+
 function decimalsOf(currency: string): number {
   return new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
     .maximumFractionDigits!;
