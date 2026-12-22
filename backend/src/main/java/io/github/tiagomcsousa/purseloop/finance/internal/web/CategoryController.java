@@ -1,6 +1,6 @@
 package io.github.tiagomcsousa.purseloop.finance.internal.web;
 
-import io.github.tiagomcsousa.purseloop.finance.internal.application.Categories;
+import io.github.tiagomcsousa.purseloop.finance.internal.application.CategoryService;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.Category;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.CategoryColour;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.CategoryIcon;
@@ -17,15 +17,17 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/spaces/{spaceId}/categories")
 class CategoryController {
 
-    private final Categories categories;
+    private final CategoryService categoryService;
 
-    CategoryController(Categories categories) {
-        this.categories = categories;
+    CategoryController(CategoryService categoryService) {
+        this.categoryService = categoryService;
     }
 
     @GetMapping
     List<CategoryResponse> list(@PathVariable UUID spaceId) {
-        return categories.list(spaceId).stream().map(CategoryResponse::from).toList();
+        return categoryService.list(spaceId).stream()
+                .map(CategoryResponse::from)
+                .toList();
     }
 
     record CategoryResponse(

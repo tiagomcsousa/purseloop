@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.nimbusds.jwt.JWTClaimsSet;
 import io.github.tiagomcsousa.purseloop.TestcontainersConfiguration;
-import io.github.tiagomcsousa.purseloop.identity.internal.application.UserAccounts;
+import io.github.tiagomcsousa.purseloop.identity.internal.application.UserAccountService;
 import io.github.tiagomcsousa.purseloop.identity.internal.domain.SignInIdentity;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -52,7 +52,7 @@ class IdentityIntegrationTests {
     JdbcClient jdbc;
 
     @Autowired
-    UserAccounts accounts;
+    UserAccountService userAccountService;
 
     private final String ana = "ana-" + UUID.randomUUID();
     private final String bruno = "bruno-" + UUID.randomUUID();
@@ -111,7 +111,8 @@ class IdentityIntegrationTests {
 
     @Test
     void sameSubjectFromAnotherIssuerIsAnotherUser() throws Exception {
-        var fromAnotherIssuer = accounts.signIn(new SignInIdentity("https://another-issuer.example.test", ana));
+        var fromAnotherIssuer =
+                userAccountService.signIn(new SignInIdentity("https://another-issuer.example.test", ana));
 
         assertThat(me(ana).get("id").asString())
                 .isNotEqualTo(fromAnotherIssuer.userId().toString());

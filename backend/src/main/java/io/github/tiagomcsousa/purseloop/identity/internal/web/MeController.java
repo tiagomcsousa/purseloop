@@ -1,6 +1,6 @@
 package io.github.tiagomcsousa.purseloop.identity.internal.web;
 
-import io.github.tiagomcsousa.purseloop.identity.internal.application.UserAccounts;
+import io.github.tiagomcsousa.purseloop.identity.internal.application.UserAccountService;
 import io.github.tiagomcsousa.purseloop.identity.internal.application.UserProfile;
 import io.github.tiagomcsousa.purseloop.identity.internal.domain.Role;
 import io.github.tiagomcsousa.purseloop.identity.internal.domain.SpaceType;
@@ -14,15 +14,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class MeController {
 
-    private final UserAccounts accounts;
+    private final UserAccountService userAccountService;
 
-    MeController(UserAccounts accounts) {
-        this.accounts = accounts;
+    MeController(UserAccountService userAccountService) {
+        this.userAccountService = userAccountService;
     }
 
     @GetMapping("/api/me")
     MeResponse me(@AuthenticationPrincipal Jwt token) {
-        return MeResponse.from(accounts.signIn(TokenCurrentUser.signInIdentity(token)));
+        return MeResponse.from(userAccountService.signIn(TokenCurrentUser.signInIdentity(token)));
     }
 
     record MeResponse(UUID id, List<SpaceResponse> spaces) {

@@ -9,7 +9,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 @Service
-public class Categories {
+public class CategoryService {
 
     private static final Comparator<Category> DISPLAY_ORDER =
             Comparator.comparing(Category::kind).thenComparing(Category::starterKey);
@@ -17,7 +17,7 @@ public class Categories {
     private final CategoryRepository categories;
     private final RetryingTransactions transactions;
 
-    Categories(CategoryRepository categories, RetryingTransactions transactions) {
+    CategoryService(CategoryRepository categories, RetryingTransactions transactions) {
         this.categories = categories;
         this.transactions = transactions;
     }
