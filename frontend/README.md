@@ -37,9 +37,24 @@ Authorization Code with PKCE, through `angular-auth-oidc-client` ([ADR-0004](../
 
 `src/app/home/` holds the only screen after sign-in. There is no menu.
 
-- `HomePage` loads `/api/me` and finds the current space. `HomeHeader` is the gradient header: the space name and the user's initials, which open settings. The summary and the round buttons belong inside its grid, and the entries below it.
+- `CurrentSpace` (`src/app/space/`) loads `/api/me` and knows the space the app shows. Anything can inject it, and its `url(path)` builds the API addresses of that space.
+- `HomePage` shows whether the space is loading or failed to load. `HomeHeader` is the gradient header: the space name and the user's initials, which open settings, and the round buttons (`RoundButton`). The summary belongs inside its grid, above the buttons, and the entries below it.
 - Everything else opens over the home screen with `Sheets.open(titleKey, load)` (`src/app/ui/sheets.ts`): a bottom sheet on a phone, a dialog on desktop. `load` imports the component when it is first needed, `titleKey` names the dialog for screen readers, and `Sheets.close()` closes it. One sheet can be open at a time, and it closes when the user leaves the screen.
 - `SettingsSheet` (`src/app/settings/`) has the language and sign-out. It also opens while the space is loading or failed to load.
+
+- `src/app/ui/` has the shared parts: `SheetHeader` (title and close button) and `LoadState` (loading, or a message with "Try again").
+
+## Finance
+
+`src/app/finance/` holds the categories.
+
+- `CategoryStore` loads the categories of the current space when something first needs them. It finds them by kind or ID, and `resource.reload()` loads them again.
+- `categoryName(category, t)` gives the name to show. `CategoryIcon` shows the icon on the category's colour, and `--size` changes its size.
+- The API sends colours and icons as keys. Colours are `--pl-category-*` in `src/styles.scss`, and icons are in `category-icon.ts`.
+
+## Tests
+
+Tests run the whole app with a fake sign-in provider and a fake API, and check what the user sees. `AppHarness` (`src/testing/`) starts the app, answers API calls and clicks by label. Add a spec file for each feature.
 
 ## Screen sizes
 

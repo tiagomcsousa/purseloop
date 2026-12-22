@@ -30,7 +30,7 @@ h1 {
   background: #ffffff2e;
 }
 
-button {
+.user {
   grid-column: 2;
   margin: 0;
   padding: 0;
@@ -43,6 +43,14 @@ button {
   &:focus-visible {
     outline-color: #fff;
   }
+}
+
+.actions {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: center;
+  gap: 34px;
+  margin-top: 24px;
 }
 
 @media (min-width: 992px) {

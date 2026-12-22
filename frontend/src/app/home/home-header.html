@@ -5,7 +5,19 @@
       {{ t('home.personal') }}
     </h1>
   }
-  <button type="button" [attr.aria-label]="t('settings.title')" (click)="openSettings()">
+  <button
+    type="button"
+    class="user"
+    [attr.aria-label]="t('settings.title')"
+    (click)="openSettings()"
+  >
     <pl-avatar [name]="auth.userName()" />
   </button>
+  @if (space()) {
+    <div class="actions">
+      <pl-round-button [icon]="categoriesIcon" (click)="openCategories()">
+        {{ t('categories.title') }}
+      </pl-round-button>
+    </div>
+  }
 </header>

@@ -12,13 +12,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class UserAccounts {
+public class UserAccountService {
 
     private final UserRepository users;
     private final SpaceRepository spaces;
     private final RetryingTransactions transactions;
 
-    UserAccounts(UserRepository users, SpaceRepository spaces, RetryingTransactions transactions) {
+    UserAccountService(UserRepository users, SpaceRepository spaces, RetryingTransactions transactions) {
         this.users = users;
         this.spaces = spaces;
         this.transactions = transactions;

@@ -1,0 +1,123 @@
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ApplicationInitStatus } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { OidcSecurityService } from 'angular-auth-oidc-client';
+import { Observable, of, Subject } from 'rxjs';
+import { App } from '../app/app';
+import { appConfig } from '../app/app.config';
+import { LanguageService } from '../app/language/language-service';
+
+export const ME = { id: 'user-id', spaces: [{ id: 'space-id', type: 'PERSONAL', role: 'OWNER' }] };
+export const UNAVAILABLE = { status: 503, statusText: 'Unavailable' };
+
+export class FakeOidc {
+  session: { access: string; refresh: string } | null = null;
+  checkResult: Observable<{ errorMessage?: string }> = of({});
+  renewals = new Subject<string>();
+
+  checkAuth = () => this.checkResult;
+  getAccessToken = () => of(this.session?.access ?? '');
+  getRefreshToken = () => of(this.session?.refresh ?? '');
+  claims: object = { given_name: 'Ana', name: 'Ana Test' };
+  getPayloadFromIdToken = () => of(this.session ? this.claims : {});
+  preloadAuthWellKnownDocument = vi.fn((): Observable<unknown> => of({}));
+  authorize = vi.fn();
+  logoff = vi.fn(() => of(null));
+  logoffLocal = vi.fn(() => (this.session = null));
+  forceRefreshSession = vi.fn(
+    () =>
+      new Observable((subscriber) =>
+        this.renewals.subscribe({
+          next: (accessToken) => {
+            this.session = { access: accessToken, refresh: 'refresh-2' };
+            subscriber.next({ accessToken });
+            subscriber.complete();
+          },
+          error: (error) => subscriber.error(error),
+        }),
+      ),
+  );
+
+  rejectRenewal(): void {
+    this.session = null;
+    this.renewals.error(new Error('invalid_grant'));
+  }
+}
+
+/** The whole app with its real configuration, a fake provider and a fake API. Create one for each test. */
+export class AppHarness {
+  readonly oidc = new FakeOidc();
+  http!: HttpTestingController;
+  page!: HTMLElement;
+
+  constructor() {
+    localStorage.clear();
+    // jsdom has no Web Locks API.
+    Object.defineProperty(navigator, 'locks', {
+      configurable: true,
+      value: { request: (_: string, run: () => unknown) => run() },
+    });
+  }
+
+  async start(): Promise<void> {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [
+        ...appConfig.providers,
+        provideHttpClientTesting(),
+        { provide: OidcSecurityService, useValue: this.oidc },
+      ],
+    });
+    this.http = TestBed.inject(HttpTestingController);
+    await TestBed.inject(ApplicationInitStatus).donePromise;
+    TestBed.inject(LanguageService).choose('en');
+    this.page = TestBed.createComponent(App).nativeElement;
+    TestBed.inject(Router).initialNavigation();
+  }
+
+  /** Starts with a saved session and a loaded personal space. */
+  async startSignedIn(): Promise<void> {
+    this.oidc.session = { access: 'access-1', refresh: 'refresh-1' };
+    await this.start();
+    (await this.call('/api/me')).flush(ME);
+    await this.shows('Personal');
+  }
+
+  call(url: string) {
+    return vi.waitFor(() => this.http.expectOne(url));
+  }
+
+  text(within: HTMLElement | null = this.page): string {
+    return within?.textContent?.replace(/\s+/g, ' ') ?? '';
+  }
+
+  shows(expected: string): Promise<void> {
+    return vi.waitFor(() => expect(this.text()).toContain(expected));
+  }
+
+  click(label: string, within: HTMLElement = this.page): void {
+    Array.from(within.querySelectorAll<HTMLElement>('ion-button, button'))
+      .find(
+        (element) =>
+          element.textContent?.trim() === label || element.getAttribute('aria-label') === label,
+      )!
+      .click();
+  }
+
+  sheet(): HTMLElement | null {
+    return document.querySelector<HTMLElement>('ion-modal');
+  }
+
+  sheetShows(expected: string): Promise<void> {
+    return vi.waitFor(() => expect(this.text(this.sheet())).toContain(expected));
+  }
+
+  clickInSheet(label: string): void {
+    this.click(label, this.sheet()!);
+  }
+
+  cleanUp(): void {
+    document.querySelectorAll('ion-modal').forEach((modal) => modal.remove());
+  }
+}
