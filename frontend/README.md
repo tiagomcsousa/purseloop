@@ -51,7 +51,7 @@ Authorization Code with PKCE, through `angular-auth-oidc-client` ([ADR-0004](../
 - `CategoryStore` loads the categories of the current space when something first needs them. It also creates, changes and archives them. `ofKind(kind)` gives the ones to offer, and `find(id)` also finds archived ones, because old entries keep them.
 - `CategoriesSheet` shows the categories, and `CategoryEditor` takes its place in the same sheet.
 - `categoryName(category, t)` gives the name to show: the user's own, or the translation of the starter key. `CategoryIcon` shows the icon on the category's colour, and `--size` changes its size.
-- The API sends colours and icons as keys. Colours are `--pl-category-*` in `src/styles.scss`, and icons are in `category-icon.ts`.
+- The API sends colours and icons as keys. Colours are `--pl-category-*` in `src/styles.scss`, and icons are in `category-icons.ts`, in the groups the editor shows. To add an icon, add its key there and to the backend's `CategoryIcon`, and its name in both languages. `own-icons.ts` has the ones Ionicons lacks. Removing a key needs a migration, because categories may use it.
 
 - `SelectedPeriod` is the month that the whole home screen shows.
 - `EntryStore` loads the entries of that month page by page, and saves changes. Everything that changes an entry goes through it. Its `changes` signal goes up after each saved change, for parts that must load again. They use `reloadAfterChanges`, because `reload()` does nothing while a resource is loading.

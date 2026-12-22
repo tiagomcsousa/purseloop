@@ -44,25 +44,27 @@
 
   <fieldset>
     <legend>{{ t('categories.icon') }}</legend>
-    <div class="choices">
-      @for (each of icons; track each) {
-        <label>
-          <input
-            type="radio"
-            name="icon"
-            [attr.aria-label]="t('categories.icons.' + each)"
-            [checked]="icon() === each"
-            (change)="icon.set(each)"
-          />
-          <pl-category-icon [category]="{ icon: each, colour: colour() }" />
-        </label>
-      }
-    </div>
+    @for (group of iconGroups; track group.key) {
+      <fieldset class="group">
+        <legend>{{ t('categories.iconGroups.' + group.key) }}</legend>
+        <div class="choices">
+          @for (each of group.icons; track each) {
+            <label>
+              <input
+                type="radio"
+                name="icon"
+                [attr.aria-label]="t('categories.icons.' + each)"
+                [checked]="icon() === each"
+                (change)="icon.set(each)"
+              />
+              <pl-category-icon [category]="{ icon: each, colour: colour() }" />
+            </label>
+          }
+        </div>
+      </fieldset>
+    }
   </fieldset>
 
-  @if (failure(); as failure) {
-    <p class="failure" role="alert">{{ t(failure) }}</p>
-  }
   @if (confirming()) {
     <pl-confirmation
       [question]="t('categories.confirmRemove', { name: categoryName(category()!, t) })"
@@ -72,9 +74,6 @@
       (cancelled)="keep()"
     />
   } @else {
-    <button class="save" type="submit" [disabled]="!details() || saving()">
-      {{ t('categories.save') }}
-    </button>
     @if (canRemove()) {
       <button
         #removeButton
@@ -86,5 +85,13 @@
         {{ t('categories.remove') }}
       </button>
     }
+    <div class="actions">
+      @if (failure(); as failure) {
+        <p class="failure" role="alert">{{ t(failure) }}</p>
+      }
+      <button class="save" type="submit" [disabled]="!details() || saving()">
+        {{ t('categories.save') }}
+      </button>
+    </div>
   }
 </form>

@@ -29,6 +29,17 @@ legend {
   font-weight: 600;
 }
 
+.group {
+  margin-bottom: 16px;
+
+  legend {
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--pl-color-muted);
+  }
+}
+
 .choices {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
@@ -65,6 +76,19 @@ label {
     outline: 3px solid var(--ion-color-primary);
     outline-offset: 2px;
   }
+}
+
+/* Stays in view, so that saving needs no scroll past all the icons. */
+.actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  gap: 8px;
+  padding: 10px 0;
+  background: var(--ion-background-color);
+  /* Covers the bottom padding of the sheet, where icons would show while scrolling. */
+  box-shadow: 0 calc(var(--ion-safe-area-bottom, 0px) + 24px) var(--ion-background-color);
 }
 
 .failure {

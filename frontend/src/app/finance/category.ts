@@ -1,3 +1,5 @@
+import type { CategoryIconKey } from './category-icons';
+
 export type EntryKind = 'EXPENSE' | 'INCOME';
 
 export const CATEGORY_COLOURS = [
@@ -13,28 +15,6 @@ export const CATEGORY_COLOURS = [
 ] as const;
 
 export type CategoryColour = (typeof CATEGORY_COLOURS)[number];
-
-export type CategoryIconKey =
-  | 'HOME'
-  | 'RESTAURANT'
-  | 'CART'
-  | 'BOLT'
-  | 'GAMEPAD'
-  | 'MEDKIT'
-  | 'BUS'
-  | 'CASH'
-  | 'BRIEFCASE'
-  | 'GIFT'
-  | 'PAW'
-  | 'AIRPLANE'
-  | 'BARBELL'
-  | 'SCHOOL'
-  | 'SHIRT'
-  | 'CAR'
-  | 'PHONE'
-  | 'BOOK'
-  | 'HEART'
-  | 'DOTS';
 
 export interface Category {
   id: string;
