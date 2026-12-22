@@ -39,7 +39,7 @@ Authorization Code with PKCE, through `angular-auth-oidc-client` ([ADR-0004](../
 
 - `CurrentSpace` (`src/app/space/`) loads `/api/me` and knows the space the app shows. Anything can inject it, and its `url(path)` builds the API addresses of that space.
 - `HomePage` shows whether the space is loading or failed to load. `HomeHeader` is the gradient header: the space name and the user's initials, which open settings, the month picker and the round buttons (`RoundButton`). The summary belongs inside its grid, above the buttons. The entries are below the header. When the round buttons scroll off screen, a floating "+" takes their place.
-- Everything else opens over the home screen with `Sheets.open(titleKey, load, options)` (`src/app/ui/sheets.ts`): a bottom sheet on a phone, a dialog on desktop, or a panel on the right with `sidePanel: true`. `inputs` sets the component's inputs. `load` imports the component when it is first needed, `titleKey` names the dialog for screen readers, and `Sheets.close()` closes it. One sheet can be open at a time, and it closes when the user leaves the screen.
+- Everything else opens over the home screen with `Sheets.open(titleKey, load, options)` (`src/app/ui/sheets.ts`): a bottom sheet on a phone, a dialog on desktop, or a panel on the right with `sidePanel: true`. `inputs` sets the component's inputs. `load` imports the component when it is first needed, `titleKey` names the dialog for screen readers, and `Sheets.close()` closes it. One sheet can be open at a time, and it closes when the user leaves the screen. A sheet's component scrolls itself and needs the class `ion-content-scroll-host`, otherwise Ionic closes the sheet when the user scrolls back up.
 - `SettingsSheet` (`src/app/settings/`) has the language and sign-out. It also opens while the space is loading or failed to load.
 
 - `src/app/ui/` has the shared parts: `SheetHeader` (title and close button), `LoadState` (loading, or a message with "Try again") and `plVisibility` (says when an element scrolls in or out of view).
@@ -53,7 +53,7 @@ Authorization Code with PKCE, through `angular-auth-oidc-client` ([ADR-0004](../
 - The API sends colours and icons as keys. Colours are `--pl-category-*` in `src/styles.scss`, and icons are in `category-icon.ts`.
 
 - `SelectedPeriod` is the month that the whole home screen shows.
-- `EntryStore` loads the entries of that month page by page, and saves changes. Everything that changes an entry goes through it. Its `changes` signal goes up after each saved change, for parts that must load again.
+- `EntryStore` loads the entries of that month page by page, and saves changes. Everything that changes an entry goes through it. Its `changes` signal goes up after each saved change, for parts that must load again. They use `reloadAfterChanges`, because `reload()` does nothing while a resource is loading.
 - `EntryForms` opens the entry form from anywhere. `EntryForm` is made of small parts: `CategoryPicker`, `AmountField` and `CounterpartyField`.
 - **Amounts stay text** from the field to the API. Use `parseAmount` and `formatAmount` (`amount.ts`), and never turn one into a number, because that would round it.
 - **Calendar dates are text too.** Use the functions in `calendar.ts`. "Today" is the date on the user's device.

@@ -28,7 +28,8 @@ export function formatAmount(value: string, currency: string, locale: string): s
   return new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
-    currencyDisplay: 'narrowSymbol',
+    // Not narrowSymbol, which is "kr" for three currencies.
+    currencyDisplay: 'symbol',
   }).format(value as unknown as number);
 }
 

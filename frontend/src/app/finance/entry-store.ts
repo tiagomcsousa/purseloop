@@ -3,6 +3,7 @@ import { computed, inject, Injectable, linkedSignal, signal } from '@angular/cor
 import { firstValueFrom } from 'rxjs';
 import { CurrentSpace } from '../space/current-space';
 import { Entry, EntryDetails, EntryPage } from './entry';
+import { reloadAfterChanges } from './reload-after-changes';
 import { SelectedPeriod } from './selected-period';
 
 interface LaterPages extends EntryPage {
@@ -47,6 +48,10 @@ export class EntryStore {
   /** Goes up after every saved change, so that totals know when to load again. */
   readonly changes = this.changeCount.asReadonly();
 
+  constructor() {
+    reloadAfterChanges(this.firstPage, this.changes);
+  }
+
   async loadMore(): Promise<void> {
     const first = this.first();
     const before = this.later();
@@ -78,6 +83,5 @@ export class EntryStore {
 
   private changed(): void {
     this.changeCount.update((count) => count + 1);
-    this.firstPage.reload();
   }
 }

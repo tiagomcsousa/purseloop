@@ -32,6 +32,7 @@ const LAST_DATE = '2999-12-31';
   selector: 'pl-entry-form',
   templateUrl: './entry-form.html',
   styleUrl: './entry-form.scss',
+  host: { class: 'ion-content-scroll-host' },
 })
 export class EntryForm {
   readonly startKind = input<EntryKind>('EXPENSE');

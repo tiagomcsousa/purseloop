@@ -89,6 +89,16 @@ describe('Entries', () => {
       ]);
     });
 
+    it('tells currencies with the same symbol apart', async () => {
+      await start([
+        { ...SHOP, currency: 'NOK' },
+        { ...SHOP, id: 'e2', currency: 'SEK' },
+      ]);
+
+      await app.shows('NOK 1,234.50');
+      await app.shows('SEK 1,234.50');
+    });
+
     it('formats amounts and dates in Portuguese', async () => {
       await start([{ ...SHOP, amount: '12345.50', date: '2026-12-03' }]);
 
@@ -319,6 +329,48 @@ describe('Entries', () => {
 
       expect(saves(app.http)).toHaveLength(1);
       await vi.waitFor(() => expect(saveButton().disabled).toBe(true));
+    });
+
+    describe('while the list is loading', () => {
+      const saveEntry = async () => {
+        await openForm();
+        app.type('Amount', '5');
+        app.clickInSheet('Groceries');
+        await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+        saveButton().click();
+        return save();
+      };
+      const saved = (entry: object) => [entry, { status: 201, statusText: 'Created' }] as const;
+
+      it('loads another month again when it was read before the save', async () => {
+        await start();
+        const saving = await saveEntry();
+        app.click('Previous month');
+        const readBeforeTheSave = await list('2026-11');
+
+        saving.flush(...saved({ ...SHOP, date: '2026-11-10' }));
+        await app.toasts('Expense added');
+        readBeforeTheSave.flush(page([]));
+
+        (await list('2026-11')).flush(page([{ ...SHOP, date: '2026-11-10' }]));
+        await app.shows('Mercado Azul');
+      });
+
+      it('shows both of two entries saved quickly after each other', async () => {
+        await start();
+        (await saveEntry()).flush(...saved(SHOP));
+        const readBeforeTheSecondSave = await list('2026-12');
+        await vi.waitFor(() => expect(app.sheet()).toBeNull());
+
+        (await saveEntry()).flush(...saved({ ...SHOP, id: 'e2', counterparty: 'Café Sol' }));
+        await vi.waitFor(() => expect(app.sheet()).toBeNull());
+        readBeforeTheSecondSave.flush(page([SHOP]));
+
+        (await list('2026-12')).flush(
+          page([{ ...SHOP, id: 'e2', counterparty: 'Café Sol' }, SHOP]),
+        );
+        await app.shows('Café Sol');
+      });
     });
 
     it('keeps what was typed when saving fails', async () => {

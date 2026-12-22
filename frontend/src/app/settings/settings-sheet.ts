@@ -13,6 +13,7 @@ import { SheetHeader } from '../ui/sheet-header';
   selector: 'pl-settings-sheet',
   templateUrl: './settings-sheet.html',
   styleUrl: './settings-sheet.scss',
+  host: { class: 'ion-content-scroll-host' },
 })
 export class SettingsSheet {
   protected readonly auth = inject(AuthService);
