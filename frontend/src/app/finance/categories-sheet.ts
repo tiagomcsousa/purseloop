@@ -11,6 +11,7 @@ import { CategoryStore } from './category-store';
   selector: 'pl-categories-sheet',
   templateUrl: './categories-sheet.html',
   styleUrl: './categories-sheet.scss',
+  host: { class: 'ion-content-scroll-host' },
 })
 export class CategoriesSheet {
   protected readonly store = inject(CategoryStore);

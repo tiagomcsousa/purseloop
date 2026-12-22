@@ -39,5 +39,72 @@
       "GIFTS": "Gifts",
       "OTHER": "Other"
     }
+  },
+  "period": {
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month"
+  },
+  "entries": {
+    "add": "Add entry",
+    "kindOfEntry": "Kind of entry",
+    "kind": {
+      "EXPENSE": "Expense",
+      "INCOME": "Income"
+    },
+    "category": "Category",
+    "amount": "Amount",
+    "currency": "Currency",
+    "counterparty": {
+      "EXPENSE": "Where",
+      "EXPENSE_HINT": "Where? (optional)",
+      "INCOME": "From",
+      "INCOME_HINT": "From? (optional)"
+    },
+    "date": "Date",
+    "description": "Description",
+    "descriptionHint": "Description (optional)",
+    "save": "Save",
+    "added": {
+      "EXPENSE": "Expense added",
+      "INCOME": "Income added"
+    },
+    "addedTo": {
+      "EXPENSE": "Expense added to {{month}}",
+      "INCOME": "Income added to {{month}}"
+    },
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "empty": "Nothing here yet.",
+    "loadFailed": "We could not load your entries. Check your connection and try again.",
+    "loadMoreFailed": "We could not load more entries."
+  },
+  "errors": {
+    "saveFailed": "We could not save it. Check your connection and try again.",
+    "amountInvalid": "Type an amount, for example 12.50.",
+    "finance": {
+      "category": {
+        "not_found": "This category no longer exists. Choose another one."
+      },
+      "entry": {
+        "amount_not_positive": "The amount must be above zero.",
+        "category_kind_mismatch": "This category is for another kind of entry.",
+        "category_missing": "Choose a category.",
+        "counterparty_too_long": "The name can have up to 100 characters.",
+        "date_missing": "Choose a date.",
+        "date_out_of_range": "Choose a date between 1900 and 2999.",
+        "description_too_long": "The description can have up to 200 characters.",
+        "kind_missing": "Choose expense or income."
+      }
+    },
+    "money": {
+      "amount": {
+        "missing": "Type an amount.",
+        "too_large": "This amount is too large.",
+        "too_many_decimals": "Too many decimals for this currency."
+      },
+      "currency": {
+        "unknown": "We do not know this currency."
+      }
+    }
   }
 }

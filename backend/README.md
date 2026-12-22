@@ -48,8 +48,8 @@ Each direct subpackage of the base package is a module ([ADR-0012](../docs/adr/0
 | Module | Contents |
 |---|---|
 | `identity` | Users, sign-in identities, spaces and memberships, and the API's security. Other modules use `CurrentUser` to get the user's ID and the spaces they can access, and `SpaceOwned` as the base class of their entities. |
-| `finance` | Categories of a space. The starter set is created the first time it is needed. |
-| `shared` | `RetryingTransactions`, which every write goes through ([ADR-0013](../docs/adr/0013-persistence-with-jpa-on-aurora-dsql.md)) |
+| `finance` | Categories and entries of a space. The starter categories are created the first time they are needed. |
+| `shared` | `RetryingTransactions`, which every write goes through ([ADR-0013](../docs/adr/0013-persistence-with-jpa-on-aurora-dsql.md)), `Money` ([ADR-0005](../docs/adr/0005-money-and-time-representation.md)), and the exceptions that become 400 and 404 answers with a code |
 
 ### Space isolation
 
@@ -65,12 +65,18 @@ Every endpoint except the health check needs an access token. Errors are Problem
 |---|---|
 | `GET /api/me` | Returns the user's ID and spaces. The first call creates the user and their personal space. |
 | `GET /api/spaces/{spaceId}/categories` | Returns the categories for expenses and incomes. `starterKey` is the name to translate. |
+| `GET /api/spaces/{spaceId}/entries?period=2026-12` | Returns the entries of a month, newest first, 50 at a time. Pass `nextCursor` as `cursor` to get the next page. |
+| `POST /api/spaces/{spaceId}/entries` | Adds an entry |
+
+Amounts are decimal strings, so JavaScript never rounds them.
 
 | Status | Code | Meaning |
 |---|---|---|
+| 400 | `finance.entry.*`, `finance.period.invalid`, `money.*` | The request breaks a rule, for example `finance.entry.amount_not_positive` |
 | 401 | `identity.token.invalid` | The token is missing, expired or not meant for this API |
 | 403 | `identity.user.not_provisioned` | The token is valid, but `GET /api/me` has not been called yet |
 | 404 | `identity.space.not_found` | The space does not exist, or the user cannot access it |
+| 404 | `finance.category.not_found` | The space has no such category |
 
 ## Migrations
 
@@ -83,7 +89,7 @@ Tests of the API use `@IntegrationTest` and `TestApi`, which signs up users and 
 - `ModularityTests`: Spring Modulith treats each direct subpackage of the base package as a module, and fails the build if a module uses another module's internals or if modules depend on each other in a cycle.
 - `ApplicationIntegrationTests`: starts the whole app against `postgres:16` in Testcontainers and checks health and Flyway. It adds a test-only migration from `src/test/resources/db/testmigration`.
 - `IdentityIntegrationTests`: sign-in, space isolation and token checks, with tokens signed by a small test issuer.
-- `CategoryIntegrationTests`: the API of the `finance` module.
+- `CategoryIntegrationTests` and `EntryIntegrationTests`: the API of the `finance` module.
 - `SpaceFilterIntegrationTests`: the space filter on its own, through test-only endpoints that do not check the space.
 - `KeycloakTokenTests`: tokens from a real Keycloak running the committed realm. Its copy of the realm also allows password sign-in, which the committed file does not.
 - `RetryingTransactionsTests`: retries, using real PostgreSQL conflicts.

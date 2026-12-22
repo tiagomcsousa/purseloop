@@ -1,0 +1,16 @@
+input {
+  min-height: 66px;
+  font-size: 34px;
+  font-weight: 700;
+}
+
+select {
+  flex: none;
+  width: 92px;
+}
+
+p {
+  margin: 0 4px;
+  font-size: 14px;
+  color: var(--pl-color-danger);
+}

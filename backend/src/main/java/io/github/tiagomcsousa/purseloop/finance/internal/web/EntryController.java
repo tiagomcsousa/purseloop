@@ -1,0 +1,93 @@
+package io.github.tiagomcsousa.purseloop.finance.internal.web;
+
+import io.github.tiagomcsousa.purseloop.finance.internal.application.EntryService;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.Entry;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryCursor;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryDetails;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryKind;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryPage;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.Period;
+import io.github.tiagomcsousa.purseloop.shared.Money;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/spaces/{spaceId}/entries")
+class EntryController {
+
+    private final EntryService entryService;
+
+    EntryController(EntryService entryService) {
+        this.entryService = entryService;
+    }
+
+    @GetMapping
+    EntryPageResponse list(
+            @PathVariable UUID spaceId, @RequestParam String period, @RequestParam(required = false) String cursor) {
+        return EntryPageResponse.from(
+                entryService.list(spaceId, Period.parse(period), cursor == null ? null : EntryCursor.parse(cursor)));
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    EntryResponse add(@PathVariable UUID spaceId, @RequestBody EntryRequest request) {
+        return EntryResponse.from(entryService.add(spaceId, request.toDetails()));
+    }
+
+    record EntryRequest(
+            EntryKind kind,
+            BigDecimal amount,
+            String currency,
+            LocalDate date,
+            UUID categoryId,
+            String counterparty,
+            String description) {
+
+        EntryDetails toDetails() {
+            return new EntryDetails(kind, Money.of(amount, currency), date, categoryId, counterparty, description);
+        }
+    }
+
+    record EntryResponse(
+            UUID id,
+            EntryKind kind,
+            String amount,
+            String currency,
+            LocalDate date,
+            UUID categoryId,
+            String counterparty,
+            String description) {
+
+        static EntryResponse from(Entry entry) {
+            return new EntryResponse(
+                    entry.id(),
+                    entry.kind(),
+                    entry.money().amount().toPlainString(),
+                    entry.money().currency().getCurrencyCode(),
+                    entry.date(),
+                    entry.categoryId(),
+                    entry.counterparty(),
+                    entry.description());
+        }
+    }
+
+    record EntryPageResponse(List<EntryResponse> entries, String nextCursor) {
+
+        static EntryPageResponse from(EntryPage page) {
+            return new EntryPageResponse(
+                    page.entries().stream().map(EntryResponse::from).toList(),
+                    page.nextCursor() == null ? null : page.nextCursor().toString());
+        }
+    }
+}

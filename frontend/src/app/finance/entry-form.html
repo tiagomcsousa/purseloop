@@ -1,0 +1,43 @@
+<form *transloco="let t" (submit)="$event.preventDefault(); save()">
+  <pl-sheet-header>
+    <div class="kinds" role="group" [attr.aria-label]="t('entries.kindOfEntry')">
+      @for (each of kinds; track each) {
+        <button type="button" [attr.aria-pressed]="kind() === each" (click)="chooseKind(each)">
+          {{ t('entries.kind.' + each) }}
+        </button>
+      }
+    </div>
+  </pl-sheet-header>
+
+  <pl-category-picker [kind]="kind()" [(selected)]="categoryId" />
+  <pl-amount-field [(amount)]="amount" [(currency)]="currency" />
+  <div class="pl-line">
+    <pl-counterparty-field [kind]="kind()" [(counterparty)]="counterparty" />
+    <input
+      class="pl-field date"
+      type="date"
+      required
+      [min]="firstDate"
+      [max]="lastDate"
+      [attr.aria-label]="t('entries.date')"
+      [value]="date()"
+      (input)="date.set($any($event.target).value)"
+    />
+  </div>
+  <input
+    class="pl-field"
+    maxlength="200"
+    autocomplete="off"
+    [placeholder]="t('entries.descriptionHint')"
+    [attr.aria-label]="t('entries.description')"
+    [value]="description()"
+    (input)="description.set($any($event.target).value)"
+  />
+
+  @if (failure(); as failure) {
+    <p class="failure" role="alert">{{ t(failure) }}</p>
+  }
+  <button class="save" type="submit" [disabled]="!details() || saving()">
+    {{ t('entries.save') }} {{ amountToSave() }}
+  </button>
+</form>

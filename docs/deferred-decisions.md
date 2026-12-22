@@ -14,6 +14,7 @@ Decisions we consciously postponed, with the trigger that should bring each one 
 | **PostgreSQL Row-Level Security** | Tenancy enforced in the application. RLS is likely unavailable in Aurora DSQL. | If we move to full PostgreSQL (Neon or RDS) |
 | **Currency conversion (FX rates)** | Not converted. Totals are separate for each currency (ADR-0014). | When someone regularly needs one total across currencies, or balances in a group mix currencies (Phase 3) |
 | **Restoring an archived category** | Not possible. The user creates a new one. | When someone archives one by mistake and needs it back |
+| **Saving again after a lost response** | If an entry or a category is saved but the response never arrives, saving again creates a second one. Planned approach: the browser creates the ID once per form, and the API returns the existing record when that ID was already saved. | As its own step right after [#23](https://github.com/tiagomcsousa/purseloop/issues/23), for entries and categories together |
 | **Offline sync strategy** | Not designed | Phase 4 (shopping list) |
 | **Optional MFA (TOTP)** | Supported by Cognito, not enabled | When there are users beyond the two of us |
 | **Public brand name** | "Purseloop" is the working name. No trademark check done. | Before a public launch |

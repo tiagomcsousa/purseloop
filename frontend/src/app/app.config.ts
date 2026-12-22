@@ -28,6 +28,7 @@ export const appConfig: ApplicationConfig = {
     // The iOS look everywhere, so development on a desktop matches the iPhone.
     provideIonicAngular({
       mode: 'ios',
+      useSetInputAPI: true,
       animated: !matchMedia('(prefers-reduced-motion: reduce)').matches,
     }),
     provideTransloco({

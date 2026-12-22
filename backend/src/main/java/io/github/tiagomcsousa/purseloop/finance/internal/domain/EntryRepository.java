@@ -1,0 +1,34 @@
+package io.github.tiagomcsousa.purseloop.finance.internal.domain;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.data.domain.Limit;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.Repository;
+
+public interface EntryRepository extends Repository<Entry, UUID> {
+
+    Entry save(Entry entry);
+
+    /** Newest first. IDs are UUIDv7, so they follow the order of creation. */
+    default EntryPage findPage(UUID spaceId, Period period, EntryCursor cursor, int size) {
+        var after = cursor == null ? EntryCursor.startOf(period) : cursor;
+        var found =
+                findAfter(spaceId, period.firstDay(), period.lastDay(), after.date(), after.id(), Limit.of(size + 1));
+        if (found.size() <= size) {
+            return new EntryPage(found, null);
+        }
+        var page = found.subList(0, size);
+        return new EntryPage(page, EntryCursor.at(page.getLast()));
+    }
+
+    @Query("""
+            select e from Entry e
+            where e.spaceId = :spaceId and e.date between :firstDay and :lastDay
+              and (e.date < :afterDate or (e.date = :afterDate and e.id < :afterId))
+            order by e.date desc, e.id desc
+            """)
+    List<Entry> findAfter(
+            UUID spaceId, LocalDate firstDay, LocalDate lastDay, LocalDate afterDate, UUID afterId, Limit limit);
+}

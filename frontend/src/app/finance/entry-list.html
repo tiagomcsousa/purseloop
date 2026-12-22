@@ -1,0 +1,31 @@
+<ng-container *transloco="let t">
+  <pl-load-state [resource]="pending()" [failure]="t('entries.loadFailed')" />
+
+  @if (ready()) {
+    @for (day of days(); track day.date) {
+      <section>
+        <h3>{{ dayName(day.date, t) }}</h3>
+        <ul>
+          @for (entry of day.entries; track entry.id) {
+            <li><pl-entry-row [entry]="entry" /></li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <p class="empty">{{ t('entries.empty') }}</p>
+    }
+
+    @if (store.loadingMore()) {
+      <ion-spinner [attr.aria-label]="t('common.loading')" />
+    } @else if (store.loadingMoreFailed()) {
+      <div class="failure" role="alert">
+        <p>{{ t('entries.loadMoreFailed') }}</p>
+        <ion-button fill="outline" (click)="store.loadMore()">{{
+          t('common.tryAgain')
+        }}</ion-button>
+      </div>
+    } @else if (store.hasMore()) {
+      <div class="end" (plVisibility)="$event && store.loadMore()"></div>
+    }
+  }
+</ng-container>

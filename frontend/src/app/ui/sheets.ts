@@ -1,12 +1,22 @@
-import { inject, Injectable, Type } from '@angular/core';
+import { inject, Injectable, InputSignal, Type } from '@angular/core';
 import { NavigationStart, Router } from '@angular/router';
-import { ModalController } from '@ionic/angular';
+import { AnimationBuilder, createAnimation, ModalController } from '@ionic/angular';
 import { TranslocoService } from '@jsverse/transloco';
 import { filter } from 'rxjs';
 
 const WIDE = '(min-width: 992px)';
 
-/** Opens a component over the current screen: a bottom sheet on a phone, a dialog on desktop. */
+type Inputs<C> = {
+  [K in keyof C]?: C[K] extends InputSignal<infer T> ? T : never;
+};
+
+export interface SheetOptions<C> {
+  inputs?: Inputs<C>;
+  /** On desktop, a panel on the right instead of a dialog in the middle. */
+  sidePanel?: boolean;
+}
+
+/** Opens a component over the current screen: a bottom sheet on a phone, a dialog or side panel on desktop. */
 @Injectable({ providedIn: 'root' })
 export class Sheets {
   private readonly modals = inject(ModalController);
@@ -15,17 +25,24 @@ export class Sheets {
   private opening = false;
   private current?: HTMLIonModalElement;
 
-  async open(titleKey: string, load: () => Promise<Type<unknown>>): Promise<void> {
+  async open<C>(
+    titleKey: string,
+    load: () => Promise<Type<C>>,
+    { inputs, sidePanel }: SheetOptions<C> = {},
+  ): Promise<void> {
     if (this.opening || this.current) return;
     this.opening = true;
     try {
+      const wide = matchMedia(WIDE).matches;
       const modal = await this.modals.create({
         component: await load(),
-        cssClass: 'pl-sheet',
+        componentProps: inputs,
+        cssClass: sidePanel ? ['pl-sheet', 'pl-side-panel'] : 'pl-sheet',
         htmlAttributes: { 'aria-label': this.transloco.translate(titleKey) },
         // Ionic's own handle has a label that cannot be translated.
         handle: false,
-        ...(matchMedia(WIDE).matches ? {} : { breakpoints: [0, 1], initialBreakpoint: 1 }),
+        ...(wide ? {} : { breakpoints: [0, 1], initialBreakpoint: 1 }),
+        ...(wide && sidePanel ? { enterAnimation: slideIn, leaveAnimation: slideOut } : {}),
       });
       this.current = modal;
       // Losing the session leads to the welcome page, where no sheet may stay open.
@@ -46,3 +63,19 @@ export class Sheets {
     await this.current?.dismiss();
   }
 }
+
+const slideIn: AnimationBuilder = (modal: HTMLElement) => {
+  const part = (selector: string) =>
+    createAnimation().addElement(modal.shadowRoot!.querySelector(selector)!);
+  return createAnimation()
+    .duration(280)
+    .easing('ease-out')
+    .addAnimation([
+      part('ion-backdrop').fromTo('opacity', 0.01, 'var(--backdrop-opacity)'),
+      part('.modal-wrapper')
+        .beforeStyles({ opacity: 1 })
+        .fromTo('transform', 'translateX(110%)', 'translateX(0)'),
+    ]);
+};
+
+const slideOut: AnimationBuilder = (modal: HTMLElement) => slideIn(modal).direction('reverse');

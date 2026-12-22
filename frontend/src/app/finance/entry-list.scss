@@ -1,0 +1,45 @@
+:host {
+  position: relative;
+  display: block;
+}
+
+h3 {
+  margin: 20px 4px 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pl-color-muted);
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.empty,
+.failure {
+  padding: 40px 16px;
+  text-align: center;
+}
+
+.empty {
+  color: var(--pl-color-muted);
+}
+
+ion-spinner {
+  display: block;
+  margin: 24px auto;
+}
+
+/* Reaches up, so the next page loads before the user sees the end. */
+.end {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  height: min(600px, 100%);
+  pointer-events: none;
+}
