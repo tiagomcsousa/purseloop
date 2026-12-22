@@ -108,8 +108,9 @@ export class AppHarness {
     await this.shows('Personal');
   }
 
+  /** The first call also waits for lazy-loaded code, which takes over a second on a busy computer. */
   call(url: string) {
-    return vi.waitFor(() => this.http.expectOne(url));
+    return vi.waitFor(() => this.http.expectOne(url), { timeout: 4000 });
   }
 
   text(within: HTMLElement | null = this.page): string {
