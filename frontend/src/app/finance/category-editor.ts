@@ -21,11 +21,11 @@ import {
   CATEGORY_COLOURS,
   CategoryColour,
   CategoryDetails,
-  CategoryIconKey,
   categoryName,
   EntryKind,
 } from './category';
-import { CATEGORY_ICONS, CategoryIcon } from './category-icon';
+import { CategoryIcon } from './category-icon';
+import { CATEGORY_ICON_GROUPS, CategoryIconKey } from './category-icons';
 import { CategoryStore } from './category-store';
 import { errorKey } from './error-message';
 
@@ -44,7 +44,7 @@ export class CategoryEditor {
   readonly back = output();
 
   protected readonly colours = CATEGORY_COLOURS;
-  protected readonly icons = CATEGORY_ICONS;
+  protected readonly iconGroups = CATEGORY_ICON_GROUPS;
   protected readonly categoryName = categoryName;
 
   protected readonly name = linkedSignal(() => this.category()?.name ?? '');

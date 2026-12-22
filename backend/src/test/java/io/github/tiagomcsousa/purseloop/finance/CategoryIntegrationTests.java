@@ -114,6 +114,12 @@ class CategoryIntegrationTests {
         assertThat(categoriesOf(ana)).hasSize(13);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"CIGARETTE", "BABY"})
+    void aCategoryCanUseOurOwnIcons(String icon) {
+        assertThat(json(create(Map.of("icon", icon))).get("icon").asString()).isEqualTo(icon);
+    }
+
     @Test
     void aRenamedStarterKeepsItsKey() {
         var groceries = ana.category("EXPENSE", "GROCERIES");

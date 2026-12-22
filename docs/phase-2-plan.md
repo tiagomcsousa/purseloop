@@ -18,6 +18,7 @@ Each ticket is one pull request and works from the database to the screen. Finis
 | [#21](https://github.com/tiagomcsousa/purseloop/issues/21) | **Year view** | #20 |
 | [#22](https://github.com/tiagomcsousa/purseloop/issues/22) | **Category suggestions** | #17 |
 | [#23](https://github.com/tiagomcsousa/purseloop/issues/23) | **Default currency** of a space | #17, #20 |
+| [#31](https://github.com/tiagomcsousa/purseloop/issues/31) ✅ | **More category icons,** in groups | #18 |
 | [#28](https://github.com/tiagomcsousa/purseloop/issues/28) | **Saving again after a lost response** stores it only once | #18, #23 |
 
 ## Decided for Phase 2

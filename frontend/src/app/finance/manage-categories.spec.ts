@@ -93,6 +93,37 @@ describe('Managing categories', () => {
     expect((await app.call(URL)).request.body).toMatchObject({ kind: 'INCOME', name: 'Rent' });
   });
 
+  it('sorts the icons into groups, each icon with a name', async () => {
+    await openCategories(GROCERIES);
+    app.clickInSheet('New expense category');
+    await app.sheetShows('Food and drink');
+
+    const groups = Array.from(app.sheet()!.querySelectorAll('fieldset fieldset'));
+    expect(groups.map((group) => group.querySelector('legend')!.textContent)).toEqual([
+      'Food and drink',
+      'Home',
+      'Transport and travel',
+      'Health and sport',
+      'Leisure',
+      'Shopping and personal',
+      'Family and pets',
+      'Money and work',
+      'Other',
+    ]);
+    const labels = groups.flatMap((group) =>
+      Array.from(group.querySelectorAll('input'), (icon) => icon.getAttribute('aria-label')),
+    );
+    expect(new Set(labels).size).toBe(65);
+    expect(labels.filter((label) => label!.startsWith('categories.'))).toEqual([]);
+
+    app.type('Name', 'Tobacco');
+    pick('Cigarette');
+    await vi.waitFor(() => expect(button('Save')!.disabled).toBe(false));
+    app.clickInSheet('Save');
+
+    expect((await app.call(URL)).request.body).toMatchObject({ icon: 'CIGARETTE' });
+  });
+
   it('changes the colour of a starter category without giving it a name', async () => {
     await openCategories(GROCERIES);
     await edit('Groceries');
