@@ -64,7 +64,10 @@ Every endpoint except the health check needs an access token. Errors are Problem
 | Endpoint | What it does |
 |---|---|
 | `GET /api/me` | Returns the user's ID and spaces. The first call creates the user and their personal space. |
-| `GET /api/spaces/{spaceId}/categories` | Returns the categories for expenses and incomes. `starterKey` is the name to translate. |
+| `GET /api/spaces/{spaceId}/categories` | Returns the categories for expenses and incomes, archived ones too. A starter category without a `name` shows the translation of its `starterKey`. |
+| `POST /api/spaces/{spaceId}/categories` | Creates a category |
+| `PUT /api/spaces/{spaceId}/categories/{id}` | Changes the name, icon and colour |
+| `DELETE /api/spaces/{spaceId}/categories/{id}` | Archives a category. Existing entries keep it, new ones cannot use it. |
 | `GET /api/spaces/{spaceId}/entries?period=2026-12` | Returns the entries of a month, newest first, 50 at a time. Pass `nextCursor` as `cursor` to get the next page, and `categoryId` to see one category. |
 | `GET /api/spaces/{spaceId}/summary?period=2026-12` | Returns spent and earned for each currency, and spending for each category and currency, largest first |
 | `POST /api/spaces/{spaceId}/entries` | Adds an entry |
@@ -73,7 +76,7 @@ Amounts are decimal strings, so JavaScript never rounds them.
 
 | Status | Code | Meaning |
 |---|---|---|
-| 400 | `finance.entry.*`, `finance.period.invalid`, `money.*` | The request breaks a rule, for example `finance.entry.amount_not_positive` |
+| 400 | `finance.entry.*`, `finance.category.*`, `finance.period.invalid`, `money.*` | The request breaks a rule, for example `finance.entry.amount_not_positive` |
 | 401 | `identity.token.invalid` | The token is missing, expired or not meant for this API |
 | 403 | `identity.user.not_provisioned` | The token is valid, but `GET /api/me` has not been called yet |
 | 404 | `identity.space.not_found` | The space does not exist, or the user cannot access it |

@@ -1,0 +1,90 @@
+<form *transloco="let t" (submit)="$event.preventDefault(); save()">
+  <pl-sheet-header
+    [title]="t(category() ? 'categories.edit' : 'categories.create')"
+    [canGoBack]="true"
+    (back)="back.emit()"
+  />
+
+  <div class="name">
+    <pl-category-icon [category]="{ icon: icon(), colour: colour() }" />
+    <input
+      class="pl-field"
+      maxlength="30"
+      autocomplete="off"
+      [attr.aria-label]="t('categories.name')"
+      [attr.aria-describedby]="isStarter() ? 'pl-starter-name-hint' : null"
+      [placeholder]="
+        isStarter() ? t('categories.starter.' + category()!.starterKey) : t('categories.name')
+      "
+      [value]="name()"
+      (input)="name.set($any($event.target).value)"
+    />
+  </div>
+  @if (isStarter()) {
+    <p id="pl-starter-name-hint" class="hint">{{ t('categories.starterNameHint') }}</p>
+  }
+
+  <fieldset>
+    <legend>{{ t('categories.colour') }}</legend>
+    <div class="choices">
+      @for (each of colours; track each) {
+        <label>
+          <input
+            type="radio"
+            name="colour"
+            [attr.aria-label]="t('categories.colours.' + each)"
+            [checked]="colour() === each"
+            (change)="colour.set(each)"
+          />
+          <span [style.background]="'var(--pl-category-' + each.toLowerCase() + ')'"></span>
+        </label>
+      }
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>{{ t('categories.icon') }}</legend>
+    <div class="choices">
+      @for (each of icons; track each) {
+        <label>
+          <input
+            type="radio"
+            name="icon"
+            [attr.aria-label]="t('categories.icons.' + each)"
+            [checked]="icon() === each"
+            (change)="icon.set(each)"
+          />
+          <pl-category-icon [category]="{ icon: each, colour: colour() }" />
+        </label>
+      }
+    </div>
+  </fieldset>
+
+  @if (failure(); as failure) {
+    <p class="failure" role="alert">{{ t(failure) }}</p>
+  }
+  @if (confirming()) {
+    <pl-confirmation
+      [question]="t('categories.confirmRemove', { name: categoryName(category()!, t) })"
+      [action]="t('categories.yesRemove')"
+      [busy]="saving()"
+      (confirmed)="remove()"
+      (cancelled)="keep()"
+    />
+  } @else {
+    <button class="save" type="submit" [disabled]="!details() || saving()">
+      {{ t('categories.save') }}
+    </button>
+    @if (canRemove()) {
+      <button
+        #removeButton
+        class="remove"
+        type="button"
+        [disabled]="saving()"
+        (click)="confirming.set(true)"
+      >
+        {{ t('categories.remove') }}
+      </button>
+    }
+  }
+</form>

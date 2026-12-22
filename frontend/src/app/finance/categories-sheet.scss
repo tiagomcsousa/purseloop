@@ -13,22 +13,41 @@ h3 {
 ul {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(max(80px, 22%), 1fr));
-  gap: 18px 2px;
+  gap: 12px 2px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-li {
+button {
   display: grid;
   justify-items: center;
   align-content: start;
   gap: 7px;
+  width: 100%;
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 16px;
+  font: inherit;
   font-size: 12px;
-  text-align: center;
+  font-weight: 500;
+  color: inherit;
+  background: none;
+  cursor: pointer;
   overflow-wrap: anywhere;
 }
 
 pl-category-icon {
   --size: 54px;
+}
+
+.new {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: 2px dashed var(--pl-color-muted);
+  border-radius: 18px;
+  font-size: 24px;
 }

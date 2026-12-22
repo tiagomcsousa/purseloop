@@ -1,8 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
 const TRANSLATED_CODES = new Set([
+  'finance.category.colour_missing',
+  'finance.category.icon_missing',
+  'finance.category.kind_missing',
+  'finance.category.name_missing',
+  'finance.category.name_too_long',
   'finance.category.not_found',
+  'finance.category.other_cannot_be_archived',
   'finance.entry.amount_not_positive',
+  'finance.entry.category_archived',
   'finance.entry.category_kind_mismatch',
   'finance.entry.category_missing',
   'finance.entry.counterparty_too_long',

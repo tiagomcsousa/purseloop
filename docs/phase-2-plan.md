@@ -12,7 +12,7 @@ Each ticket is one pull request and works from the database to the screen. Finis
 | [#15](https://github.com/tiagomcsousa/purseloop/issues/15) ✅ | **Home screen:** gradient header, settings, light and dark colours | |
 | [#16](https://github.com/tiagomcsousa/purseloop/issues/16) ✅ | **Starter categories**, behind the central space filter | #14, #15 |
 | [#17](https://github.com/tiagomcsousa/purseloop/issues/17) ✅ | **Add an entry** and see the month's entries | #16 |
-| [#18](https://github.com/tiagomcsousa/purseloop/issues/18) | **Manage categories:** create, change and archive | #17 |
+| [#18](https://github.com/tiagomcsousa/purseloop/issues/18) ✅ | **Manage categories:** create, change and archive | #17 |
 | [#19](https://github.com/tiagomcsousa/purseloop/issues/19) | **Edit and delete entries** | #17, #18 |
 | [#20](https://github.com/tiagomcsousa/purseloop/issues/20) ✅ | **Month summary:** donut, totals, category bars and filter | #17 |
 | [#21](https://github.com/tiagomcsousa/purseloop/issues/21) | **Year view** | #20 |
