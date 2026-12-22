@@ -1,0 +1,35 @@
+<ng-container *transloco="let t; prefix: 'entries.counterparty'">
+  <input
+    #field
+    class="pl-field"
+    maxlength="100"
+    autocomplete="off"
+    role="combobox"
+    aria-autocomplete="list"
+    aria-controls="known-names"
+    [attr.aria-expanded]="names().length > 0"
+    [attr.aria-activedescendant]="active() === null ? null : 'known-name-' + active()"
+    [placeholder]="t(kind() + '_HINT')"
+    [attr.aria-label]="t(kind())"
+    [value]="counterparty()"
+    (input)="type(field.value)"
+    (keydown)="onKey($event)"
+    (blur)="typing.set(false)"
+  />
+  <div id="known-names" role="listbox" [attr.aria-label]="t('known')" [hidden]="!names().length">
+    @for (name of names(); track name; let index = $index) {
+      <!-- The field keeps the focus, so the keyboard of a phone stays open. -->
+      <div
+        role="option"
+        [id]="'known-name-' + index"
+        [attr.aria-selected]="active() === index"
+        (mousedown)="$event.preventDefault()"
+        (click)="choose(name)"
+        (keydown.enter)="choose(name)"
+        tabindex="-1"
+      >
+        {{ name }}
+      </div>
+    }
+  </div>
+</ng-container>

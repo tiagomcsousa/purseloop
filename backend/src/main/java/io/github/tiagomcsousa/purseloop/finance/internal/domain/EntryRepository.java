@@ -47,4 +47,18 @@ public interface EntryRepository extends Repository<Entry, UUID> {
             group by e.kind, e.categoryId, e.money.currency
             """)
     List<CategoryTotal> totalsByCategory(UUID spaceId, LocalDate firstDay, LocalDate lastDay);
+
+    /** The latest entry of each counterparty, most recently added first. */
+    @Query("""
+            select new io.github.tiagomcsousa.purseloop.finance.internal.domain.KnownCounterparty(
+                e.kind, e.counterparty, e.categoryId)
+            from Entry e
+            where e.spaceId = :spaceId and e.kind = :kind and e.counterparty is not null
+              and not exists (
+                select 1 from Entry later
+                where later.spaceId = e.spaceId and later.kind = e.kind
+                  and later.counterparty = e.counterparty and later.id > e.id)
+            order by e.id desc
+            """)
+    List<KnownCounterparty> findCounterparties(UUID spaceId, EntryKind kind, Limit limit);
 }

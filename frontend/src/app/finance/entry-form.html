@@ -9,9 +9,19 @@
     </div>
   </pl-sheet-header>
 
-  <pl-category-picker [kind]="kind()" [(selected)]="categoryId" />
+  <pl-category-picker
+    [kind]="kind()"
+    [selected]="categoryId()"
+    (selectedChange)="pickedCategoryId.set($event)"
+    [suggested]="!!suggestedCategory()"
+  />
+  <p class="announcement" role="status">
+    @if (suggestedCategory(); as category) {
+      {{ t('entries.suggestedCategory', { name: categoryName(category, t) }) }}
+    }
+  </p>
   <pl-amount-field [(amount)]="amount" [(currency)]="currency" />
-  <div class="pl-line">
+  <div class="pl-line names">
     <pl-counterparty-field [kind]="kind()" [(counterparty)]="counterparty" />
     <input
       class="pl-field date"

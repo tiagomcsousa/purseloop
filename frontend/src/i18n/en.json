@@ -172,13 +172,16 @@
       "INCOME": "Income"
     },
     "category": "Category",
+    "suggested": "Suggested",
+    "suggestedCategory": "Suggested category: {{name}}",
     "amount": "Amount",
     "currency": "Currency",
     "counterparty": {
       "EXPENSE": "Where",
       "EXPENSE_HINT": "Where? (optional)",
       "INCOME": "From",
-      "INCOME_HINT": "From? (optional)"
+      "INCOME_HINT": "From? (optional)",
+      "known": "Names you have used"
     },
     "date": "Date",
     "description": "Description",

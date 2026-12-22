@@ -15,8 +15,10 @@ import { Sheets } from '../ui/sheets';
 import { formatAmount, parseAmount } from './amount';
 import { AmountField } from './amount-field';
 import { formatMonth, today } from './calendar';
-import { EntryKind } from './category';
+import { categoryName, EntryKind } from './category';
 import { CategoryPicker } from './category-picker';
+import { CategoryStore } from './category-store';
+import { CategorySuggester } from './category-suggester';
 import { CounterpartyField } from './counterparty-field';
 import { DEFAULT_CURRENCY } from './currency';
 import { Entry, EntryDetails } from './entry';
@@ -42,10 +44,19 @@ export class EntryForm {
   protected readonly lastDate = LAST_DATE;
 
   protected readonly kind = linkedSignal(() => this.startKind());
-  protected readonly categoryId = signal<string | null>(null);
+  protected readonly pickedCategoryId = signal<string | null>(null);
   protected readonly amount = signal('');
   protected readonly currency = signal(DEFAULT_CURRENCY);
   protected readonly counterparty = signal('');
+  protected readonly suggestedCategory = computed(() => {
+    if (this.pickedCategoryId()) return undefined;
+    const id = this.suggester.suggest(this.kind(), this.counterparty());
+    return id ? this.categories.find(id) : undefined;
+  });
+  protected readonly categoryId = computed(
+    () => this.pickedCategoryId() ?? this.suggestedCategory()?.id ?? null,
+  );
+  protected readonly categoryName = categoryName;
   protected readonly date = signal(today());
   protected readonly description = signal('');
 
@@ -53,6 +64,8 @@ export class EntryForm {
   protected readonly failure = signal<string | null>(null);
 
   private readonly store = inject(EntryStore);
+  private readonly categories = inject(CategoryStore);
+  private readonly suggester = inject(CategorySuggester);
   private readonly period = inject(SelectedPeriod);
   private readonly sheets = inject(Sheets);
   private readonly toasts = inject(ToastController);
@@ -90,7 +103,7 @@ export class EntryForm {
   protected chooseKind(kind: EntryKind): void {
     if (kind === this.kind()) return;
     this.kind.set(kind);
-    this.categoryId.set(null);
+    this.pickedCategoryId.set(null);
   }
 
   protected async save(): Promise<void> {
