@@ -197,6 +197,11 @@ class CategoryIntegrationTests {
     }
 
     @Test
+    void aNameOfInvisibleNullCharactersIsMissing() {
+        assertProblem(create(Map.of("name", "\0")), 400, "finance.category.name_missing");
+    }
+
+    @Test
     void anotherUsersCategoriesCannotBeCreatedChangedOrArchived() {
         var groceries = bruno.category("EXPENSE", "GROCERIES");
         var before = categoriesOf(bruno);

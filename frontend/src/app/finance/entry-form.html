@@ -12,7 +12,7 @@
   <pl-category-picker
     [kind]="kind()"
     [selected]="categoryId()"
-    (selectedChange)="pickedCategoryId.set($event)"
+    (picked)="pickedCategoryId.set($event)"
     [suggested]="!!suggestedCategory()"
     [original]="entry()?.categoryId"
   />

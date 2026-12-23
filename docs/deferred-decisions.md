@@ -18,5 +18,6 @@ Decisions we consciously postponed, with the trigger that should bring each one 
 | **Offline sync strategy** | Not designed | Phase 4 (shopping list) |
 | **Optional MFA (TOTP)** | Supported by Cognito, not enabled | When there are users beyond the two of us |
 | **Public brand name** | "Purseloop" is the working name. No trademark check done. | Before a public launch |
+| **Space timezone** | Not stored. "Today" is the date on the user's device. ADR-0003 and ADR-0005 make it a space setting. | Recurring items, when the server must know what "today" is in a space |
 | **Terraform** | Not used. CDK chosen. | Optional learning exercise, no trigger |
 | **Where the language choice is stored** | In the browser's `localStorage`, so it does not follow the user to another device. ADR-0006 puts it in user settings. | When user settings exist in the backend. Phase 1 did not need any. |

@@ -138,6 +138,19 @@ describe('Category suggestions', () => {
     await chooses('Groceries');
   });
 
+  it('keeps a suggestion that the user confirmed', async () => {
+    await openFormWithHistory();
+    typeName('Uber');
+    await chooses('Transport Suggested');
+
+    app.clickInSheet('Transport Suggested');
+    await chooses('Transport');
+    typeName('Uber Eats');
+
+    await vi.waitFor(() => expect(input().value).toBe('Uber Eats'));
+    await chooses('Transport');
+  });
+
   it('suggests again for the other kind', async () => {
     await openFormWithHistory();
     app.clickInSheet('Groceries');

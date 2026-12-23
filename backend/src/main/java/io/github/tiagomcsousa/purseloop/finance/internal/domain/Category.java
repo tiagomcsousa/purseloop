@@ -61,8 +61,7 @@ public class Category extends SpaceOwned {
 
     /** A starter category without a name shows the translation of its key. */
     public void change(String name, CategoryIcon icon, CategoryColour colour) {
-        var trimmed =
-                name == null || name.isBlank() ? null : name.replace("\0", "").strip();
+        var trimmed = Text.trimmed(name);
         require(trimmed != null || starterKey != null, "finance.category.name_missing");
         require(trimmed == null || trimmed.length() <= MAX_NAME_LENGTH, "finance.category.name_too_long");
         require(icon != null, "finance.category.icon_missing");

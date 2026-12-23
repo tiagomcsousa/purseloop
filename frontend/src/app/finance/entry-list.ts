@@ -6,17 +6,17 @@ import { LanguageService } from '../language/language-service';
 import { LoadState } from '../ui/load-state';
 import { Sheets } from '../ui/sheets';
 import { Visibility } from '../ui/visibility';
-import { addDays, formatDay, today } from './calendar';
+import { addDays, formatDay } from './calendar';
 import { categoryName } from './category';
 import { CategoryFilter } from './category-filter';
 import { CategoryStore } from './category-store';
 import { Entry } from './entry';
+import { CurrentDate } from './current-date';
 import { EntryForms } from './entry-forms';
 import { EntryRow } from './entry-row';
 import { EntryStore } from './entry-store';
 import { SelectedPeriod } from './selected-period';
 
-/** The entries of the selected period, grouped by day. */
 @Component({
   imports: [EntryRow, IonButton, IonIcon, IonSpinner, LoadState, TranslocoDirective, Visibility],
   selector: 'pl-entry-list',
@@ -26,6 +26,7 @@ import { SelectedPeriod } from './selected-period';
 export class EntryList {
   protected readonly store = inject(EntryStore);
   protected readonly period = inject(SelectedPeriod);
+  private readonly currentDate = inject(CurrentDate).value;
   private readonly categoryStore = inject(CategoryStore);
   private readonly categories = this.categoryStore.resource;
   private readonly locale = inject(LanguageService).locale;
@@ -81,8 +82,8 @@ export class EntryList {
   }
 
   protected dayName(date: string, t: (key: string) => string): string {
-    if (date === today()) return t('entries.today');
-    if (date === addDays(today(), -1)) return t('entries.yesterday');
+    if (date === this.currentDate()) return t('entries.today');
+    if (date === addDays(this.currentDate(), -1)) return t('entries.yesterday');
     return formatDay(date, this.locale());
   }
 }

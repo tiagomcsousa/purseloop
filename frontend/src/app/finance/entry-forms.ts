@@ -3,7 +3,6 @@ import { Sheets } from '../ui/sheets';
 import { EntryKind } from './category';
 import { Entry } from './entry';
 
-/** Opens the entry form from anywhere. */
 @Injectable({ providedIn: 'root' })
 export class EntryForms {
   private readonly sheets = inject(Sheets);
