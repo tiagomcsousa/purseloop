@@ -3,13 +3,19 @@ package io.github.tiagomcsousa.purseloop.finance.internal.domain;
 import io.github.tiagomcsousa.purseloop.shared.BrokenRuleException;
 import java.time.DateTimeException;
 import java.time.LocalDate;
+import java.time.Month;
+import java.time.Year;
 import java.time.YearMonth;
 
-/** A calendar month, such as 2026-12. */
+/** A calendar month, such as 2026-12, or a calendar year, such as 2026. */
 public record Period(LocalDate firstDay, LocalDate lastDay) {
 
     public static Period parse(String text) {
         try {
+            if (text.matches("\\d{4}")) {
+                var year = Year.parse(text);
+                return new Period(year.atDay(1), year.atMonth(Month.DECEMBER).atEndOfMonth());
+            }
             var month = YearMonth.parse(text);
             return new Period(month.atDay(1), month.atEndOfMonth());
         } catch (DateTimeException exception) {

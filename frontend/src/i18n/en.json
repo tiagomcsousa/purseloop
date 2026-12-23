@@ -147,8 +147,17 @@
     }
   },
   "period": {
-    "previousMonth": "Previous month",
-    "nextMonth": "Next month"
+    "show": "Show",
+    "month": "Month",
+    "year": "Year",
+    "previous": {
+      "month": "Previous month",
+      "year": "Previous year"
+    },
+    "next": {
+      "month": "Next month",
+      "year": "Next year"
+    }
   },
   "summary": {
     "title": "Summary",
@@ -214,6 +223,7 @@
     "today": "Today",
     "yesterday": "Yesterday",
     "empty": "Nothing here yet.",
+    "emptyYear": "No entries in {{year}}.",
     "loadFailed": "We could not load your entries. Check your connection and try again.",
     "loadMoreFailed": "We could not load more entries."
   },

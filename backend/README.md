@@ -68,14 +68,14 @@ Every endpoint except the health check needs an access token. Errors are Problem
 | `POST /api/spaces/{spaceId}/categories` | Creates a category |
 | `PUT /api/spaces/{spaceId}/categories/{id}` | Changes the name, icon and colour |
 | `DELETE /api/spaces/{spaceId}/categories/{id}` | Archives a category. Existing entries keep it, new ones cannot use it. |
-| `GET /api/spaces/{spaceId}/entries?period=2026-12` | Returns the entries of a month, newest first, 50 at a time. Pass `nextCursor` as `cursor` to get the next page, and `categoryId` to see one category. |
+| `GET /api/spaces/{spaceId}/entries?period=2026-12` | Returns the entries of a period, newest first, 50 at a time. Pass `nextCursor` as `cursor` to get the next page, and `categoryId` to see one category. |
 | `GET /api/spaces/{spaceId}/summary?period=2026-12` | Returns spent and earned for each currency, and spending for each category and currency, largest first |
 | `POST /api/spaces/{spaceId}/entries` | Adds an entry |
 | `PUT /api/spaces/{spaceId}/entries/{id}` | Changes an entry. All fields are replaced, and the last change wins. |
 | `DELETE /api/spaces/{spaceId}/entries/{id}` | Deletes an entry for good |
 | `GET /api/spaces/{spaceId}/counterparties` | Returns the 500 most recent counterparties for each kind, with the category last used ([ADR-0015](../docs/adr/0015-category-suggestions-in-the-browser.md)) |
 
-Amounts are decimal strings, so JavaScript never rounds them.
+Amounts are decimal strings, so JavaScript never rounds them. A `period` is a month (`2026-12`) or a year (`2026`).
 
 | Status | Code | Meaning |
 |---|---|---|

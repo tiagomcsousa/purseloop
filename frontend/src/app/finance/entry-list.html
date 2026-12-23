@@ -25,7 +25,13 @@
         </ul>
       </section>
     } @empty {
-      <p class="empty" tabindex="-1">{{ t('entries.empty') }}</p>
+      <p class="empty" tabindex="-1">
+        {{
+          period.unit() === 'year'
+            ? t('entries.emptyYear', { year: period.title() })
+            : t('entries.empty')
+        }}
+      </p>
     }
 
     @if (store.loadingMore()) {
