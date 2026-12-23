@@ -1,0 +1,18 @@
+<ng-container *transloco="let t; prefix: 'settings'">
+  <pl-sheet-header [title]="t('defaultCurrency')" [canGoBack]="true" (back)="cancelled.emit()" />
+  <p>{{ t('defaultCurrencyHint') }}</p>
+  <div class="card" role="group" [attr.aria-label]="t('defaultCurrency')">
+    @for (code of codes(); track code) {
+      <button type="button" [attr.aria-pressed]="code === selected()" (click)="picked.emit(code)">
+        <span class="symbol" aria-hidden="true">{{ currencySymbol(code) }}</span>
+        <span class="label">
+          <span class="name">{{ currencyName(code, locale()) }}</span>
+          <small>{{ code }}</small>
+        </span>
+        @if (code === selected()) {
+          <ion-icon aria-hidden="true" [icon]="selectedIcon" />
+        }
+      </button>
+    }
+  </div>
+</ng-container>

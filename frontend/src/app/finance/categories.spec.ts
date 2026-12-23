@@ -37,9 +37,7 @@ describe('Categories', () => {
   it('names the starter categories in the language of the app', async () => {
     app.click('Settings');
     await app.sheetShows('Sign out');
-    const select = app.sheet()!.querySelector<HTMLSelectElement>('#settings-language')!;
-    select.value = 'pt';
-    select.dispatchEvent(new Event('change'));
+    app.clickInSheet('Português');
     await app.shows('Pessoal');
     await app.sheetShows('Terminar sessão');
     app.clickInSheet('Fechar');

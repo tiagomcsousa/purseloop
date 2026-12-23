@@ -251,10 +251,10 @@ describe('App', () => {
         (await apiCall()).flush(ME);
         await openSettings();
 
-        const select = app.sheet()!.querySelector<HTMLSelectElement>('#settings-language')!;
-        expect(select.value).toBe('en');
-        select.value = 'pt';
-        select.dispatchEvent(new Event('change'));
+        const chosen = () => app.text(app.sheet()!.querySelector('[aria-pressed="true"]')).trim();
+        expect(chosen()).toBe('EN');
+        app.clickInSheet('Português');
+        await vi.waitFor(() => expect(chosen()).toBe('PT'));
 
         await shows('Pessoal');
         await app.sheetShows('Terminar sessão');

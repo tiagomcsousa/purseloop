@@ -22,7 +22,8 @@
     "signOut": "Terminar sessão",
     "personalSpace": "Espaço pessoal",
     "defaultCurrency": "Moeda predefinida",
-    "defaultCurrencyHint": "Os novos registos começam com esta moeda, e o resumo mostra-a primeiro. Os registos que já tem não mudam."
+    "defaultCurrencyHint": "Os novos registos começam com esta moeda, e o resumo mostra-a primeiro. Os registos que já tem não mudam.",
+    "app": "Aplicação"
   },
   "categories": {
     "title": "Categorias",

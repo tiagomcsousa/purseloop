@@ -27,3 +27,13 @@ export function currencyOptions(selected: () => string[]): Signal<string[]> {
 export function currencyName(code: string, locale: string): string {
   return new Intl.DisplayNames(locale, { type: 'currency' }).of(code) ?? code;
 }
+
+export function currencySymbol(code: string): string {
+  return new Intl.NumberFormat('en', {
+    style: 'currency',
+    currency: code,
+    currencyDisplay: 'narrowSymbol',
+  })
+    .formatToParts(0)
+    .find(({ type }) => type === 'currency')!.value;
+}

@@ -18,10 +18,22 @@ const SUMMARY = {
 describe('The default currency', () => {
   let app: AppHarness;
 
-  const select = () => app.sheet()!.querySelector<HTMLSelectElement>('#settings-currency');
-  const choose = (code: string) => {
-    select()!.value = code;
-    select()!.dispatchEvent(new Event('change'));
+  const row = () =>
+    Array.from(app.sheet()!.querySelectorAll<HTMLElement>('pl-settings-sheet button.row'))[0];
+  const current = () => app.text(app.sheet()!.querySelector('.row small'));
+  const listed = () =>
+    Array.from(app.sheet()!.querySelectorAll<HTMLElement>('pl-currency-list [aria-pressed]'));
+  const codeOf = (item: HTMLElement) => app.text(item.querySelector('small'));
+  const openList = async () => {
+    row().click();
+    await vi.waitFor(() => expect(listed().length).toBeGreaterThan(0));
+  };
+  const choose = async (code: string) => {
+    await openList();
+    listed()
+      .find((item) => codeOf(item) === code)!
+      .click();
+    await vi.waitFor(() => expect(listed()).toEqual([]));
   };
   const codes = (field: HTMLSelectElement) => Array.from(field.options, ({ value }) => value);
   const change = () =>
@@ -71,15 +83,16 @@ describe('The default currency', () => {
     await start();
     await openSettings();
     expect(app.text(app.sheet())).toContain('Personal space');
-    expect(select()!.value).toBe('EUR');
+    expect(current()).toBe('Euro');
 
-    choose('GBP');
+    await choose('GBP');
 
     const call = await change();
     expect(call.request.body).toEqual({ currency: 'GBP' });
     call.flush(null, { status: 204, statusText: 'No Content' });
     await vi.waitFor(() => expect(bars()).toMatch(/£24\.00.*\+ €30\.00/));
-    expect(select()!.value).toBe('GBP');
+    expect(current()).toBe('British Pound');
+    await vi.waitFor(() => expect(document.activeElement).toBe(row()));
     expect(app.http.match(() => true)).toEqual([]);
 
     await closeSheet();
@@ -91,12 +104,13 @@ describe('The default currency', () => {
   it('goes back to the old currency when the change fails', async () => {
     await start();
     await openSettings();
-    choose('GBP');
+    await choose('GBP');
+    expect(current()).toBe('British Pound');
 
     (await change()).flush(null, UNAVAILABLE);
 
     await app.toasts('We could not save it. Check your connection and try again.');
-    await vi.waitFor(() => expect(select()!.value).toBe('EUR'));
+    await vi.waitFor(() => expect(current()).toBe('Euro'));
     expect(bars()).toContain('€30.00');
   });
 
@@ -104,23 +118,24 @@ describe('The default currency', () => {
     await start();
     await openSettings();
 
-    choose('GBP');
+    await choose('GBP');
     const first = await change();
-    choose('USD');
-    choose('CHF');
+    await choose('USD');
+    await choose('CHF');
     first.flush(null, { status: 204, statusText: 'No Content' });
 
     const last = await change();
     expect(last.request.body).toEqual({ currency: 'CHF' });
     last.flush(null, { status: 204, statusText: 'No Content' });
-    await vi.waitFor(() => expect(select()!.value).toBe('CHF'));
+    await vi.waitFor(() => expect(current()).toBe('Swiss Franc'));
     expect(app.http.match(({ method }) => method === 'PUT')).toEqual([]);
   });
 
   it('is always offered, even when it is not a common one', async () => {
     await start({ defaultCurrency: 'ZAR' });
     await openSettings();
-    expect(codes(select()!)).toEqual(expect.arrayContaining(['EUR', 'ZAR']));
+    await openList();
+    expect(listed().map(codeOf)).toEqual(expect.arrayContaining(['EUR', 'ZAR']));
     await closeSheet();
 
     app.click('Expense');
@@ -137,6 +152,22 @@ describe('The default currency', () => {
     await openSettings();
 
     await app.sheetShows('Euro');
-    expect(select()).toBeNull();
+    expect(row()).toBeUndefined();
+  });
+
+  it('stays the same when the user goes back without choosing', async () => {
+    await start();
+    await openSettings();
+    await openList();
+    expect(
+      listed()
+        .filter((item) => item.ariaPressed === 'true')
+        .map(codeOf),
+    ).toEqual(['EUR']);
+
+    app.clickInSheet('Back');
+
+    await vi.waitFor(() => expect(current()).toBe('Euro'));
+    expect(app.http.match(() => true)).toEqual([]);
   });
 });
