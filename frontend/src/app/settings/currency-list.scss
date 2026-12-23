@@ -1,0 +1,78 @@
+:host {
+  display: block;
+  padding: 18px 18px calc(var(--ion-safe-area-bottom, 0px) + 22px);
+}
+
+p {
+  margin: 12px 6px 14px;
+  font-size: 14px;
+  color: var(--pl-color-muted);
+}
+
+.card {
+  border-radius: 24px;
+  background: var(--pl-color-card);
+}
+
+button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  font: inherit;
+  text-align: start;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+
+  & + & {
+    border-top: 1px solid var(--pl-color-line);
+  }
+
+  &:first-child {
+    border-radius: 24px 24px 0 0;
+  }
+
+  &:last-child {
+    border-radius: 0 0 24px 24px;
+  }
+}
+
+.symbol {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  font-weight: 700;
+  background: var(--ion-background-color);
+}
+
+.label {
+  display: grid;
+  flex: 1;
+}
+
+.name {
+  font-weight: 600;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+small {
+  font-size: 13px;
+  color: var(--pl-color-muted);
+}
+
+ion-icon {
+  flex: none;
+  font-size: 24px;
+  color: var(--ion-color-primary);
+}

@@ -2,15 +2,16 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 84px;
+  height: 84px;
+  border: 5px solid var(--pl-color-accent);
   border-radius: 50%;
-  font-size: 16px;
+  font-size: 28px;
   font-weight: 700;
-  color: var(--pl-color-accent-text);
-  background: var(--pl-color-accent);
+  color: #fff;
+  background: var(--pl-color-accent-text);
 }
 
 ion-icon {
-  font-size: 22px;
+  font-size: 34px;
 }

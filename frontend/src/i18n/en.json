@@ -22,7 +22,8 @@
     "signOut": "Sign out",
     "personalSpace": "Personal space",
     "defaultCurrency": "Default currency",
-    "defaultCurrencyHint": "New entries start with it, and the summary shows it first. Entries you already have do not change."
+    "defaultCurrencyHint": "New entries start with it, and the summary shows it first. Entries you already have do not change.",
+    "app": "App"
   },
   "categories": {
     "title": "Categories",

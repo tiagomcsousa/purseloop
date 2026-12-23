@@ -1,56 +1,63 @@
-<ng-container *transloco="let t; prefix: 'settings'">
-  <pl-sheet-header [title]="t('title')" />
-
-  @if (auth.userName(); as name) {
-    <div class="user">
-      <pl-avatar [name]="name" />
-      <span>{{ name }}</span>
+@if (choosingCurrency()) {
+  <pl-currency-list
+    [codes]="currencies()"
+    [selected]="currency()"
+    (picked)="chooseCurrency($event)"
+    (cancelled)="closeCurrencies()"
+  />
+} @else {
+  <ng-container *transloco="let t; prefix: 'settings'">
+    <div class="pl-hero">
+      <pl-sheet-header />
+      <pl-avatar [name]="auth.userName()" />
+      <h2>{{ auth.userName() ?? t('title') }}</h2>
     </div>
-  }
 
-  @if (space.space(); as current) {
-    <h3>{{ t('personalSpace') }}</h3>
-    <div class="rows">
-      <div class="row">
-        <ion-icon aria-hidden="true" [icon]="currencyIcon" />
+    <div class="groups">
+      @if (space.space(); as current) {
+        <h3><ion-icon aria-hidden="true" [icon]="privateIcon" />{{ t('personalSpace') }}</h3>
+        <ng-template #currencyLabel>
+          <span class="tile currency">
+            <ion-icon aria-hidden="true" [icon]="currencyIcon" />
+          </span>
+          <span class="label">
+            {{ t('defaultCurrency') }}
+            <small>{{ currencyName(currency(), languages.locale()) }}</small>
+          </span>
+        </ng-template>
         @if (current.role === 'OWNER') {
-          <label for="settings-currency">{{ t('defaultCurrency') }}</label>
-          <select
-            id="settings-currency"
-            #code
-            aria-describedby="settings-currency-hint"
-            (change)="chooseCurrency(code)"
-          >
-            @for (each of currencies(); track each) {
-              <option [value]="each" [selected]="each === currency()">
-                {{ currencyName(each, languages.locale()) }}
-              </option>
-            }
-          </select>
+          <button #currencyRow type="button" class="row" (click)="choosingCurrency.set(true)">
+            <ng-container [ngTemplateOutlet]="currencyLabel" />
+            <ion-icon class="open" aria-hidden="true" [icon]="openIcon" />
+          </button>
         } @else {
-          <span class="label">{{ t('defaultCurrency') }}</span>
-          <span>{{ currencyName(currency(), languages.locale()) }}</span>
+          <div class="row"><ng-container [ngTemplateOutlet]="currencyLabel" /></div>
         }
-      </div>
-    </div>
-    <p id="settings-currency-hint">{{ t('defaultCurrencyHint') }}</p>
-  }
+      }
 
-  <div class="rows">
-    <div class="row">
-      <ion-icon aria-hidden="true" [icon]="globeIcon" />
-      <label for="settings-language">{{ t('language') }}</label>
-      <select id="settings-language" #language (change)="chooseLanguage(language.value)">
-        @for (code of languageCodes; track code) {
-          <option [value]="code" [selected]="code === languages.language()" [attr.lang]="code">
-            {{ languageNames[code] }}
-          </option>
-        }
-      </select>
+      <h3>{{ t('app') }}</h3>
+      <div class="row">
+        <span class="tile language"><ion-icon aria-hidden="true" [icon]="languageIcon" /></span>
+        <span class="label">{{ t('language') }}</span>
+        <span class="languages" role="group" [attr.aria-label]="t('language')">
+          @for (code of languageCodes; track code) {
+            <button
+              type="button"
+              [attr.lang]="code"
+              [attr.aria-label]="languageNames[code]"
+              [attr.aria-pressed]="code === languages.language()"
+              (click)="languages.choose(code)"
+            >
+              {{ code.toUpperCase() }}
+            </button>
+          }
+        </span>
+      </div>
+
+      <button type="button" class="sign-out" (click)="auth.signOut()">
+        <ion-icon aria-hidden="true" [icon]="signOutIcon" />
+        {{ t('signOut') }}
+      </button>
     </div>
-    <button type="button" class="row sign-out" (click)="auth.signOut()">
-      <ion-icon aria-hidden="true" [icon]="signOutIcon" />
-      {{ t('signOut') }}
-    </button>
-  </div>
-</ng-container>
+  </ng-container>
+}
