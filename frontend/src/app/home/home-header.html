@@ -1,20 +1,17 @@
 <header *transloco="let t">
   @if (space()) {
-    <h1>
-      <span class="tile"><ion-icon aria-hidden="true" [icon]="lockIcon" /></span>
-      {{ t('home.personal') }}
-    </h1>
-  }
-  @if (space()) {
-    <pl-period-picker />
+    <div class="title">
+      <p><ion-icon aria-hidden="true" [icon]="lockIcon" /> {{ t('home.personal') }}</p>
+      <pl-period-picker />
+    </div>
   }
   <button
     type="button"
-    class="user"
+    class="settings"
     [attr.aria-label]="t('settings.title')"
     (click)="openSettings()"
   >
-    <pl-avatar [name]="auth.userName()" />
+    <ion-icon aria-hidden="true" [icon]="settingsIcon" />
   </button>
   @if (space()) {
     <pl-summary />

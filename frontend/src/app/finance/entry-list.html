@@ -27,9 +27,7 @@
     } @empty {
       <p class="empty" tabindex="-1">
         {{
-          period.unit() === 'year'
-            ? t('entries.emptyYear', { year: period.title() })
-            : t('entries.empty')
+          period.isYear() ? t('entries.emptyYear', { year: period.title() }) : t('entries.empty')
         }}
       </p>
     }

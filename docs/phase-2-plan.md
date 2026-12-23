@@ -34,6 +34,17 @@ Each ticket is one pull request and works from the database to the screen. Finis
 - **Saving again stores nothing twice.** Each form has a save ID, so the backend recognises a repeated save. If the user changed something before trying again, the latest version wins.
 - **Two places to test:** the HTTP API against real PostgreSQL, and the rendered app with a fake API.
 
+## Improvements before Phase 3
+
+Groups will reuse these screens, so they changed first. Each row is one pull request.
+
+| Improvement | Done |
+|---|---|
+| **Top of the home screen:** the month is the title and opens a calendar of months, and a settings button replaces the initials | ✅ |
+| **Summary:** one donut that switches between spent, earned and balance | |
+| **Entry form:** the amount first, and our own calendar | |
+| **Settings:** the user on top, a list of currencies and a language switch | |
+
 ## Left out
 
 - Accounts, transfers, budgets and recurring entries.

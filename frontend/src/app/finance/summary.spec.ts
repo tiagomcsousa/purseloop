@@ -171,7 +171,7 @@ describe('Summary', () => {
     bar('Groceries').click();
     await entries('period=2026-12&categoryId=food');
 
-    app.click('Previous month');
+    await app.choosePeriod('November 2026');
     await entries('period=2026-11&categoryId=food');
     (await summary('2026-11')).flush({
       totals: [{ currency: 'EUR', spent: '30.00', earned: '0.00' }],
@@ -179,7 +179,7 @@ describe('Summary', () => {
     });
     await vi.waitFor(() => expect(centre()).toBe('Groceries €30.00 100%'));
 
-    app.click('Previous month');
+    await app.choosePeriod('October 2026');
     (await summary('2026-10')).flush(EMPTY);
 
     await entries('period=2026-10', []);

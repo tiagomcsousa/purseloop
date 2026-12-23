@@ -150,17 +150,10 @@
     }
   },
   "period": {
-    "show": "Show",
-    "month": "Month",
-    "year": "Year",
-    "previous": {
-      "month": "Previous month",
-      "year": "Previous year"
-    },
-    "next": {
-      "month": "Next month",
-      "year": "Next year"
-    }
+    "choose": "Choose a month or a year",
+    "wholeYear": "All of {{year}}",
+    "previousYear": "Previous year",
+    "nextYear": "Next year"
   },
   "summary": {
     "title": "Summary",

@@ -1,0 +1,47 @@
+<ng-container *transloco="let t; prefix: 'period'">
+  <h1>
+    <button
+      #title
+      type="button"
+      aria-haspopup="dialog"
+      [attr.aria-expanded]="year() !== null"
+      (click)="toggle()"
+    >
+      <span aria-live="polite">{{ period.title() }}</span>
+      <ion-icon aria-hidden="true" [icon]="openIcon" />
+    </button>
+  </h1>
+  @if (year() !== null) {
+    <div class="panel" role="dialog" [attr.aria-label]="t('choose')">
+      <div class="years">
+        <button type="button" [attr.aria-label]="t('previousYear')" (click)="step(-1)">
+          <ion-icon aria-hidden="true" [icon]="backIcon" />
+        </button>
+        <strong aria-live="polite">{{ year() }}</strong>
+        <button type="button" [attr.aria-label]="t('nextYear')" (click)="step(1)">
+          <ion-icon aria-hidden="true" [icon]="forwardIcon" />
+        </button>
+      </div>
+      <div class="months">
+        @for (month of months(); track month.value) {
+          <button
+            type="button"
+            [attr.aria-label]="month.label"
+            [attr.aria-pressed]="period.value() === month.value"
+            (click)="choose(month.value)"
+          >
+            {{ month.name }}
+          </button>
+        }
+      </div>
+      <button
+        type="button"
+        class="whole"
+        [attr.aria-pressed]="period.value() === '' + year()"
+        (click)="choose('' + year())"
+      >
+        {{ t('wholeYear', { year: year() }) }}
+      </button>
+    </div>
+  }
+</ng-container>

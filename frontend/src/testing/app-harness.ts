@@ -149,6 +149,22 @@ export class AppHarness {
     TestBed.inject(LanguageService).choose(language);
   }
 
+  /** Opens the calendar of months in the title, goes to the year in the label, and chooses it. */
+  async choosePeriod(label: string): Promise<void> {
+    const picker = this.page.querySelector<HTMLElement>('pl-period-picker')!;
+    const shown = () => Number(picker.querySelector('.years strong')?.textContent);
+    const year = Number(/\d{4}/.exec(label));
+    picker.querySelector('button')!.click();
+    await vi.waitFor(() => expect(shown()).toBeGreaterThan(0));
+    while (shown() !== year) {
+      const next = shown() + Math.sign(year - shown());
+      const [back, forward] = picker.querySelectorAll<HTMLElement>('.years button');
+      (year < shown() ? back : forward).click();
+      await vi.waitFor(() => expect(shown()).toBe(next));
+    }
+    this.click(label, picker);
+  }
+
   /** A field of the open sheet, by its label. */
   field(label: string): HTMLInputElement | HTMLSelectElement {
     return this.sheet()!.querySelector(`[aria-label="${label}"]`)!;

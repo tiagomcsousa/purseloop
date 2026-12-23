@@ -150,17 +150,10 @@
     }
   },
   "period": {
-    "show": "Mostrar",
-    "month": "Mês",
-    "year": "Ano",
-    "previous": {
-      "month": "Mês anterior",
-      "year": "Ano anterior"
-    },
-    "next": {
-      "month": "Mês seguinte",
-      "year": "Ano seguinte"
-    }
+    "choose": "Escolher um mês ou um ano",
+    "wholeYear": "Todo o ano de {{year}}",
+    "previousYear": "Ano anterior",
+    "nextYear": "Ano seguinte"
   },
   "summary": {
     "title": "Resumo",
