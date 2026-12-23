@@ -51,7 +51,7 @@ These choices were made before the ADR process started. They are summarised here
 
 ## Architecture decisions
 
-All significant decisions are recorded as ADRs in [`docs/adr`](docs/adr/README.md). Open questions that were consciously postponed are tracked in [deferred decisions](docs/deferred-decisions.md).
+All significant decisions are recorded as ADRs in [`docs/adr`](docs/adr/README.md). Open questions that were consciously postponed are tracked in [deferred decisions](docs/deferred-decisions.md). Reviews follow the [coding standards](CODING_STANDARDS.md).
 
 ## License
 

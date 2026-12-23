@@ -105,11 +105,18 @@ jobs:
       - run: npm ci
       - run: npm run e2e
 
+  docs:
+    name: Links in the docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: node .github/scripts/check-links.mjs
+
   # The one check branch protection requires. Jobs skipped by the path filter
   # count as passed, so a frontend-only change never blocks a merge.
   ci-ok:
     name: ci-ok
-    needs: [changes, backend, frontend, smoke]
+    needs: [changes, backend, frontend, smoke, docs]
     if: always()
     runs-on: ubuntu-latest
     steps:
