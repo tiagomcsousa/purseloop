@@ -41,7 +41,6 @@ public class Category extends SpaceOwned {
 
     private Instant archivedAt;
 
-    /** Missing on the starter categories. */
     private UUID saveId;
 
     protected Category() {}

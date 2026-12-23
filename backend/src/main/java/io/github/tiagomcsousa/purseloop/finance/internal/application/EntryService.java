@@ -33,12 +33,12 @@ public class EntryService {
         return entries.findPage(spaceId, period, categoryId, cursor, PAGE_SIZE);
     }
 
-    /** With a save ID that was already used, changes that entry to the latest details instead of adding another. */
     public Entry add(UUID spaceId, SaveId saveId, EntryDetails details) {
         return transactions.executeFindOrCreate(() -> {
             var category = category(spaceId, details.categoryId());
             var saved = entries.findBySaveIdAndSpaceId(saveId.value(), spaceId);
             if (saved.isPresent()) {
+                // The user may have corrected something before trying again.
                 saved.get().change(details, category);
                 return saved.get();
             }

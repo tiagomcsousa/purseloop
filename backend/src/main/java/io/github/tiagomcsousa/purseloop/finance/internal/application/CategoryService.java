@@ -36,7 +36,6 @@ public class CategoryService {
         return all.stream().sorted(DISPLAY_ORDER).toList();
     }
 
-    /** With a save ID that was already used, changes that category to the latest details instead of adding another. */
     public Category create(
             UUID spaceId, SaveId saveId, EntryKind kind, String name, CategoryIcon icon, CategoryColour colour) {
         // A space counts as new while it has no categories, so the starter set must exist first.
@@ -44,6 +43,7 @@ public class CategoryService {
         return transactions.executeFindOrCreate(() -> {
             var saved = categories.findBySaveIdAndSpaceId(saveId.value(), spaceId);
             if (saved.isPresent()) {
+                // The user may have corrected something before trying again.
                 saved.get().change(name, icon, colour);
                 return saved.get();
             }
