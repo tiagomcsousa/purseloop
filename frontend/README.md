@@ -95,7 +95,8 @@ Texts live in `src/i18n/en.json` and `src/i18n/pt.json` ([ADR-0006](../docs/adr/
 - **Colours:** set once in `src/styles.scss`, first light, then dark. The app follows the device (`prefers-color-scheme`). Use the variables (`--ion-color-primary`, `--ion-background-color`, `--pl-color-*`), not fixed colours, and check both.
 - **Petrol** `#1d4e5f` is Ionic's `primary`, and the lighter `#7cc4d8` replaces it in dark. It is also in `index.html` and `manifest.webmanifest`.
 - **Apricot** (`--pl-color-accent`) is hard to read on white, so use it only as a background, with `--pl-color-accent-text` on top.
-- **The header** looks the same in light and dark, so its colours are fixed in `home-header.scss`.
+- **Income green** (`--pl-color-income`, with `--pl-color-income-text` on top) marks incomes: the round button, the balance and the entry form. The form does this by replacing the accent colours, so its parts only use the accent.
+- **The header** looks the same in light and dark, so its colours are fixed in `home-header.scss`. The coloured top of a sheet does too: use the `pl-hero` class from `src/styles.scss`, as the entry form and the settings do.
 - **Reduced motion:** Ionic's animations are off when the device asks for it (`app.config.ts`). Our own CSS animations need a `prefers-reduced-motion` rule.
 - **Icon:** `public/icons/icon.svg` is the source: a pocket, and a coin shaped like a loop. After changing it, export the PNGs again at 32, 180 (`apple-touch-icon.png`), 192 and 512 px. Keep the coin within the central 80%, because Android crops the icon to a circle.
 
