@@ -76,3 +76,19 @@ form {
     cursor: default;
   }
 }
+
+.delete {
+  min-height: 44px;
+  margin: 0;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--pl-color-danger);
+  background: none;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}

@@ -11,6 +11,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -197,12 +200,117 @@ class EntryIntegrationTests {
     }
 
     @Test
+    void everyPartOfAnEntryCanBeChanged() {
+        var entry = add(Map.of("counterparty", "Corner Shop", "description", "Fruit"));
+        var salary = ana.category("INCOME", "SALARY");
+
+        var response = ana.put(
+                uri(json(entry)),
+                Map.of(
+                        "kind", "INCOME",
+                        "amount", "7.00",
+                        "currency", "GBP",
+                        "date", "2027-01-02",
+                        "categoryId", salary,
+                        "counterparty", "Employer"));
+
+        var changed = json(response);
+        assertThat(changed.get("id")).isEqualTo(json(entry).get("id"));
+        assertThat(changed.get("kind").asString()).isEqualTo("INCOME");
+        assertThat(changed.get("amount").asString()).isEqualTo("7.00");
+        assertThat(changed.get("currency").asString()).isEqualTo("GBP");
+        assertThat(changed.get("categoryId").asString()).isEqualTo(salary);
+        assertThat(changed.get("counterparty").asString()).isEqualTo("Employer");
+        assertThat(changed.get("description").isNull()).isTrue();
+        assertThat(entries(ana, "2026-12")).isEmpty();
+        assertThat(entries(ana, "2027-01")).containsExactly(changed);
+    }
+
+    @Test
+    void aChangeFollowsTheSameRulesAsANewEntry() {
+        var added = addOn("2026-12-10");
+
+        assertProblem(ana.put(uri(added), entry(Map.of("amount", "0"))), 400, "finance.entry.amount_not_positive");
+        assertProblem(
+                ana.put(uri(added), entry(Map.of("kind", "INCOME"))), 400, "finance.entry.category_kind_mismatch");
+        assertProblem(
+                ana.put(uri(added), entry(Map.of("categoryId", bruno.category("EXPENSE", "HEALTH")))),
+                404,
+                "finance.category.not_found");
+        assertThat(entries(ana, "2026-12")).containsExactly(added);
+    }
+
+    @Test
+    void anEntryKeepsItsArchivedCategoryButCannotChangeToAnotherOne() {
+        var health = ana.category("EXPENSE", "HEALTH");
+        var added = addOn("2026-12-10");
+        ana.delete(ana.space("/categories/" + groceries));
+        ana.delete(ana.space("/categories/" + health));
+
+        assertThat(json(ana.put(uri(added), entry(Map.of("amount", "3"))))
+                        .get("amount")
+                        .asString())
+                .isEqualTo("3.00");
+        assertProblem(ana.put(uri(added), entry(Map.of("categoryId", health))), 400, "finance.entry.category_archived");
+    }
+
+    @Test
+    void aDeletedEntryIsGone() {
+        var added = addOn("2026-12-10");
+
+        assertThat(ana.delete(uri(added))).hasStatus(204);
+
+        assertThat(entries(ana, "2026-12")).isEmpty();
+        assertProblem(ana.delete(uri(added)), 404, "finance.entry.not_found");
+        assertProblem(ana.put(uri(added), entry(Map.of())), 404, "finance.entry.not_found");
+    }
+
+    @Test
+    void editsAtTheSameTimeAllSucceedAndOneOfThemWins() throws Exception {
+        var added = addOn("2026-12-10");
+        int calls = 4;
+        var start = new CyclicBarrier(calls);
+        var results = new ArrayList<Future<MvcTestResult>>();
+        try (var executor = Executors.newFixedThreadPool(calls)) {
+            for (int i = 1; i <= calls; i++) {
+                var change = entry(Map.of("amount", i + ".00"));
+                results.add(executor.submit(() -> {
+                    start.await();
+                    return ana.put(uri(added), change);
+                }));
+            }
+        }
+
+        for (var result : results) {
+            assertThat(result.get()).hasStatusOk();
+        }
+        assertThat(entries(ana, "2026-12").getFirst().get("amount").asString()).isIn("1.00", "2.00", "3.00", "4.00");
+    }
+
+    @Test
+    void anotherUsersEntryCannotBeChangedOrDeleted() {
+        var added = addOn("2026-12-10");
+        var id = added.get("id").asString();
+        var change = entry(Map.of("categoryId", bruno.category("EXPENSE", "GROCERIES")));
+
+        assertProblem(bruno.put(uri(added), change), 404, "identity.space.not_found");
+        assertProblem(bruno.delete(uri(added)), 404, "identity.space.not_found");
+        assertProblem(bruno.put(bruno.space("/entries/" + id), change), 404, "finance.entry.not_found");
+        assertProblem(bruno.delete(bruno.space("/entries/" + id)), 404, "finance.entry.not_found");
+        assertThat(entries(ana, "2026-12")).containsExactly(added);
+    }
+
+    @Test
     void personalDataIsNeverLogged(CapturedOutput output) {
         add(Map.of("counterparty", "Secret Shop", "description", "Secret gift", "amount", "987.65"));
         add(Map.of("counterparty", "Secret Shop", "amount", "Secret 987.65"));
         add(Map.of("counterparty", "Secret Shop".repeat(20)));
 
         assertThat(output).doesNotContain("Secret").doesNotContain("987.65");
+    }
+
+    private String uri(JsonNode entry) {
+        return ana.space("/entries/" + entry.get("id").asString());
     }
 
     private JsonNode addOn(String date) {

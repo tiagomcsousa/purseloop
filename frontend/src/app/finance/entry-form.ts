@@ -1,18 +1,24 @@
 import {
+  afterNextRender,
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
+  Injector,
   input,
   linkedSignal,
   signal,
+  untracked,
+  viewChild,
 } from '@angular/core';
-import { ToastController } from '@ionic/angular';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { LanguageService } from '../language/language-service';
+import { Confirmation } from '../ui/confirmation';
 import { SheetHeader } from '../ui/sheet-header';
 import { Sheets } from '../ui/sheets';
-import { formatAmount, parseAmount } from './amount';
+import { Toasts } from '../ui/toasts';
+import { amountToType, formatAmount, parseAmount } from './amount';
 import { AmountField } from './amount-field';
 import { formatMonth, today } from './calendar';
 import { categoryName, EntryKind } from './category';
@@ -30,7 +36,14 @@ const FIRST_DATE = '1900-01-01';
 const LAST_DATE = '2999-12-31';
 
 @Component({
-  imports: [AmountField, CategoryPicker, CounterpartyField, SheetHeader, TranslocoDirective],
+  imports: [
+    AmountField,
+    CategoryPicker,
+    Confirmation,
+    CounterpartyField,
+    SheetHeader,
+    TranslocoDirective,
+  ],
   selector: 'pl-entry-form',
   templateUrl: './entry-form.html',
   styleUrl: './entry-form.scss',
@@ -38,16 +51,22 @@ const LAST_DATE = '2999-12-31';
 })
 export class EntryForm {
   readonly startKind = input<EntryKind>('EXPENSE');
+  /** The entry to change. Without one, the form adds an entry. */
+  readonly entry = input<Entry>();
 
+  private readonly locale = inject(LanguageService).locale;
   protected readonly kinds = ['EXPENSE', 'INCOME'] as const;
   protected readonly firstDate = FIRST_DATE;
   protected readonly lastDate = LAST_DATE;
 
-  protected readonly kind = linkedSignal(() => this.startKind());
-  protected readonly pickedCategoryId = signal<string | null>(null);
-  protected readonly amount = signal('');
-  protected readonly currency = signal(DEFAULT_CURRENCY);
-  protected readonly counterparty = signal('');
+  protected readonly kind = linkedSignal(() => this.entry()?.kind ?? this.startKind());
+  protected readonly pickedCategoryId = linkedSignal(() => this.entry()?.categoryId ?? null);
+  protected readonly amount = linkedSignal(() => {
+    const entry = this.entry();
+    return entry ? amountToType(entry.amount, untracked(this.locale)) : '';
+  });
+  protected readonly currency = linkedSignal(() => this.entry()?.currency ?? DEFAULT_CURRENCY);
+  protected readonly counterparty = linkedSignal(() => this.entry()?.counterparty ?? '');
   protected readonly suggestedCategory = computed(() => {
     if (this.pickedCategoryId()) return undefined;
     const id = this.suggester.suggest(this.kind(), this.counterparty());
@@ -57,9 +76,10 @@ export class EntryForm {
     () => this.pickedCategoryId() ?? this.suggestedCategory()?.id ?? null,
   );
   protected readonly categoryName = categoryName;
-  protected readonly date = signal(today());
-  protected readonly description = signal('');
+  protected readonly date = linkedSignal(() => this.entry()?.date ?? today());
+  protected readonly description = linkedSignal(() => this.entry()?.description ?? '');
 
+  protected readonly confirming = signal(false);
   protected readonly saving = signal(false);
   protected readonly failure = signal<string | null>(null);
 
@@ -68,9 +88,10 @@ export class EntryForm {
   private readonly suggester = inject(CategorySuggester);
   private readonly period = inject(SelectedPeriod);
   private readonly sheets = inject(Sheets);
-  private readonly toasts = inject(ToastController);
+  private readonly toasts = inject(Toasts);
   private readonly transloco = inject(TranslocoService);
-  private readonly locale = inject(LanguageService).locale;
+  private readonly deleteButton = viewChild<ElementRef<HTMLElement>>('deleteButton');
+  private readonly injector = inject(Injector);
   private open = true;
 
   private readonly parsedAmount = computed(() => parseAmount(this.amount(), this.currency()).value);
@@ -91,8 +112,8 @@ export class EntryForm {
       currency: this.currency(),
       date,
       categoryId,
-      counterparty: this.counterparty(),
-      description: this.description(),
+      counterparty: this.counterparty() || null,
+      description: this.description() || null,
     };
   });
 
@@ -108,29 +129,50 @@ export class EntryForm {
 
   protected async save(): Promise<void> {
     const details = this.details();
-    if (!details || this.saving()) return;
+    const before = this.entry();
+    if (!details) return;
+    await this.send(async () => {
+      if (!before) return this.describe('added', 'addedTo', await this.store.add(details));
+      return this.describe('changed', 'movedTo', await this.store.update(before.id, details));
+    });
+  }
+
+  protected async remove(): Promise<void> {
+    const { id, kind } = this.entry()!;
+    await this.send(async () => {
+      await this.store.remove(id);
+      return this.transloco.translate(`entries.deleted.${kind}`);
+    }, 'errors.deleteFailed');
+  }
+
+  protected keep(): void {
+    this.confirming.set(false);
+    afterNextRender(() => this.deleteButton()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  /** The work returns the message to show when it is done. */
+  private async send(work: () => Promise<string>, generalFailure?: string): Promise<void> {
+    if (this.saving()) return;
     this.saving.set(true);
     this.failure.set(null);
     try {
-      const entry = await this.store.add(details);
+      const message = await work();
       if (this.open) void this.sheets.close();
-      void this.say(this.confirmation(entry));
+      void this.toasts.show(message);
     } catch (error) {
-      this.failure.set(errorKey(error));
+      const failure = errorKey(error, generalFailure);
+      this.failure.set(failure);
       this.saving.set(false);
+      this.confirming.set(false);
       // The user may have closed the form before the answer came.
-      if (!this.open) void this.say(this.transloco.translate(errorKey(error)));
+      if (!this.open) void this.toasts.show(this.transloco.translate(failure));
     }
   }
 
-  private confirmation({ kind, date }: Entry): string {
-    if (this.period.includes(date)) return this.transloco.translate(`entries.added.${kind}`);
+  /** Names the month when the entry is not in the period on screen. */
+  private describe(here: string, elsewhere: string, { kind, date }: Entry): string {
+    if (this.period.includes(date)) return this.transloco.translate(`entries.${here}.${kind}`);
     const month = formatMonth(date.slice(0, 7), this.locale());
-    return this.transloco.translate(`entries.addedTo.${kind}`, { month });
-  }
-
-  private async say(message: string): Promise<void> {
-    const toast = await this.toasts.create({ message, duration: 2500, cssClass: 'pl-toast' });
-    await toast.present();
+    return this.transloco.translate(`entries.${elsewhere}.${kind}`, { month });
   }
 }

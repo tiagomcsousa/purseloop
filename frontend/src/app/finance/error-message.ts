@@ -17,14 +17,15 @@ const TRANSLATED_CODES = new Set([
   'finance.entry.date_out_of_range',
   'finance.entry.description_too_long',
   'finance.entry.kind_missing',
+  'finance.entry.not_found',
   'money.amount.missing',
   'money.amount.too_large',
   'money.amount.too_many_decimals',
   'money.currency.unknown',
 ]);
 
-/** The translation key for a failed save: the backend's code if we know it, or a general message. */
-export function errorKey(error: unknown): string {
+/** The translation key for a failed request: the backend's code if we know it, or a general message. */
+export function errorKey(error: unknown, general = 'errors.saveFailed'): string {
   const code = error instanceof HttpErrorResponse ? error.error?.code : undefined;
-  return TRANSLATED_CODES.has(code) ? `errors.${code}` : 'errors.saveFailed';
+  return TRANSLATED_CODES.has(code) ? `errors.${code}` : general;
 }

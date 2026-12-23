@@ -1,4 +1,4 @@
-import { inject, Injectable, InputSignal, Type } from '@angular/core';
+import { inject, Injectable, InputSignal, Type, signal } from '@angular/core';
 import { NavigationStart, Router } from '@angular/router';
 import { AnimationBuilder, createAnimation, ModalController } from '@ionic/angular';
 import { TranslocoService } from '@jsverse/transloco';
@@ -22,6 +22,9 @@ export class Sheets {
   private readonly modals = inject(ModalController);
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
+  private readonly openState = signal(false);
+  /** True from the moment a sheet starts to open until it has closed. */
+  readonly isOpen = this.openState.asReadonly();
   private opening = false;
   private current?: HTMLIonModalElement;
 
@@ -32,6 +35,7 @@ export class Sheets {
   ): Promise<void> {
     if (this.opening || this.current) return;
     this.opening = true;
+    this.openState.set(true);
     try {
       const wide = matchMedia(WIDE).matches;
       const modal = await this.modals.create({
@@ -51,11 +55,13 @@ export class Sheets {
         .subscribe(() => void modal.dismiss());
       void modal.onDidDismiss().then(() => {
         this.current = undefined;
+        this.openState.set(false);
         navigation.unsubscribe();
       });
       await modal.present();
     } finally {
       this.opening = false;
+      this.openState.set(!!this.current);
     }
   }
 

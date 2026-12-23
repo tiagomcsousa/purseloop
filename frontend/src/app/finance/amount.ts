@@ -23,6 +23,14 @@ export function parseAmount(text: string, currency: string): ParsedAmount {
   return /[1-9]/.test(value) ? { value } : { error: 'errors.finance.entry.amount_not_positive' };
 }
 
+/** The amount as the user would type it: exact, without a symbol. */
+export function amountToType(value: string, locale: string): string {
+  const separator = new Intl.NumberFormat(locale)
+    .formatToParts(0.5)
+    .find(({ type }) => type === 'decimal')!.value;
+  return value.replace('.', separator);
+}
+
 /** Intl formats a decimal string exactly. Only its types ask for a number. */
 export function formatAmount(value: string, currency: string, locale: string): string {
   return new Intl.NumberFormat(locale, {

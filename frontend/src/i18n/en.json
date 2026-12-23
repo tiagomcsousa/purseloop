@@ -166,6 +166,7 @@
   },
   "entries": {
     "add": "Add entry",
+    "edit": "Edit entry",
     "kindOfEntry": "Kind of entry",
     "kind": {
       "EXPENSE": "Expense",
@@ -187,6 +188,9 @@
     "description": "Description",
     "descriptionHint": "Description (optional)",
     "save": "Save",
+    "delete": "Delete",
+    "confirmDelete": "Delete this entry? This cannot be undone.",
+    "yesDelete": "Yes, delete",
     "added": {
       "EXPENSE": "Expense added",
       "INCOME": "Income added"
@@ -194,6 +198,18 @@
     "addedTo": {
       "EXPENSE": "Expense added to {{month}}",
       "INCOME": "Income added to {{month}}"
+    },
+    "changed": {
+      "EXPENSE": "Expense saved",
+      "INCOME": "Income saved"
+    },
+    "movedTo": {
+      "EXPENSE": "Expense moved to {{month}}",
+      "INCOME": "Income moved to {{month}}"
+    },
+    "deleted": {
+      "EXPENSE": "Expense deleted",
+      "INCOME": "Income deleted"
     },
     "today": "Today",
     "yesterday": "Yesterday",
@@ -203,6 +219,7 @@
   },
   "errors": {
     "saveFailed": "We could not save it. Check your connection and try again.",
+    "deleteFailed": "We could not delete it. Check your connection and try again.",
     "amountInvalid": "Type an amount, for example 12.50.",
     "finance": {
       "category": {
@@ -223,7 +240,8 @@
         "date_out_of_range": "Choose a date between 1900 and 2999.",
         "description_too_long": "The description can have up to 200 characters.",
         "kind_missing": "Choose expense or income.",
-        "category_archived": "This category was removed. Choose another one."
+        "category_archived": "This category was removed. Choose another one.",
+        "not_found": "This entry no longer exists. It may have been deleted somewhere else."
       }
     },
     "money": {

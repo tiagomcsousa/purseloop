@@ -166,6 +166,7 @@
   },
   "entries": {
     "add": "Adicionar registo",
+    "edit": "Editar registo",
     "kindOfEntry": "Tipo de registo",
     "kind": {
       "EXPENSE": "Despesa",
@@ -187,6 +188,9 @@
     "description": "Descrição",
     "descriptionHint": "Descrição (opcional)",
     "save": "Guardar",
+    "delete": "Eliminar",
+    "confirmDelete": "Eliminar este registo? Não é possível recuperá-lo.",
+    "yesDelete": "Sim, eliminar",
     "added": {
       "EXPENSE": "Despesa adicionada",
       "INCOME": "Receita adicionada"
@@ -194,6 +198,18 @@
     "addedTo": {
       "EXPENSE": "Despesa adicionada a {{month}}",
       "INCOME": "Receita adicionada a {{month}}"
+    },
+    "changed": {
+      "EXPENSE": "Despesa guardada",
+      "INCOME": "Receita guardada"
+    },
+    "movedTo": {
+      "EXPENSE": "Despesa movida para {{month}}",
+      "INCOME": "Receita movida para {{month}}"
+    },
+    "deleted": {
+      "EXPENSE": "Despesa eliminada",
+      "INCOME": "Receita eliminada"
     },
     "today": "Hoje",
     "yesterday": "Ontem",
@@ -203,6 +219,7 @@
   },
   "errors": {
     "saveFailed": "Não foi possível guardar. Verifique a ligação e tente novamente.",
+    "deleteFailed": "Não foi possível eliminar. Verifique a ligação e tente novamente.",
     "amountInvalid": "Escreva um valor, por exemplo 12,50.",
     "finance": {
       "category": {
@@ -223,7 +240,8 @@
         "date_out_of_range": "Escolha uma data entre 1900 e 2999.",
         "description_too_long": "A descrição pode ter até 200 caracteres.",
         "kind_missing": "Escolha despesa ou receita.",
-        "category_archived": "Esta categoria foi removida. Escolha outra."
+        "category_archived": "Esta categoria foi removida. Escolha outra.",
+        "not_found": "Este registo já não existe. Pode ter sido eliminado noutro lugar."
       }
     },
     "money": {
