@@ -66,21 +66,23 @@ Every endpoint except the health check needs an access token. Errors are Problem
 | `GET /api/me` | Returns the user's ID and spaces, each with its default currency. The first call creates the user and their personal space. |
 | `PUT /api/spaces/{spaceId}/default-currency` | Changes the currency that new entries start with. Only for owners. |
 | `GET /api/spaces/{spaceId}/categories` | Returns the categories for expenses and incomes, archived ones too. A starter category without a `name` shows the translation of its `starterKey`. |
-| `POST /api/spaces/{spaceId}/categories` | Creates a category |
+| `POST /api/spaces/{spaceId}/categories` | Creates a category. Needs a `saveId`, see below. |
 | `PUT /api/spaces/{spaceId}/categories/{id}` | Changes the name, icon and colour |
 | `DELETE /api/spaces/{spaceId}/categories/{id}` | Archives a category. Existing entries keep it, new ones cannot use it. |
 | `GET /api/spaces/{spaceId}/entries?period=2026-12` | Returns the entries of a period, newest first, 50 at a time. Pass `nextCursor` as `cursor` to get the next page, and `categoryId` to see one category. |
 | `GET /api/spaces/{spaceId}/summary?period=2026-12` | Returns spent and earned for each currency, and spending for each category and currency, largest first |
-| `POST /api/spaces/{spaceId}/entries` | Adds an entry |
+| `POST /api/spaces/{spaceId}/entries` | Adds an entry. Needs a `saveId`, see below. |
 | `PUT /api/spaces/{spaceId}/entries/{id}` | Changes an entry. All fields are replaced, and the last change wins. |
 | `DELETE /api/spaces/{spaceId}/entries/{id}` | Deletes an entry for good |
 | `GET /api/spaces/{spaceId}/counterparties` | Returns the 500 most recent counterparties for each kind, with the category last used ([ADR-0015](../docs/adr/0015-category-suggestions-in-the-browser.md)) |
 
 Amounts are decimal strings, so JavaScript never rounds them. A `period` is a month (`2026-12`) or a year (`2026`).
 
+A `saveId` is a UUID that the client makes once per form. Sending it again changes what was already saved in that space to the latest details, instead of storing it twice. So a client can safely try again when no response arrived.
+
 | Status | Code | Meaning |
 |---|---|---|
-| 400 | `finance.entry.*`, `finance.category.*`, `finance.period.invalid`, `money.*` | The request breaks a rule, for example `finance.entry.amount_not_positive` |
+| 400 | `finance.entry.*`, `finance.category.*`, `finance.period.invalid`, `finance.save_id.invalid`, `money.*` | The request breaks a rule, for example `finance.entry.amount_not_positive` |
 | 401 | `identity.token.invalid` | The token is missing, expired or not meant for this API |
 | 403 | `identity.user.not_provisioned` | The token is valid, but `GET /api/me` has not been called yet |
 | 403 | `identity.space.owner_only` | Only an owner of the space can do this |

@@ -41,10 +41,13 @@ public class Entry extends SpaceOwned {
 
     private String description;
 
+    private UUID saveId;
+
     protected Entry() {}
 
-    public Entry(UUID spaceId, EntryDetails details, Category category) {
+    public Entry(UUID spaceId, SaveId saveId, EntryDetails details, Category category) {
         super(spaceId);
+        this.saveId = saveId.value();
         change(details, category);
     }
 

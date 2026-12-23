@@ -70,6 +70,7 @@ describe('Managing categories', () => {
     const call = await app.call(URL);
     expect(call.request.method).toBe('POST');
     expect(call.request.body).toEqual({
+      saveId: expect.any(String),
       kind: 'EXPENSE',
       name: 'Pets',
       icon: 'PAW',
@@ -238,6 +239,32 @@ describe('Managing categories', () => {
     await app.sheetShows('Expenses');
     expect(names(0)).toEqual(['Groceries', 'New']);
     await vi.waitFor(() => expect(focused()).toBe('Groceries'));
+  });
+
+  it('sends the same save ID when trying again, and a new one for the next category', async () => {
+    await openCategories(GROCERIES);
+    const create = async () => {
+      app.clickInSheet('New expense category');
+      await app.sheetShows('New category');
+      app.type('Name', 'Pets');
+    };
+    const save = async () => {
+      await vi.waitFor(() => expect(button('Save')!.disabled).toBe(false));
+      app.clickInSheet('Save');
+      return app.call(URL);
+    };
+    await create();
+    const lost = await save();
+    lost.error(new ProgressEvent('error'));
+    await app.sheetShows('We could not save it.');
+
+    const retried = await save();
+    expect(retried.request.body).toEqual(lost.request.body);
+    retried.flush(PETS);
+    await app.sheetShows('Expenses');
+
+    await create();
+    expect((await save()).request.body.saveId).not.toBe(lost.request.body.saveId);
   });
 
   it('says so when saving fails after the sheet was closed', async () => {

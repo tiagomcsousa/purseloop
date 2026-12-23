@@ -9,6 +9,7 @@ import io.github.tiagomcsousa.purseloop.IntegrationTest;
 import io.github.tiagomcsousa.purseloop.TestApi;
 import java.util.HashMap;
 import java.util.List;
+import java.util.UUID;
 import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -86,6 +87,7 @@ class CounterpartyIntegrationTests {
         entry.put("date", date);
         entry.put("categoryId", categoryId);
         entry.put("counterparty", counterparty);
+        entry.put("saveId", UUID.randomUUID());
         assertThat(ana.post(ana.space("/entries"), entry)).hasStatus(201);
     }
 

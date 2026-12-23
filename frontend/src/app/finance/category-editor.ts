@@ -73,6 +73,7 @@ export class CategoryEditor {
   private readonly removeButton = viewChild<ElementRef<HTMLElement>>('removeButton');
   private readonly injector = inject(Injector);
   private open = true;
+  private readonly saveId = crypto.randomUUID();
 
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.open = false));
@@ -86,7 +87,7 @@ export class CategoryEditor {
     return this.send(async () => {
       const saved = category
         ? await this.store.change(category.id, details)
-        : await this.store.create(this.kind(), details);
+        : await this.store.create(this.saveId, this.kind(), details);
       return saved.id;
     });
   }

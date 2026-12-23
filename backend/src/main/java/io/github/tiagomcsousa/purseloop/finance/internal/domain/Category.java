@@ -41,6 +41,9 @@ public class Category extends SpaceOwned {
 
     private Instant archivedAt;
 
+    /** Missing on the starter categories. */
+    private UUID saveId;
+
     protected Category() {}
 
     private Category(
@@ -52,8 +55,10 @@ public class Category extends SpaceOwned {
         this.colour = colour;
     }
 
-    public Category(UUID spaceId, EntryKind kind, String name, CategoryIcon icon, CategoryColour colour) {
+    public Category(
+            UUID spaceId, SaveId saveId, EntryKind kind, String name, CategoryIcon icon, CategoryColour colour) {
         super(spaceId);
+        this.saveId = saveId.value();
         require(kind != null, "finance.category.kind_missing");
         this.kind = kind;
         change(name, icon, colour);

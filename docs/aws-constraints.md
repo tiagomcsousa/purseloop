@@ -9,7 +9,7 @@ Where the local stack is more permissive than AWS, the stricter rule wins. None 
 DSQL is PostgreSQL-compatible, not PostgreSQL. As of December 2026 ([unsupported features](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-postgresql-compatibility-unsupported-features.html)):
 
 - **One schema change per migration file.** A transaction can hold only one DDL statement, and cannot mix DDL and DML.
-- **Indexes need `CREATE INDEX ASYNC`**, which plain PostgreSQL does not understand. Migrations write `CREATE INDEX ${indexAsync} ...`: the Flyway placeholder is empty locally and `ASYNC` on DSQL (ADR-0013). Uniqueness is declared inside `CREATE TABLE`, so it exists as soon as the table does.
+- **Indexes need `CREATE INDEX ASYNC`**, which plain PostgreSQL does not understand. Migrations write `CREATE INDEX ${indexAsync} ...`: the Flyway placeholder is empty locally and `ASYNC` on DSQL (ADR-0013). Uniqueness of a new table is declared inside `CREATE TABLE`, so it exists as soon as the table does. An existing table needs `CREATE UNIQUE INDEX ${indexAsync} ...`.
 - **A column added to an existing table can only have a name and a type**, not `NOT NULL` or a default ([`ALTER TABLE`](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/alter-table-syntax-support.html)). An existing column cannot become `NOT NULL` either, so the code handles rows without a value.
 - **Conflicting writes fail at commit** (optimistic concurrency) and must be retried through one shared mechanism, `RetryingTransactions` (ADR-0013). Transactions must be safe to run again, so they have no outside side effects.
 - **At most 3,000 modified rows per transaction.** Large imports and deletions work in batches.

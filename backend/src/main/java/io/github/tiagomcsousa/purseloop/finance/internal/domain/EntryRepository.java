@@ -16,6 +16,8 @@ public interface EntryRepository extends Repository<Entry, UUID> {
 
     Optional<Entry> findByIdAndSpaceId(UUID id, UUID spaceId);
 
+    Optional<Entry> findBySaveIdAndSpaceId(UUID saveId, UUID spaceId);
+
     /** Newest first. IDs are UUIDv7, so they follow the order of creation. */
     default EntryPage findPage(UUID spaceId, Period period, UUID categoryId, EntryCursor cursor, int size) {
         var after = cursor == null ? EntryCursor.startOf(period) : cursor;

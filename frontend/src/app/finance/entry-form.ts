@@ -94,6 +94,7 @@ export class EntryForm {
   private readonly deleteButton = viewChild<ElementRef<HTMLElement>>('deleteButton');
   private readonly injector = inject(Injector);
   private open = true;
+  private readonly saveId = crypto.randomUUID();
 
   private readonly parsedAmount = computed(() => parseAmount(this.amount(), this.currency()).value);
   protected readonly amountToSave = computed(() => {
@@ -133,7 +134,8 @@ export class EntryForm {
     const before = this.entry();
     if (!details) return;
     await this.send(async () => {
-      if (!before) return this.describe('added', 'addedTo', await this.store.add(details));
+      if (!before)
+        return this.describe('added', 'addedTo', await this.store.add(this.saveId, details));
       return this.describe('changed', 'movedTo', await this.store.update(before.id, details));
     });
   }

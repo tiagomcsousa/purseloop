@@ -81,8 +81,9 @@ export class EntryStore {
     );
   }
 
-  async add(details: EntryDetails): Promise<Entry> {
-    const entry = await firstValueFrom(this.http.post<Entry>(this.url()!, details));
+  /** Send the same save ID when trying again, so that the entry is stored once. */
+  async add(saveId: string, details: EntryDetails): Promise<Entry> {
+    const entry = await firstValueFrom(this.http.post<Entry>(this.url()!, { saveId, ...details }));
     this.changed();
     return entry;
   }

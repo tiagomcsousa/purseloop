@@ -7,6 +7,7 @@ import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryDetails;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryKind;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryPage;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.Period;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.SaveId;
 import io.github.tiagomcsousa.purseloop.shared.Money;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -47,7 +48,7 @@ class EntryController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     EntryResponse add(@PathVariable UUID spaceId, @RequestBody EntryRequest request) {
-        return EntryResponse.from(entryService.add(spaceId, request.toDetails()));
+        return EntryResponse.from(entryService.add(spaceId, SaveId.parse(request.saveId()), request.toDetails()));
     }
 
     @PutMapping("/{id}")
@@ -61,7 +62,9 @@ class EntryController {
         entryService.delete(spaceId, id);
     }
 
+    /** The save ID is only for a new entry. A change already names its entry. */
     record EntryRequest(
+            String saveId,
             EntryKind kind,
             BigDecimal amount,
             String currency,

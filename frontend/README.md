@@ -59,6 +59,7 @@ Authorization Code with PKCE, through `angular-auth-oidc-client` ([ADR-0004](../
 - `Summary` shows the totals and the category bars, and `Donut` draws the ring. The header is dark in both themes, so its category colours come from the `pl-dark-categories` class.
 - `CategoryFilter` is the category chosen in the donut or the bars. It limits the entries, and is cleared when the period has no spending in that category.
 - `EntryForms` opens the entry form from anywhere. `EntryForm` is made of small parts: `CategoryPicker`, `AmountField` and `CounterpartyField`. With an `entry` it changes or deletes that entry.
+- `EntryForm` and `CategoryEditor` make a save ID when they open, and send it each time they try to save something new. This is how the backend stores it once, even if a response was lost. A new kind of record needs the same.
 - `CategorySuggester` suggests a category for a counterparty: the one last used with that name (`CounterpartyStore`), then the built-in list in `common-counterparties.ts` ([ADR-0015](../docs/adr/0015-category-suggestions-in-the-browser.md)). Add a shop or word there only if it rarely means something else. Never send what the user types before they save.
 - **Amounts stay text** from the field to the API. Use `parseAmount`, `formatAmount` and `subtract` (`amount.ts`), and never turn one into a number, because that would round it. Only shares and bar lengths may be numbers.
 - **Calendar dates are text too.** Use the functions in `calendar.ts`. "Today" is the date on the user's device.

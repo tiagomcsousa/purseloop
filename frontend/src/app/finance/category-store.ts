@@ -24,9 +24,10 @@ export class CategoryStore {
     return this.byId().get(id);
   }
 
-  async create(kind: EntryKind, details: CategoryDetails): Promise<Category> {
+  /** Send the same save ID when trying again, so that the category is stored once. */
+  async create(saveId: string, kind: EntryKind, details: CategoryDetails): Promise<Category> {
     const created = await firstValueFrom(
-      this.http.post<Category>(this.url(), { kind, ...details }),
+      this.http.post<Category>(this.url(), { saveId, kind, ...details }),
     );
     this.update((all) => {
       const other = all.findIndex((each) => each.kind === kind && each.starterKey === 'OTHER');
