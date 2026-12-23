@@ -1,21 +1,25 @@
 import { Component, computed, inject, input, linkedSignal, model, signal } from '@angular/core';
+import { IonIcon } from '@ionic/angular';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { locationOutline } from 'ionicons/icons';
 import { EntryKind } from './category';
 import { CounterpartyStore } from './counterparty-store';
 
 const MAX_NAMES = 5;
 
 @Component({
-  imports: [TranslocoDirective],
+  imports: [IonIcon, TranslocoDirective],
   selector: 'pl-counterparty-field',
   templateUrl: './counterparty-field.html',
   styleUrl: './counterparty-field.scss',
+  host: { class: 'pl-icon-field' },
 })
 export class CounterpartyField {
   readonly kind = input.required<EntryKind>();
   readonly counterparty = model.required<string>();
   private readonly store = inject(CounterpartyStore);
 
+  protected readonly icon = locationOutline;
   protected readonly typing = signal(false);
   protected readonly names = computed(() =>
     this.typing() ? this.store.matching(this.kind(), this.counterparty(), MAX_NAMES) : [],

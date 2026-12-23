@@ -203,7 +203,7 @@ describe('Year view', () => {
       app.http.match(counterparties).forEach((call) => call.flush([]));
       app.clickInSheet('Groceries');
       app.type('Amount', '5');
-      app.type('Date', date);
+      await app.chooseDate(date);
       await vi.waitFor(() => {
         const save = app.sheet()!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
         expect(save.disabled).toBe(false);

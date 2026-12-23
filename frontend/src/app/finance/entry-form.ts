@@ -12,7 +12,9 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { IonIcon } from '@ionic/angular';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { createOutline } from 'ionicons/icons';
 import { LanguageService } from '../language/language-service';
 import { CurrentSpace } from '../space/current-space';
 import { Confirmation } from '../ui/confirmation';
@@ -27,13 +29,12 @@ import { CategoryPicker } from './category-picker';
 import { CategoryStore } from './category-store';
 import { CategorySuggester } from './category-suggester';
 import { CounterpartyField } from './counterparty-field';
+import { DateField } from './date-field';
+import { DayCalendar } from './day-calendar';
 import { Entry, EntryDetails } from './entry';
 import { EntryStore } from './entry-store';
 import { errorKey } from './error-message';
 import { SelectedPeriod } from './selected-period';
-
-const FIRST_DATE = '1900-01-01';
-const LAST_DATE = '2999-12-31';
 
 @Component({
   imports: [
@@ -41,13 +42,16 @@ const LAST_DATE = '2999-12-31';
     CategoryPicker,
     Confirmation,
     CounterpartyField,
+    DateField,
+    DayCalendar,
+    IonIcon,
     SheetHeader,
     TranslocoDirective,
   ],
   selector: 'pl-entry-form',
   templateUrl: './entry-form.html',
   styleUrl: './entry-form.scss',
-  host: { class: 'ion-content-scroll-host' },
+  host: { class: 'ion-content-scroll-host', '[class.income]': "kind() === 'INCOME'" },
 })
 export class EntryForm {
   readonly startKind = input<EntryKind>('EXPENSE');
@@ -56,8 +60,7 @@ export class EntryForm {
 
   private readonly locale = inject(LanguageService).locale;
   protected readonly kinds = ['EXPENSE', 'INCOME'] as const;
-  protected readonly firstDate = FIRST_DATE;
-  protected readonly lastDate = LAST_DATE;
+  protected readonly noteIcon = createOutline;
 
   protected readonly kind = linkedSignal(() => this.entry()?.kind ?? this.startKind());
   protected readonly pickedCategoryId = linkedSignal(() => this.entry()?.categoryId ?? null);
@@ -80,6 +83,7 @@ export class EntryForm {
   protected readonly date = linkedSignal(() => this.entry()?.date ?? today());
   protected readonly description = linkedSignal(() => this.entry()?.description ?? '');
 
+  protected readonly choosingDate = signal(false);
   protected readonly confirming = signal(false);
   protected readonly saving = signal(false);
   protected readonly failure = signal<string | null>(null);
@@ -92,6 +96,7 @@ export class EntryForm {
   private readonly toasts = inject(Toasts);
   private readonly transloco = inject(TranslocoService);
   private readonly deleteButton = viewChild<ElementRef<HTMLElement>>('deleteButton');
+  private readonly dateField = viewChild(DateField);
   private readonly injector = inject(Injector);
   private open = true;
   private readonly saveId = crypto.randomUUID();
@@ -105,14 +110,12 @@ export class EntryForm {
   protected readonly details = computed<EntryDetails | null>(() => {
     const amount = this.parsedAmount();
     const categoryId = this.categoryId();
-    const date = this.date();
-    const dateIsValid = date.length === 10 && date >= FIRST_DATE && date <= LAST_DATE;
-    if (!amount || !categoryId || !dateIsValid) return null;
+    if (!amount || !categoryId) return null;
     return {
       kind: this.kind(),
       amount,
       currency: this.currency(),
-      date,
+      date: this.date(),
       categoryId,
       counterparty: this.counterparty() || null,
       description: this.description() || null,
@@ -127,6 +130,12 @@ export class EntryForm {
     if (kind === this.kind()) return;
     this.kind.set(kind);
     this.pickedCategoryId.set(null);
+  }
+
+  protected closeCalendar(date = this.date()): void {
+    this.date.set(date);
+    this.choosingDate.set(false);
+    afterNextRender(() => this.dateField()?.focusOther(), { injector: this.injector });
   }
 
   protected async save(): Promise<void> {

@@ -5,6 +5,7 @@ import { TranslocoService } from '@jsverse/transloco';
 import { filter } from 'rxjs';
 
 const WIDE = '(min-width: 992px)';
+const HAS_MOUSE = '(hover: hover) and (pointer: fine)';
 
 type Inputs<C> = {
   [K in keyof C]?: C[K] extends InputSignal<infer T> ? T : never;
@@ -59,6 +60,10 @@ export class Sheets {
         navigation.unsubscribe();
       });
       await modal.present();
+      // On a phone, the keyboard would cover half of the sheet.
+      if (matchMedia(HAS_MOUSE).matches) {
+        modal.querySelector<HTMLElement>('.pl-focus-first input')?.focus();
+      }
     } finally {
       this.opening = false;
       this.openState.set(!!this.current);

@@ -178,6 +178,27 @@ export class AppHarness {
     field.dispatchEvent(new Event('blur'));
   }
 
+  /** Opens the calendar of the entry form, goes to the year and the month, and chooses the day. */
+  async chooseDate(date: string): Promise<void> {
+    const [year, month, day] = date.split('-').map(Number);
+    const all = (selector: string) =>
+      Array.from(this.sheet()!.querySelectorAll<HTMLElement>(`pl-day-calendar ${selector}`));
+    this.sheet()!.querySelector<HTMLElement>('pl-date-field [aria-haspopup]')!.click();
+    await vi.waitFor(() => expect(all('[role="gridcell"]')).toHaveLength(42));
+    all('.title')[0].click();
+    await vi.waitFor(() => expect(all('.months button')).toHaveLength(12));
+    const shown = () => Number(this.text(all('.title')[0]));
+    while (shown() !== year) {
+      const next = shown() + Math.sign(year - shown());
+      all('.round')[year < shown() ? 0 : 1].click();
+      await vi.waitFor(() => expect(shown()).toBe(next));
+    }
+    all('.months button')[month - 1].click();
+    await vi.waitFor(() => expect(all('[role="gridcell"]')).toHaveLength(42));
+    all('[role="gridcell"]:not(.outside)')[day - 1].click();
+    await vi.waitFor(() => expect(all('.title')).toEqual([]));
+  }
+
   toasts(message: string): Promise<void> {
     return vi.waitFor(() =>
       expect(

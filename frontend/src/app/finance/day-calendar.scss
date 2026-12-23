@@ -1,0 +1,144 @@
+:host {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 6px;
+}
+
+button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.round {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 20px;
+  background: var(--pl-color-card);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 22px;
+  font-size: 18px;
+  font-weight: 700;
+
+  ion-icon {
+    font-size: 16px;
+    transition: transform 0.2s;
+  }
+
+  &[aria-expanded='true'] ion-icon {
+    transform: rotate(180deg);
+  }
+}
+
+.title span,
+[role='columnheader'] {
+  display: inline-block;
+}
+
+.title span::first-letter,
+[role='columnheader']::first-letter,
+.months button::first-letter {
+  text-transform: uppercase;
+}
+
+.days {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+}
+
+[role='row'] {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  justify-items: center;
+}
+
+[role='columnheader'] {
+  padding: 6px 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pl-color-muted);
+}
+
+[role='gridcell'] {
+  width: 44px;
+  max-width: 100%;
+  height: 44px;
+  border-radius: 22px;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+[role='gridcell']:hover,
+.months button:hover {
+  background: var(--pl-color-card);
+}
+
+.outside {
+  font-weight: 400;
+  color: var(--pl-color-muted);
+}
+
+[aria-current='date'] {
+  box-shadow: inset 0 0 0 2px var(--pl-color-accent);
+}
+
+[role='gridcell'][aria-selected='true'],
+.months [aria-pressed='true'] {
+  color: var(--pl-color-accent-text);
+  background: var(--pl-color-accent);
+}
+
+.months {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-content: start;
+  gap: 8px;
+  padding-top: 10px;
+
+  button {
+    min-height: 58px;
+    border-radius: 20px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+}
+
+.cancel {
+  min-height: 46px;
+  border-radius: 23px;
+  font-weight: 600;
+  background: var(--pl-color-card);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title ion-icon {
+    transition: none;
+  }
+}

@@ -1,19 +1,24 @@
 <ng-container *transloco="let t">
-  <div class="pl-line">
+  <label class="amount" [style.--length]="amount().length">
     <input
-      class="pl-field"
+      #field
       inputmode="decimal"
       autocomplete="off"
       aria-describedby="amount-error"
-      [placeholder]="placeholder()"
+      placeholder="0"
+      [size]="amount().length || 1"
       [attr.aria-label]="t('entries.amount')"
       [attr.aria-invalid]="!!error()"
       [value]="amount()"
-      (input)="left.set(false); amount.set($any($event.target).value)"
+      (input)="left.set(false); amount.set(field.value)"
       (blur)="left.set(true)"
     />
+    <span aria-hidden="true">{{ symbol() }}</span>
+  </label>
+  <div class="currency">
+    <span aria-hidden="true">{{ currency() }}</span>
+    <ion-icon aria-hidden="true" [icon]="openIcon" />
     <select
-      class="pl-field"
       [attr.aria-label]="t('entries.currency')"
       (change)="currency.set($any($event.target).value)"
     >

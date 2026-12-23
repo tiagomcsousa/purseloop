@@ -1,16 +1,83 @@
-input {
-  min-height: 66px;
-  font-size: 34px;
-  font-weight: 700;
+:host {
+  display: grid;
+  justify-items: center;
 }
 
+.amount {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  max-width: 100%;
+  margin: 14px 0 8px;
+  /* Shrinks with the number of characters, so that a long amount fits on a phone. */
+  font-size: clamp(16px, 500px / max(var(--length), 1), 60px);
+  line-height: 66px;
+  cursor: text;
+
+  span {
+    font-size: max(0.53em, 16px);
+    font-weight: 600;
+    opacity: 0.8;
+  }
+}
+
+input {
+  min-width: 0.6em;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: inherit;
+  caret-color: var(--pl-color-accent);
+  background: none;
+  field-sizing: content;
+
+  &::placeholder {
+    color: inherit;
+    opacity: 0.45;
+  }
+}
+
+.currency {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 18px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  background: #ffffff24;
+
+  &:focus-within {
+    outline: 3px solid currentColor;
+  }
+}
+
+/* Invisible over the whole chip, so that a tap opens the list of the system. */
 select {
-  flex: none;
-  width: 92px;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  font-size: 16px;
+  opacity: 0;
+  cursor: pointer;
+}
+
+option {
+  color: var(--ion-text-color);
+  background: var(--pl-color-card);
 }
 
 p {
-  margin: 0 4px;
+  margin: 8px 0 -8px;
   font-size: 14px;
-  color: var(--pl-color-danger);
+  text-align: center;
+  color: #ffb9b5;
 }

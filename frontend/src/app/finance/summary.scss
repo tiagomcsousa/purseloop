@@ -1,7 +1,7 @@
 :host {
   --ion-color-primary: #fff;
   --spent: #f3f7f8;
-  --earned: #2fbf78;
+  --earned: var(--pl-color-income);
   --overspent: #ff7f7a;
 
   display: block;

@@ -56,7 +56,7 @@ export function amountParts(
   value: string,
   currency: string,
   locale: string,
-): { text: string; minor: boolean }[] {
+): { text: string; minor: boolean; isSymbol: boolean }[] {
   return new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
@@ -65,6 +65,7 @@ export function amountParts(
     .formatToParts(value as unknown as number)
     .map(({ type, value: text }) => ({
       text,
+      isSymbol: type === 'currency',
       minor: type === 'decimal' || type === 'fraction' || type === 'currency',
     }));
 }

@@ -1,0 +1,80 @@
+<ng-container *transloco="let t">
+  <div class="head">
+    <button
+      type="button"
+      class="round"
+      [attr.aria-label]="t(choosingMonth() ? 'period.previousYear' : 'entries.previousMonth')"
+      [disabled]="!previous()"
+      (click)="current.set(previous()!)"
+    >
+      <ion-icon aria-hidden="true" [icon]="backIcon" />
+    </button>
+    <button
+      type="button"
+      class="title"
+      [attr.aria-expanded]="choosingMonth()"
+      (click)="choosingMonth.set(!choosingMonth())"
+    >
+      <span aria-live="polite">{{ choosingMonth() ? year() : title() }}</span>
+      <ion-icon aria-hidden="true" [icon]="openIcon" />
+    </button>
+    <button
+      type="button"
+      class="round"
+      [attr.aria-label]="t(choosingMonth() ? 'period.nextYear' : 'entries.nextMonth')"
+      [disabled]="!next()"
+      (click)="current.set(next()!)"
+    >
+      <ion-icon aria-hidden="true" [icon]="forwardIcon" />
+    </button>
+  </div>
+
+  @if (choosingMonth()) {
+    <div class="months">
+      @for (each of months(); track each.value) {
+        <button
+          type="button"
+          [attr.aria-label]="each.label"
+          [attr.aria-pressed]="date().startsWith(each.value)"
+          (click)="showMonth(each.value)"
+        >
+          {{ each.name }}
+        </button>
+      }
+    </div>
+  } @else {
+    <div
+      class="days"
+      role="grid"
+      tabindex="-1"
+      [attr.aria-label]="title()"
+      (keydown)="onKey($event)"
+    >
+      <div role="row">
+        @for (weekday of weekdays(); track $index) {
+          <span role="columnheader" [attr.aria-label]="weekday.long">{{ weekday.short }}</span>
+        }
+      </div>
+      @for (week of weeks(); track week[0].date) {
+        <div role="row">
+          @for (day of week; track day.date) {
+            <button
+              type="button"
+              role="gridcell"
+              [class.outside]="day.isOutside"
+              [attr.tabindex]="day.date === current() ? 0 : -1"
+              [attr.aria-label]="day.label"
+              [attr.aria-selected]="day.date === date()"
+              [attr.aria-current]="day.date === today() ? 'date' : null"
+              [disabled]="!day.isAllowed"
+              (click)="picked.emit(day.date)"
+            >
+              {{ day.number }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+  }
+  <button type="button" class="cancel" (click)="cancelled.emit()">{{ t('common.cancel') }}</button>
+</ng-container>

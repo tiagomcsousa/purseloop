@@ -77,7 +77,7 @@ export class Summary {
     const amount = this.store.selected()?.amount ?? valueOf(this.figure(), this.store.main());
     const parts = amountParts(amount.replace('-', ''), this.store.currency(), this.locale());
     const sign = this.figure() === 'balance' ? signOf(amount) : '';
-    return sign ? [{ text: sign, minor: false }, ...parts] : parts;
+    return sign ? [{ text: sign, minor: false, isSymbol: false }, ...parts] : parts;
   });
   protected readonly centreLength = computed(
     () =>

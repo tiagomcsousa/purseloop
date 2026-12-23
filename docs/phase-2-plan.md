@@ -42,7 +42,7 @@ Groups will reuse these screens, so they changed first. Each row is one pull req
 |---|---|
 | **Top of the home screen:** the month is the title and opens a calendar of months, and a settings button replaces the initials | ✅ |
 | **Summary:** one donut that switches between spent, earned and balance | ✅ |
-| **Entry form:** the amount first, and our own calendar | |
+| **Entry form:** the amount first, and our own calendar | ✅ |
 | **Settings:** the user on top, a list of currencies and a language switch | |
 
 ## Left out

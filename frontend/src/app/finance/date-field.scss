@@ -1,0 +1,37 @@
+div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 25px;
+  background: var(--pl-color-card);
+}
+
+button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 21px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+[aria-pressed='true'] {
+  color: var(--ion-background-color);
+  background: var(--ion-text-color);
+}
+
+ion-icon {
+  flex: none;
+  font-size: 17px;
+}
