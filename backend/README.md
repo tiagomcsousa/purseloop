@@ -70,7 +70,7 @@ Every endpoint except the health check needs an access token. Errors are Problem
 | `PUT /api/spaces/{spaceId}/categories/{id}` | Changes the name, icon and colour |
 | `DELETE /api/spaces/{spaceId}/categories/{id}` | Archives a category. Existing entries keep it, new ones cannot use it. |
 | `GET /api/spaces/{spaceId}/entries?period=2026-12` | Returns the entries of a period, newest first, 50 at a time. Pass `nextCursor` as `cursor` to get the next page, and `categoryId` to see one category. |
-| `GET /api/spaces/{spaceId}/summary?period=2026-12` | Returns spent and earned for each currency, and spending for each category and currency, largest first |
+| `GET /api/spaces/{spaceId}/summary?period=2026-12` | Returns spent and earned for each currency, and the total of each category and currency: expenses, then incomes, largest first |
 | `POST /api/spaces/{spaceId}/entries` | Adds an entry. Needs a `saveId`, see below. |
 | `PUT /api/spaces/{spaceId}/entries/{id}` | Changes an entry. All fields are replaced, and the last change wins. |
 | `DELETE /api/spaces/{spaceId}/entries/{id}` | Deletes an entry for good |

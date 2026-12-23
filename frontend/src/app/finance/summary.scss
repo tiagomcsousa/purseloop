@@ -1,5 +1,8 @@
 :host {
   --ion-color-primary: #fff;
+  --spent: #f3f7f8;
+  --earned: #2fbf78;
+  --overspent: #ff7f7a;
 
   display: block;
   color: #fff;
@@ -27,8 +30,7 @@ section {
   pointer-events: none;
 }
 
-small,
-dt {
+small {
   font-size: 13px;
   font-weight: 400;
   color: #ffffffc4;
@@ -46,29 +48,85 @@ strong {
   font-size: max(0.62em, 10px);
 }
 
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 12px;
+  padding: 4px;
+  border-radius: 22px;
+  background: #ffffff1a;
+
+  button {
+    display: grid;
+    gap: 1px;
+    align-content: center;
+    justify-items: center;
+    container-type: inline-size;
+    min-height: 52px;
+    padding: 6px 4px;
+    border-radius: 18px;
+    font-size: 13px;
+    color: #ffffffd9;
+  }
+
+  /* Shrinks with the number of characters, so that any total fits inside its tab. */
+  b {
+    font-size: min(15px, 165cqw / var(--length));
+    line-height: 20px;
+    white-space: nowrap;
+    color: #fff;
+  }
+
+  .earned b {
+    color: #7fe3a6;
+  }
+
+  .overspent b {
+    color: #ffa19d;
+  }
+
+  [aria-pressed='true'],
+  [aria-pressed='true'] b {
+    color: #123440;
+  }
+
+  [aria-pressed='true'] {
+    background: #fff;
+  }
+}
+
 dl {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 26px;
-  margin: 0 0 14px;
-  text-align: center;
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 6px 8px 10px;
+
+  div {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+  }
 }
 
 dd {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.earned {
-  color: #7fe3a6;
+dt {
+  font-size: 14px;
 }
 
-.other {
-  font-size: 13px;
-  font-weight: 400;
+.bar {
+  grid-column: 1 / -1;
+
+  i {
+    display: block;
+    height: 10px;
+  }
 }
 
 p {
@@ -185,31 +243,12 @@ i {
     margin: 0;
   }
 
-  /* The margins line up the text and the last icon, not their boxes, with the ring. */
-  .details {
-    margin: -2px 0 -7px;
-  }
-
-  dl {
-    justify-content: flex-start;
-    gap: 48px;
-    margin-bottom: 28px;
-    padding: 0 8px;
-    text-align: left;
-  }
-
-  dt {
-    line-height: 13px;
-  }
-
-  dd:not(.other) {
-    margin-top: 4px;
-    font-size: 22px;
-    line-height: 26px;
+  .tabs {
+    margin-bottom: 20px;
   }
 
   .also {
-    margin-top: -14px;
+    margin-top: -6px;
     text-align: left;
   }
 

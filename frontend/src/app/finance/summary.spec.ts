@@ -6,16 +6,28 @@ const CATEGORIES = [
   { id: 'food', kind: 'EXPENSE', starterKey: 'GROCERIES', icon: 'CART', colour: 'AQUA' },
   { id: 'bills', kind: 'EXPENSE', starterKey: 'BILLS', icon: 'BOLT', colour: 'YELLOW' },
   { id: 'salary', kind: 'INCOME', starterKey: 'SALARY', icon: 'CASH', colour: 'GREEN' },
+  { id: 'gifts', kind: 'INCOME', starterKey: 'GIFTS', icon: 'GIFT', colour: 'MAGENTA' },
 ];
 const EMPTY = { totals: [], categories: [] };
-const euros = (categoryId: string, spent: string) => ({ categoryId, currency: 'EUR', spent });
+const spent = (categoryId: string, amount: string, currency = 'EUR') => ({
+  kind: 'EXPENSE',
+  categoryId,
+  currency,
+  amount,
+});
+const earned = (categoryId: string, amount: string) => ({
+  ...spent(categoryId, amount),
+  kind: 'INCOME',
+});
 const DECEMBER = {
   totals: [{ currency: 'EUR', spent: '1000.00', earned: '1500.30' }],
   categories: [
-    euros('housing', '749.00'),
-    euros('food', '200.00'),
-    euros('bills', '50.00'),
-    euros('eating', '1.00'),
+    spent('housing', '749.00'),
+    spent('food', '200.00'),
+    spent('bills', '50.00'),
+    spent('eating', '1.00'),
+    earned('salary', '1200.30'),
+    earned('gifts', '300.00'),
   ],
 };
 const SUMMARY = '/api/spaces/space-id/summary';
@@ -41,13 +53,19 @@ describe('Summary', () => {
   const parts = (selector: string) =>
     Array.from(region().querySelectorAll<HTMLElement>(selector), (part) => app.text(part).trim());
   const centre = () => parts('.centre > *').join(' ');
-  const figures = () => parts('dt, dd').join(' ');
+  const figures = () => parts('.tabs button').join(' ');
+  const show = async (figure: string) => {
+    Array.from(region().querySelectorAll<HTMLElement>('.tabs button'))
+      .find((tab) => app.text(tab).trim().startsWith(figure))!
+      .click();
+    await vi.waitFor(() => expect(parts('.centre small')[0]).toBe(figure));
+  };
   const bars = () =>
-    Array.from(region().querySelectorAll<HTMLElement>('button[aria-pressed]'), (bar) =>
+    Array.from(region().querySelectorAll<HTMLElement>('.bars button'), (bar) =>
       bar.getAttribute('aria-label')!.replace(/\s/g, ' '),
     );
   const bar = (name: string) =>
-    Array.from(region().querySelectorAll<HTMLElement>('button[aria-pressed]')).find((each) =>
+    Array.from(region().querySelectorAll<HTMLElement>('.bars button')).find((each) =>
       each.getAttribute('aria-label')!.startsWith(name),
     )!;
   const slices = () => Array.from(region().querySelectorAll<SVGElement>('svg .slice'));
@@ -70,11 +88,11 @@ describe('Summary', () => {
     vi.useRealTimers();
   });
 
-  it('shows what was spent and earned, the exact difference and the share of each category', async () => {
+  it('shows what was spent and earned, the exact balance and the share of each category', async () => {
     await start();
 
     expect(centre()).toBe('Spent €1,000.00');
-    expect(figures()).toBe('Earned +€1,500.30 Difference +€500.30');
+    expect(figures()).toBe('Spent €1,000.00 Earned €1,500.30 Balance +€500.30');
     expect(bars()).toEqual([
       'Housing, €749.00, 75%',
       'Groceries, €200.00, 20%',
@@ -97,11 +115,13 @@ describe('Summary', () => {
   it('does not round large totals, and shows when more was spent than earned', async () => {
     await start({
       totals: [{ currency: 'EUR', spent: '1999999999999.98', earned: '0.01' }],
-      categories: [euros('food', '1999999999999.98')],
+      categories: [spent('food', '1999999999999.98')],
     });
 
     expect(centre()).toBe('Spent €1,999,999,999,999.98');
-    expect(figures()).toBe('Earned +€0.01 Difference −€1,999,999,999,999.97');
+    expect(figures()).toBe(
+      'Spent €1,999,999,999,999.98 Earned €0.01 Balance −€1,999,999,999,999.97',
+    );
     expect(bars()).toEqual(['Groceries, €1,999,999,999,999.98, 100%']);
   });
 
@@ -111,18 +131,71 @@ describe('Summary', () => {
         { currency: 'EUR', spent: '10.00', earned: '0.00' },
         { currency: 'GBP', spent: '24.00', earned: '5.00' },
       ],
-      categories: [euros('food', '10.00'), { categoryId: 'food', currency: 'GBP', spent: '24.00' }],
+      categories: [spent('food', '10.00'), spent('food', '24.00', 'GBP')],
     });
 
     expect(centre()).toBe('Spent €10.00 + £24.00');
-    expect(figures()).toBe('Earned €0.00 + £5.00 Difference −€10.00');
+    expect(figures()).toBe('Spent €10.00 Earned €0.00 Balance −€10.00');
     expect(bars()).toEqual(['Groceries, €10.00, 100%']);
+
+    await show('Earned');
+    expect(centre()).toBe('Earned €0.00 + £5.00');
+    await app.shows('No incomes in EUR.');
+
+    await show('Balance');
+    expect(centre()).toBe('Balance −€10.00 −£19.00');
+  });
+
+  it('lists the other currencies when there are too many for the donut', async () => {
+    const totals = (currency: string) => ({ currency, spent: '2.00', earned: '3.00' });
+    await start({ totals: ['CHF', 'EUR', 'GBP', 'USD'].map(totals), categories: [] });
+
+    expect(centre()).toBe('Spent €2.00 + 3 currencies');
+    await app.shows('Also spent: CHF 2.00 · £2.00 · $2.00');
+    await show('Balance');
+    await app.shows('Other balances: +CHF 1.00 · +£1.00 · +$1.00');
+  });
+
+  it('shows the incomes by category', async () => {
+    await start();
+
+    await show('Earned');
+
+    expect(centre()).toBe('Earned €1,500.30');
+    expect(bars()).toEqual(['Salary, €1,200.30, 80%', 'Gifts, €300.00, 20%']);
+    expect(slices()).toHaveLength(2);
+
+    bar('Gifts').click();
+
+    await entries('period=2026-12&categoryId=gifts', []);
+    await vi.waitFor(() => expect(centre()).toBe('Gifts €300.00 20%'));
+  });
+
+  it('shows how much of what was earned is left', async () => {
+    await start();
+
+    await show('Balance');
+
+    expect(centre()).toBe('Balance +€500.30 33% of earned');
+    expect(parts('dt, dd').filter(Boolean)).toEqual(['Earned', '€1,500.30', 'Spent', '€1,000.00']);
+    expect(slices()).toHaveLength(2);
+    expect(bars()).toEqual([]);
+  });
+
+  it('shows everything again when switching to another figure', async () => {
+    await start();
+    bar('Groceries').click();
+    await entries('period=2026-12&categoryId=food');
+
+    await show('Balance');
+
+    await entries();
   });
 
   it('still shows the totals when nothing is in the main currency', async () => {
     await start({
       totals: [{ currency: 'GBP', spent: '24.00', earned: '0.00' }],
-      categories: [{ categoryId: 'food', currency: 'GBP', spent: '24.00' }],
+      categories: [spent('food', '24.00', 'GBP')],
     });
 
     expect(centre()).toBe('Spent €0.00 + £24.00');
@@ -175,7 +248,7 @@ describe('Summary', () => {
     await entries('period=2026-11&categoryId=food');
     (await summary('2026-11')).flush({
       totals: [{ currency: 'EUR', spent: '30.00', earned: '0.00' }],
-      categories: [euros('food', '30.00')],
+      categories: [spent('food', '30.00')],
     });
     await vi.waitFor(() => expect(centre()).toBe('Groceries €30.00 100%'));
 
@@ -201,7 +274,7 @@ describe('Summary', () => {
     expect(centre()).toBe('Spent €1,000.00');
     again.flush({
       totals: [{ currency: 'EUR', spent: '1005.00', earned: '1500.30' }],
-      categories: [euros('food', '1005.00')],
+      categories: [spent('food', '1005.00')],
     });
 
     await vi.waitFor(() => expect(centre()).toBe('Spent €1,005.00'));

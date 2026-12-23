@@ -1,6 +1,7 @@
 package io.github.tiagomcsousa.purseloop.finance.internal.web;
 
 import io.github.tiagomcsousa.purseloop.finance.internal.application.SummaryService;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryKind;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.Period;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.Summary;
 import java.util.List;
@@ -35,9 +36,10 @@ class SummaryController {
                     .toList();
             var categories = summary.categories().stream()
                     .map(category -> new CategoryResponse(
+                            category.kind(),
                             category.categoryId(),
-                            category.spent().currency().getCurrencyCode(),
-                            category.spent().amount().toPlainString()))
+                            category.total().currency().getCurrencyCode(),
+                            category.total().amount().toPlainString()))
                     .toList();
             return new SummaryResponse(totals, categories);
         }
@@ -45,5 +47,5 @@ class SummaryController {
 
     record TotalsResponse(String currency, String spent, String earned) {}
 
-    record CategoryResponse(UUID categoryId, String currency, String spent) {}
+    record CategoryResponse(EntryKind kind, UUID categoryId, String currency, String amount) {}
 }

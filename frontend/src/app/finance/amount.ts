@@ -41,6 +41,16 @@ export function formatAmount(value: string, currency: string, locale: string): s
   }).format(value as unknown as number);
 }
 
+/** With a plus or a minus, except for zero. */
+export function formatSigned(value: string, currency: string, locale: string): string {
+  return signOf(value) + formatAmount(value.replace('-', ''), currency, locale);
+}
+
+export function signOf(value: string): '−' | '+' | '' {
+  if (value.startsWith('-')) return '−';
+  return /[1-9]/.test(value) ? '+' : '';
+}
+
 /** Splits a formatted amount, so that its decimals and symbol can be shown smaller. */
 export function amountParts(
   value: string,

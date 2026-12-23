@@ -10,8 +10,8 @@ const SUMMARY = {
     { currency: 'GBP', spent: '24.00', earned: '0.00' },
   ],
   categories: [
-    { categoryId: 'c1', currency: 'EUR', spent: '30.00' },
-    { categoryId: 'c1', currency: 'GBP', spent: '24.00' },
+    { kind: 'EXPENSE', categoryId: 'c1', currency: 'EUR', amount: '30.00' },
+    { kind: 'EXPENSE', categoryId: 'c1', currency: 'GBP', amount: '24.00' },
   ],
 };
 

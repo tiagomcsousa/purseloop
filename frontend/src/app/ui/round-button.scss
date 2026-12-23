@@ -32,6 +32,15 @@ button:hover span {
   background: #ffffff4d;
 }
 
+:host(.income) span {
+  color: #08191f;
+  background: #2fbf78;
+}
+
+:host(.income) button:hover span {
+  background: #55d394;
+}
+
 :host(.main) span {
   color: #112d37;
   background: #fff;

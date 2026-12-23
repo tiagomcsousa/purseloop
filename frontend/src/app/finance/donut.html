@@ -9,9 +9,10 @@
       [attr.r]="radius"
       [attr.stroke-dasharray]="slice.dash"
       [attr.stroke-dashoffset]="slice.offset"
+      [class.fixed]="!canChoose()"
       [class.dim]="selected() && selected() !== slice.id"
       [style.stroke]="slice.colour"
-      (click)="choose.emit(slice.id)"
+      (click)="canChoose() && choose.emit(slice.id)"
     />
   }
 </svg>
