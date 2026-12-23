@@ -8,7 +8,10 @@ import { App } from '../app/app';
 import { appConfig } from '../app/app.config';
 import { LanguageService } from '../app/language/language-service';
 
-export const ME = { id: 'user-id', spaces: [{ id: 'space-id', type: 'PERSONAL', role: 'OWNER' }] };
+export const ME = {
+  id: 'user-id',
+  spaces: [{ id: 'space-id', type: 'PERSONAL', role: 'OWNER', defaultCurrency: 'EUR' }],
+};
 export const UNAVAILABLE = { status: 503, statusText: 'Unavailable' };
 
 export class FakeOidc {

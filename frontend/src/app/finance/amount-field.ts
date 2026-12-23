@@ -1,8 +1,9 @@
 import { Component, computed, inject, model, signal } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { LanguageService } from '../language/language-service';
+import { CurrentSpace } from '../space/current-space';
 import { parseAmount } from './amount';
-import { CURRENCIES, currencyName } from './currency';
+import { currencyName, currencyOptions } from './currency';
 
 @Component({
   imports: [TranslocoDirective],
@@ -14,9 +15,10 @@ export class AmountField {
   readonly amount = model.required<string>();
   readonly currency = model.required<string>();
   protected readonly locale = inject(LanguageService).locale;
+  private readonly defaultCurrency = inject(CurrentSpace).defaultCurrency;
   protected readonly left = signal(false);
   protected readonly currencyName = currencyName;
-  protected readonly currencies = computed(() => [...new Set([...CURRENCIES, this.currency()])]);
+  protected readonly currencies = currencyOptions(() => [this.defaultCurrency(), this.currency()]);
   protected readonly placeholder = computed(() =>
     new Intl.NumberFormat(this.locale(), { minimumFractionDigits: 2 }).format(0),
   );
