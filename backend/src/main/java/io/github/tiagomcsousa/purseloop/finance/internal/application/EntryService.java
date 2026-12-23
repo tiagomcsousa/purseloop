@@ -8,6 +8,7 @@ import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryDetails;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryPage;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryRepository;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.Period;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.SaveId;
 import io.github.tiagomcsousa.purseloop.shared.NotFoundException;
 import io.github.tiagomcsousa.purseloop.shared.RetryingTransactions;
 import java.util.UUID;
@@ -32,9 +33,17 @@ public class EntryService {
         return entries.findPage(spaceId, period, categoryId, cursor, PAGE_SIZE);
     }
 
-    public Entry add(UUID spaceId, EntryDetails details) {
-        return transactions.execute(
-                () -> entries.save(new Entry(spaceId, details, category(spaceId, details.categoryId()))));
+    public Entry add(UUID spaceId, SaveId saveId, EntryDetails details) {
+        return transactions.executeFindOrCreate(() -> {
+            var category = category(spaceId, details.categoryId());
+            var saved = entries.findBySaveIdAndSpaceId(saveId.value(), spaceId);
+            if (saved.isPresent()) {
+                // The user may have corrected something before trying again.
+                saved.get().change(details, category);
+                return saved.get();
+            }
+            return entries.save(new Entry(spaceId, saveId, details, category));
+        });
     }
 
     public Entry change(UUID spaceId, UUID id, EntryDetails details) {

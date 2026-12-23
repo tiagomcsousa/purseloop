@@ -5,6 +5,7 @@ import io.github.tiagomcsousa.purseloop.finance.internal.domain.CategoryColour;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.CategoryIcon;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.CategoryRepository;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryKind;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.SaveId;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.StarterCategory;
 import io.github.tiagomcsousa.purseloop.shared.NotFoundException;
 import io.github.tiagomcsousa.purseloop.shared.RetryingTransactions;
@@ -35,10 +36,19 @@ public class CategoryService {
         return all.stream().sorted(DISPLAY_ORDER).toList();
     }
 
-    public Category create(UUID spaceId, EntryKind kind, String name, CategoryIcon icon, CategoryColour colour) {
+    public Category create(
+            UUID spaceId, SaveId saveId, EntryKind kind, String name, CategoryIcon icon, CategoryColour colour) {
         // A space counts as new while it has no categories, so the starter set must exist first.
         list(spaceId);
-        return transactions.execute(() -> categories.save(new Category(spaceId, kind, name, icon, colour)));
+        return transactions.executeFindOrCreate(() -> {
+            var saved = categories.findBySaveIdAndSpaceId(saveId.value(), spaceId);
+            if (saved.isPresent()) {
+                // The user may have corrected something before trying again.
+                saved.get().change(name, icon, colour);
+                return saved.get();
+            }
+            return categories.save(new Category(spaceId, saveId, kind, name, icon, colour));
+        });
     }
 
     public Category change(UUID spaceId, UUID id, String name, CategoryIcon icon, CategoryColour colour) {

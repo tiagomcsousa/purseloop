@@ -5,6 +5,7 @@ import io.github.tiagomcsousa.purseloop.finance.internal.domain.Category;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.CategoryColour;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.CategoryIcon;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryKind;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.SaveId;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.StarterCategory;
 import java.util.List;
 import java.util.UUID;
@@ -39,8 +40,13 @@ class CategoryController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     CategoryResponse create(@PathVariable UUID spaceId, @RequestBody NewCategoryRequest request) {
-        return CategoryResponse.from(
-                categoryService.create(spaceId, request.kind(), request.name(), request.icon(), request.colour()));
+        return CategoryResponse.from(categoryService.create(
+                spaceId,
+                SaveId.parse(request.saveId()),
+                request.kind(),
+                request.name(),
+                request.icon(),
+                request.colour()));
     }
 
     @PutMapping("/{id}")
@@ -56,7 +62,7 @@ class CategoryController {
         categoryService.archive(spaceId, id);
     }
 
-    record NewCategoryRequest(EntryKind kind, String name, CategoryIcon icon, CategoryColour colour) {}
+    record NewCategoryRequest(String saveId, EntryKind kind, String name, CategoryIcon icon, CategoryColour colour) {}
 
     record CategoryRequest(String name, CategoryIcon icon, CategoryColour colour) {}
 

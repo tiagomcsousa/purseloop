@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -298,6 +299,74 @@ class EntryIntegrationTests {
     }
 
     @Test
+    void savingAgainStoresTheEntryOnceWithTheLatestDetails() {
+        var saveId = UUID.randomUUID();
+        var first = json(add(Map.of("saveId", saveId)));
+
+        assertThat(json(add(Map.of("saveId", saveId)))).isEqualTo(first);
+
+        var corrected = json(add(Map.of("saveId", saveId, "amount", "15")));
+        assertThat(corrected.get("id")).isEqualTo(first.get("id"));
+        assertThat(corrected.get("amount").asString()).isEqualTo("15.00");
+        assertThat(entries(ana, "2026-12")).containsExactly(corrected);
+    }
+
+    @Test
+    void equalEntriesFromDifferentFormsAreBothStored() {
+        add(Map.of());
+        add(Map.of());
+
+        assertThat(entries(ana, "2026-12")).hasSize(2);
+    }
+
+    @Test
+    void savingTwiceAtTheSameTimeStoresTheEntryOnce() throws Exception {
+        int calls = 4;
+        var body = entry(Map.of());
+        var start = new CyclicBarrier(calls);
+        var results = new ArrayList<Future<MvcTestResult>>();
+        try (var executor = Executors.newFixedThreadPool(calls)) {
+            for (int i = 0; i < calls; i++) {
+                results.add(executor.submit(() -> {
+                    start.await();
+                    return ana.post(ana.space("/entries"), body);
+                }));
+            }
+        }
+
+        var stored = entries(ana, "2026-12");
+        assertThat(stored).hasSize(1);
+        for (var result : results) {
+            assertThat(json(result.get())).isEqualTo(stored.getFirst());
+        }
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "nonsense", "1-1-1-1-1"})
+    void aNewEntryNeedsAValidSaveId(String saveId) {
+        var change = new HashMap<String, Object>();
+        change.put("saveId", saveId);
+
+        assertProblem(add(change), 400, "finance.save_id.invalid");
+        assertThat(entries(ana, "2026-12")).isEmpty();
+    }
+
+    @Test
+    void aSaveIdFromAnotherSpaceMeansNothing() {
+        var saveId = UUID.randomUUID();
+        var added = json(add(Map.of("saveId", saveId)));
+
+        var body =
+                entry(Map.of("saveId", saveId, "amount", "99", "categoryId", bruno.category("EXPENSE", "GROCERIES")));
+        var brunos = json(bruno.post(bruno.space("/entries"), body));
+
+        assertThat(brunos.get("id")).isNotEqualTo(added.get("id"));
+        assertThat(entries(bruno, "2026-12")).containsExactly(brunos);
+        assertThat(entries(ana, "2026-12")).containsExactly(added);
+    }
+
+    @Test
     void anotherUsersEntryCannotBeChangedOrDeleted() {
         var added = addOn("2026-12-10");
         var id = added.get("id").asString();
@@ -337,7 +406,8 @@ class EntryIntegrationTests {
                 "amount", "12.5",
                 "currency", "EUR",
                 "date", "2026-12-19",
-                "categoryId", groceries));
+                "categoryId", groceries,
+                "saveId", UUID.randomUUID()));
         entry.putAll(changes);
         return entry;
     }

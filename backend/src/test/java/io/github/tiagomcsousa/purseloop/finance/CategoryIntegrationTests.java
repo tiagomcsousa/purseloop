@@ -8,6 +8,7 @@ import io.github.tiagomcsousa.purseloop.IntegrationTest;
 import io.github.tiagomcsousa.purseloop.TestApi;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
@@ -202,6 +204,63 @@ class CategoryIntegrationTests {
     }
 
     @Test
+    void savingAgainStoresTheCategoryOnceWithTheLatestDetails() {
+        var saveId = UUID.randomUUID();
+        var first = json(create(Map.of("saveId", saveId)));
+
+        assertThat(json(create(Map.of("saveId", saveId)))).isEqualTo(first);
+
+        var corrected = json(create(Map.of("saveId", saveId, "name", "Cats")));
+        assertThat(corrected.get("id")).isEqualTo(first.get("id"));
+        assertThat(corrected.get("name").asString()).isEqualTo("Cats");
+        assertThat(categoriesOf(ana)).hasSize(13).contains(corrected);
+    }
+
+    @Test
+    void savingTwiceAtTheSameTimeStoresTheCategoryOnce() throws Exception {
+        int calls = 4;
+        var body = category(Map.of());
+        var start = new CyclicBarrier(calls);
+        var results = new ArrayList<Future<MvcTestResult>>();
+        try (var executor = Executors.newFixedThreadPool(calls)) {
+            for (int i = 0; i < calls; i++) {
+                results.add(executor.submit(() -> {
+                    start.await();
+                    return ana.post(ana.space("/categories"), body);
+                }));
+            }
+        }
+
+        var ids = new HashSet<JsonNode>();
+        for (var result : results) {
+            ids.add(json(result.get()).get("id"));
+        }
+        assertThat(ids).hasSize(1);
+        assertThat(categoriesOf(ana)).hasSize(13);
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "nonsense"})
+    void aNewCategoryNeedsAValidSaveId(String saveId) {
+        var change = new HashMap<String, Object>();
+        change.put("saveId", saveId);
+
+        assertProblem(create(change), 400, "finance.save_id.invalid");
+    }
+
+    @Test
+    void aSaveIdFromAnotherSpaceMeansNothing() {
+        var saveId = UUID.randomUUID();
+        var pets = json(create(Map.of("saveId", saveId)));
+
+        var brunos = json(bruno.post(bruno.space("/categories"), category(Map.of("saveId", saveId, "name", "Mine"))));
+
+        assertThat(brunos.get("id")).isNotEqualTo(pets.get("id"));
+        assertThat(find(ana, pets.get("id").asString())).isEqualTo(pets);
+    }
+
+    @Test
     void anotherUsersCategoriesCannotBeCreatedChangedOrArchived() {
         var groceries = bruno.category("EXPENSE", "GROCERIES");
         var before = categoriesOf(bruno);
@@ -223,13 +282,25 @@ class CategoryIntegrationTests {
     private static Map<String, Object> category(Map<String, Object> changes) {
         var category =
                 new HashMap<String, Object>(Map.of("kind", "EXPENSE", "name", "Pets", "icon", "PAW", "colour", "RED"));
+        category.put("saveId", UUID.randomUUID());
         category.putAll(changes);
         return category;
     }
 
     private static Map<String, Object> entry(String categoryId) {
         return Map.of(
-                "kind", "EXPENSE", "amount", "5", "currency", "EUR", "date", "2026-12-10", "categoryId", categoryId);
+                "kind",
+                "EXPENSE",
+                "amount",
+                "5",
+                "currency",
+                "EUR",
+                "date",
+                "2026-12-10",
+                "categoryId",
+                categoryId,
+                "saveId",
+                UUID.randomUUID());
     }
 
     private static JsonNode find(TestApi.Person person, String id) {

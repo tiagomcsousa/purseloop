@@ -197,6 +197,7 @@ describe('Entries', () => {
 
       const call = await save();
       expect(call.request.body).toEqual({
+        saveId: expect.any(String),
         kind: 'EXPENSE',
         amount: '12.5',
         currency: 'EUR',
@@ -371,6 +372,36 @@ describe('Entries', () => {
         );
         await app.shows('Café Sol');
       });
+    });
+
+    it('sends the same save ID when trying again, and a new one for the next entry', async () => {
+      await start();
+      const saveId = async () => {
+        await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+        saveButton().click();
+        const call = await save();
+        return { call, id: call.request.body.saveId as string };
+      };
+      const fill = async () => {
+        await openForm();
+        app.clickInSheet('Groceries');
+        app.type('Amount', '12.50');
+      };
+      await fill();
+      const lost = await saveId();
+      lost.call.error(new ProgressEvent('error'));
+      await app.sheetShows('We could not save it.');
+
+      app.type('Amount', '15');
+      const retried = await saveId();
+      expect(retried.id).toBe(lost.id);
+      expect(retried.call.request.body.amount).toBe('15');
+      retried.call.flush({ ...SHOP, amount: '15.00' });
+      (await list('2026-12')).flush(page([{ ...SHOP, amount: '15.00' }]));
+      await vi.waitFor(() => expect(app.sheet()).toBeNull());
+
+      await fill();
+      expect((await saveId()).id).not.toBe(lost.id);
     });
 
     it('keeps what was typed when saving fails', async () => {

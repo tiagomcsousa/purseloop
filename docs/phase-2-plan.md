@@ -19,7 +19,7 @@ Each ticket is one pull request and works from the database to the screen. Finis
 | [#22](https://github.com/tiagomcsousa/purseloop/issues/22) ✅ | **Category suggestions** | #17 |
 | [#23](https://github.com/tiagomcsousa/purseloop/issues/23) ✅ | **Default currency** of a space | #17, #20 |
 | [#31](https://github.com/tiagomcsousa/purseloop/issues/31) ✅ | **More category icons,** in groups | #18 |
-| [#28](https://github.com/tiagomcsousa/purseloop/issues/28) | **Saving again after a lost response** stores it only once | #18, #23 |
+| [#28](https://github.com/tiagomcsousa/purseloop/issues/28) ✅ | **Saving again after a lost response** stores it only once | #18, #23 |
 
 ## Decided for Phase 2
 
@@ -31,6 +31,7 @@ Each ticket is one pull request and works from the database to the screen. Finis
 - **The central space filter comes before any finance endpoint** ([ADR-0003](adr/0003-tenancy-personal-space-and-groups.md)). By default, Hibernate filters do not apply when an entity is loaded by its ID, so code and tests cover that case.
 - **`finance` depends on `identity`, never the other way round.** A space's starter categories are created the first time they are needed, not at sign-in.
 - **One home screen without a menu:** a gradient header with the summary, round action buttons, then the entries. This is the result of a design round with prototypes, which are not published.
+- **Saving again stores nothing twice.** Each form has a save ID, so the backend recognises a repeated save. If the user changed something before trying again, the latest version wins.
 - **Two places to test:** the HTTP API against real PostgreSQL, and the rendered app with a fake API.
 
 ## Left out

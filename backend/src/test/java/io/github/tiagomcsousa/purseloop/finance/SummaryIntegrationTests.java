@@ -9,6 +9,7 @@ import io.github.tiagomcsousa.purseloop.IntegrationTest;
 import io.github.tiagomcsousa.purseloop.TestApi;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -117,8 +118,19 @@ class SummaryIntegrationTests {
     }
 
     private void add(String kind, String amount, String currency, String date, String categoryId) {
-        var entry =
-                Map.of("kind", kind, "amount", amount, "currency", currency, "date", date, "categoryId", categoryId);
+        var entry = Map.of(
+                "kind",
+                kind,
+                "amount",
+                amount,
+                "currency",
+                currency,
+                "date",
+                date,
+                "categoryId",
+                categoryId,
+                "saveId",
+                UUID.randomUUID());
         assertThat(ana.post(ana.space("/entries"), entry)).hasStatus(201);
     }
 

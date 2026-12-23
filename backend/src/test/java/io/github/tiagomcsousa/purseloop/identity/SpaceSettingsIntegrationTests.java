@@ -66,7 +66,8 @@ class SpaceSettingsIntegrationTests {
                 "amount", "5",
                 "currency", "EUR",
                 "date", "2026-12-10",
-                "categoryId", ana.category("EXPENSE", "GROCERIES"));
+                "categoryId", ana.category("EXPENSE", "GROCERIES"),
+                "saveId", UUID.randomUUID());
         var added = json(ana.post(ana.space("/entries"), entry));
 
         change(ana, ana, "GBP");
