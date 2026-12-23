@@ -1,17 +1,11 @@
-// The names get a line of their own in the form, below the field and whatever is next to it.
 :host {
-  display: contents;
-}
-
-input {
-  flex: 1 1 0;
-  width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
 }
 
 [role='listbox'] {
   display: flex;
-  flex: 0 0 100%;
-  order: 1;
   gap: 8px;
   overflow-x: auto;
   scrollbar-width: none;

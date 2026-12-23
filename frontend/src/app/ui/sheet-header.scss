@@ -23,6 +23,6 @@ button {
   border-radius: 50%;
   font-size: 24px;
   color: inherit;
-  background: var(--pl-color-card);
+  background: var(--pl-button-background, var(--pl-color-card));
   cursor: pointer;
 }

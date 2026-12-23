@@ -183,6 +183,7 @@
   },
   "entries": {
     "add": "Add entry",
+    "addAmount": "Add",
     "edit": "Edit entry",
     "kindOfEntry": "Kind of entry",
     "kind": {
@@ -202,8 +203,8 @@
       "known": "Names you have used"
     },
     "date": "Date",
-    "description": "Description",
-    "descriptionHint": "Description (optional)",
+    "note": "Note",
+    "noteHint": "Note (optional)",
     "save": "Save",
     "delete": "Delete",
     "confirmDelete": "Delete this entry? This cannot be undone.",
@@ -230,6 +231,11 @@
     },
     "today": "Today",
     "yesterday": "Yesterday",
+    "other": "Other",
+    "otherDay": "Other day",
+    "chooseDay": "Choose a day",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
     "empty": "Nothing here yet.",
     "emptyYear": "No entries in {{year}}.",
     "loadFailed": "We could not load your entries. Check your connection and try again.",
@@ -256,7 +262,7 @@
         "counterparty_too_long": "The name can have up to 100 characters.",
         "date_missing": "Choose a date.",
         "date_out_of_range": "Choose a date between 1900 and 2999.",
-        "description_too_long": "The description can have up to 200 characters.",
+        "description_too_long": "The note can have up to 200 characters.",
         "kind_missing": "Choose expense or income.",
         "category_archived": "This category was removed. Choose another one.",
         "not_found": "This entry no longer exists. It may have been deleted somewhere else."

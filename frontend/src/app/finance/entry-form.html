@@ -1,75 +1,86 @@
 <form *transloco="let t" (submit)="$event.preventDefault(); save()">
-  <pl-sheet-header>
-    <div class="kinds" role="group" [attr.aria-label]="t('entries.kindOfEntry')">
-      @for (each of kinds; track each) {
-        <button type="button" [attr.aria-pressed]="kind() === each" (click)="chooseKind(each)">
-          {{ t('entries.kind.' + each) }}
-        </button>
-      }
-    </div>
-  </pl-sheet-header>
-
-  <pl-category-picker
-    [kind]="kind()"
-    [selected]="categoryId()"
-    (picked)="pickedCategoryId.set($event)"
-    [suggested]="!!suggestedCategory()"
-    [original]="entry()?.categoryId"
-  />
-  <p class="announcement" role="status">
-    @if (suggestedCategory(); as category) {
-      {{ t('entries.suggestedCategory', { name: categoryName(category, t) }) }}
-    }
-  </p>
-  <pl-amount-field [(amount)]="amount" [(currency)]="currency" />
-  <div class="pl-line names">
-    <pl-counterparty-field [kind]="kind()" [(counterparty)]="counterparty" />
-    <input
-      class="pl-field date"
-      type="date"
-      required
-      [min]="firstDate"
-      [max]="lastDate"
-      [attr.aria-label]="t('entries.date')"
-      [value]="date()"
-      (input)="date.set($any($event.target).value)"
+  <div class="pl-hero">
+    <pl-sheet-header>
+      <div class="kinds" role="group" [attr.aria-label]="t('entries.kindOfEntry')">
+        @for (each of kinds; track each) {
+          <button type="button" [attr.aria-pressed]="kind() === each" (click)="chooseKind(each)">
+            {{ t('entries.kind.' + each) }}
+          </button>
+        }
+      </div>
+    </pl-sheet-header>
+    <pl-amount-field
+      [class.pl-focus-first]="!entry()"
+      [(amount)]="amount"
+      [(currency)]="currency"
     />
   </div>
-  <input
-    class="pl-field"
-    maxlength="200"
-    autocomplete="off"
-    [placeholder]="t('entries.descriptionHint')"
-    [attr.aria-label]="t('entries.description')"
-    [value]="description()"
-    (input)="description.set($any($event.target).value)"
-  />
 
-  @if (failure(); as failure) {
-    <p class="failure" role="alert">{{ t(failure) }}</p>
-  }
-  @if (confirming()) {
-    <pl-confirmation
-      [question]="t('entries.confirmDelete')"
-      [action]="t('entries.yesDelete')"
-      [busy]="saving()"
-      (confirmed)="remove()"
-      (cancelled)="keep()"
-    />
-  } @else {
-    <button class="save" type="submit" [disabled]="!details() || saving()">
-      {{ t('entries.save') }} {{ amountToSave() }}
-    </button>
-    @if (entry()) {
-      <button
-        #deleteButton
-        class="delete"
-        type="button"
-        [disabled]="saving()"
-        (click)="confirming.set(true)"
-      >
-        {{ t('entries.delete') }}
-      </button>
+  <div class="body" [class.choosing]="choosingDate()">
+    @if (choosingDate()) {
+      <pl-day-calendar
+        role="dialog"
+        [attr.aria-label]="t('entries.chooseDay')"
+        [date]="date()"
+        (picked)="closeCalendar($event)"
+        (cancelled)="closeCalendar()"
+      />
     }
-  }
+    <div class="fields" [inert]="choosingDate()">
+      <pl-counterparty-field [kind]="kind()" [(counterparty)]="counterparty" />
+      <pl-category-picker
+        [kind]="kind()"
+        [selected]="categoryId()"
+        (picked)="pickedCategoryId.set($event)"
+        [suggested]="!!suggestedCategory()"
+        [original]="entry()?.categoryId"
+      />
+      <p class="announcement" role="status">
+        @if (suggestedCategory(); as category) {
+          {{ t('entries.suggestedCategory', { name: categoryName(category, t) }) }}
+        }
+      </p>
+      <pl-date-field [(date)]="date" (otherChosen)="choosingDate.set(true)" />
+      <div class="pl-icon-field">
+        <ion-icon aria-hidden="true" [icon]="noteIcon" />
+        <input
+          class="pl-field"
+          maxlength="200"
+          autocomplete="off"
+          [placeholder]="t('entries.noteHint')"
+          [attr.aria-label]="t('entries.note')"
+          [value]="description()"
+          (input)="description.set($any($event.target).value)"
+        />
+      </div>
+
+      @if (failure(); as failure) {
+        <p class="failure" role="alert">{{ t(failure) }}</p>
+      }
+      @if (confirming()) {
+        <pl-confirmation
+          [question]="t('entries.confirmDelete')"
+          [action]="t('entries.yesDelete')"
+          [busy]="saving()"
+          (confirmed)="remove()"
+          (cancelled)="keep()"
+        />
+      } @else {
+        <button class="save" type="submit" [disabled]="!details() || saving()">
+          {{ t(entry() ? 'entries.save' : 'entries.addAmount') }} {{ amountToSave() }}
+        </button>
+        @if (entry()) {
+          <button
+            #deleteButton
+            class="delete"
+            type="button"
+            [disabled]="saving()"
+            (click)="confirming.set(true)"
+          >
+            {{ t('entries.delete') }}
+          </button>
+        }
+      }
+    </div>
+  </div>
 </form>

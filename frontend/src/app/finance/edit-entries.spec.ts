@@ -105,8 +105,9 @@ describe('Editing entries', () => {
     expect(app.field('Valor').value).toBe('1234,50');
     expect(app.field('Moeda').value).toBe('EUR');
     expect(app.field('Onde').value).toBe('Mercado Azul');
-    expect(app.field('Data').value).toBe('2026-12-19');
-    expect(app.field('Descrição').value).toBe('Weekly shopping');
+    const day = app.sheet()!.querySelector<HTMLElement>('pl-date-field [aria-pressed="true"]');
+    expect(app.text(day).trim()).toBe('Ontem');
+    expect(app.field('Nota').value).toBe('Weekly shopping');
     expect(chosen()).toBe('Supermercado');
     await save();
     expect((await sent('PUT')).request.body).toEqual(SHOP_DETAILS);
@@ -155,11 +156,22 @@ describe('Editing entries', () => {
     expect(saveButton().disabled).toBe(true);
   });
 
+  it('stops at the first date that an entry can have', async () => {
+    await start({ ...SHOP, date: '1900-01-15' });
+    await open();
+
+    app.clickInSheet('Other day, Jan 15, 1900');
+
+    const month = (label: string) => app.field(label) as unknown as HTMLButtonElement;
+    await vi.waitFor(() => expect(month('Previous month').disabled).toBe(true));
+    expect(month('Next month').disabled).toBe(false);
+  });
+
   it('says where an entry went when it moves to another month', async () => {
     await start(SHOP, BUS);
     await open();
 
-    app.type('Date', '2027-02-03');
+    await app.chooseDate('2027-02-03');
     await save();
     (await sent('PUT')).flush({ ...SHOP, date: '2027-02-03' });
 

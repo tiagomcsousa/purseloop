@@ -42,6 +42,8 @@
   /* Unreadable on white: use it only as a background, with the accent text on top. */
   --pl-color-accent: #ffb86b;
   --pl-color-accent-text: #112d37;
+  --pl-color-income: #2fbf78;
+  --pl-color-income-text: #08191f;
 
   --pl-category-blue: #257de0;
   --pl-category-orange: #f47230;
@@ -108,6 +110,38 @@
   &::placeholder {
     color: var(--pl-color-muted);
     opacity: 1;
+  }
+}
+
+.pl-icon-field {
+  position: relative;
+
+  > ion-icon {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    font-size: 20px;
+    color: var(--pl-color-muted);
+    pointer-events: none;
+  }
+
+  > .pl-field {
+    padding-left: 44px;
+  }
+}
+
+/* The top of a sheet, dark in both themes. */
+.pl-hero {
+  --pl-button-background: #ffffff24;
+
+  padding: 16px 16px 18px;
+  color: #fff;
+  background:
+    radial-gradient(70% 150px at 100% 0%, #ffb86b66, transparent 75%),
+    linear-gradient(180deg, #1d5262, #123440);
+
+  :focus-visible {
+    outline-color: #fff;
   }
 }
 

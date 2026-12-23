@@ -33,8 +33,8 @@ button:hover span {
 }
 
 :host(.income) span {
-  color: #08191f;
-  background: #2fbf78;
+  color: var(--pl-color-income-text);
+  background: var(--pl-color-income);
 }
 
 :host(.income) button:hover span {

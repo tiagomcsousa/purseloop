@@ -191,7 +191,7 @@ describe('Entries', () => {
       app.clickInSheet('Groceries');
       app.type('Amount', '12,5');
       app.type('Where', ' Mercado Azul ');
-      app.type('Description', 'Weekly shopping');
+      app.type('Note', 'Weekly shopping');
       await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
       saveButton().click();
 
@@ -285,9 +285,7 @@ describe('Entries', () => {
       await openForm();
       app.clickInSheet('Groceries');
       app.type('Amount', '10');
-      app.type('Date', '');
-      await vi.waitFor(() => expect(saveButton().disabled).toBe(true));
-      app.type('Date', '2027-02-03');
+      await app.chooseDate('2027-02-03');
       await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
       saveButton().click();
 
@@ -296,6 +294,89 @@ describe('Entries', () => {
       call.flush({ ...SHOP, date: '2027-02-03' });
 
       await app.toasts('Expense added to February 2027');
+    });
+
+    describe('choosing the day', () => {
+      const days = () => app.sheet()!.querySelector<HTMLElement>('pl-date-field')!;
+      const chosen = () => days().querySelector('[aria-pressed="true"]')?.textContent?.trim();
+      const calendar = () => app.sheet()!.querySelector<HTMLElement>('pl-day-calendar');
+      const focused = (label: string) =>
+        vi.waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe(label));
+      const press = (key: string, shiftKey = false) =>
+        document.activeElement!.dispatchEvent(
+          new KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true }),
+        );
+      const openCalendar = async () => {
+        await start();
+        await openForm();
+        await focused('Amount');
+        app.click('Other day', days());
+      };
+
+      it('starts with today, and offers yesterday and other days', async () => {
+        await start();
+        await openForm();
+        expect(chosen()).toBe('Today');
+
+        app.click('Yesterday', days());
+        await vi.waitFor(() => expect(chosen()).toBe('Yesterday'));
+
+        await app.chooseDate('2026-12-12');
+        await vi.waitFor(() => expect(chosen()).toBe('Dec 12'));
+
+        await app.chooseDate('2025-12-12');
+        await vi.waitFor(() => expect(chosen()).toBe('Dec 12, 2025'));
+      });
+
+      it('moves between days, weeks, months and years with the keyboard', async () => {
+        await openCalendar();
+        await focused('Sunday, December 20 2026');
+
+        for (const [key, label] of [
+          ['ArrowLeft', 'Saturday, December 19 2026'],
+          ['ArrowDown', 'Saturday, December 26 2026'],
+          ['Home', 'Monday, December 21 2026'],
+          ['End', 'Sunday, December 27 2026'],
+          ['ArrowUp', 'Sunday, December 20 2026'],
+          ['PageDown', 'Wednesday, January 20 2027'],
+          ['PageUp', 'Sunday, December 20 2026'],
+        ]) {
+          press(key);
+          await focused(label);
+        }
+        press('PageUp', true);
+        await focused('Saturday, December 20 2025');
+
+        (document.activeElement as HTMLElement).click();
+
+        await vi.waitFor(() => expect(chosen()).toBe('Dec 20, 2025'));
+        await focused('Other day, Dec 20, 2025');
+      });
+
+      it('keeps the day when the calendar is closed without choosing', async () => {
+        await openCalendar();
+        await focused('Sunday, December 20 2026');
+        press('ArrowLeft');
+        await focused('Saturday, December 19 2026');
+
+        press('Escape');
+
+        await vi.waitFor(() => expect(calendar()).toBeNull());
+        expect(app.sheet()).not.toBeNull();
+        expect(chosen()).toBe('Today');
+        await focused('Other day');
+      });
+
+      it('is translated, with weeks from Monday', async () => {
+        await openCalendar();
+        await focused('Sunday, December 20 2026');
+        await app.chooseLanguage('pt');
+
+        await vi.waitFor(() => expect(app.text(calendar())).toContain('dezembro de 2026'));
+        const headers = calendar()!.querySelectorAll('[role="columnheader"]');
+        expect(headers[0].getAttribute('aria-label')).toBe('segunda-feira');
+        expect(headers[6].getAttribute('aria-label')).toBe('domingo');
+      });
     });
 
     it('clears the category when the kind changes', async () => {

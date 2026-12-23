@@ -183,6 +183,7 @@
   },
   "entries": {
     "add": "Adicionar registo",
+    "addAmount": "Adicionar",
     "edit": "Editar registo",
     "kindOfEntry": "Tipo de registo",
     "kind": {
@@ -202,8 +203,8 @@
       "known": "Nomes já usados"
     },
     "date": "Data",
-    "description": "Descrição",
-    "descriptionHint": "Descrição (opcional)",
+    "note": "Nota",
+    "noteHint": "Nota (opcional)",
     "save": "Guardar",
     "delete": "Eliminar",
     "confirmDelete": "Eliminar este registo? Não é possível recuperá-lo.",
@@ -230,6 +231,11 @@
     },
     "today": "Hoje",
     "yesterday": "Ontem",
+    "other": "Outro",
+    "otherDay": "Outro dia",
+    "chooseDay": "Escolher um dia",
+    "previousMonth": "Mês anterior",
+    "nextMonth": "Mês seguinte",
     "empty": "Ainda não há registos.",
     "emptyYear": "Sem registos em {{year}}.",
     "loadFailed": "Não foi possível carregar os registos. Verifique a ligação e tente novamente.",
@@ -256,7 +262,7 @@
         "counterparty_too_long": "O nome pode ter até 100 caracteres.",
         "date_missing": "Escolha uma data.",
         "date_out_of_range": "Escolha uma data entre 1900 e 2999.",
-        "description_too_long": "A descrição pode ter até 200 caracteres.",
+        "description_too_long": "A nota pode ter até 200 caracteres.",
         "kind_missing": "Escolha despesa ou receita.",
         "category_archived": "Esta categoria foi removida. Escolha outra.",
         "not_found": "Este registo já não existe. Pode ter sido eliminado noutro lugar."
