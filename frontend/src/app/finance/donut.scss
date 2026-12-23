@@ -25,6 +25,10 @@ circle {
   }
 }
 
+.fixed {
+  pointer-events: none;
+}
+
 .dim {
   opacity: 0.25;
 }

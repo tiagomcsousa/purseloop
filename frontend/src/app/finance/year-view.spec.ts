@@ -25,7 +25,7 @@ const entry = (id: string, date: string) => ({
 });
 const spent = (amount: string) => ({
   totals: [{ currency: 'EUR', spent: amount, earned: '0.00' }],
-  categories: [{ categoryId: 'food', currency: 'EUR', spent: amount }],
+  categories: [{ kind: 'EXPENSE', categoryId: 'food', currency: 'EUR', amount }],
 });
 const ENTRIES = '/api/spaces/space-id/entries';
 const SUMMARY = '/api/spaces/space-id/summary';

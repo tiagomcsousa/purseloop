@@ -38,6 +38,10 @@ _Avoid_: cost, debit, payment
 An entry for money received. Its amount is positive.
 _Avoid_: revenue, credit, earning
 
+**Balance**:
+What was earned minus what was spent in a month or a year, for each currency. It says nothing about the money in a bank account, or about what people in a group owe each other.
+_Avoid_: difference, left, savings
+
 **Category**:
 What an entry was for, such as groceries or salary. It belongs to one space and is for expenses or for incomes, never both.
 _Avoid_: tag, label, type

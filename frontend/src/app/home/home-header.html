@@ -19,7 +19,7 @@
       <pl-round-button class="main" [icon]="expenseIcon" (click)="forms.add('EXPENSE')">
         {{ t('entries.kind.EXPENSE') }}
       </pl-round-button>
-      <pl-round-button [icon]="incomeIcon" (click)="forms.add('INCOME')">
+      <pl-round-button class="income" [icon]="incomeIcon" (click)="forms.add('INCOME')">
         {{ t('entries.kind.INCOME') }}
       </pl-round-button>
       <pl-round-button [icon]="categoriesIcon" (click)="openCategories()">

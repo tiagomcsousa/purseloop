@@ -51,18 +51,22 @@ class SummaryIntegrationTests {
     }
 
     @Test
-    void spendingIsSplitByCategoryLargestFirst() {
+    void expensesAndThenIncomesAreSplitByCategoryLargestFirst() {
         spend("10.00", "EUR", "2026-12-01", groceries);
         spend("5.50", "EUR", "2026-12-02", groceries);
         spend("40.00", "EUR", "2026-12-03", health);
         spend("3.00", "GBP", "2026-12-03", groceries);
+        var gifts = ana.category("INCOME", "GIFTS");
+        add("INCOME", "60.00", "EUR", "2026-12-14", gifts);
         earn("1500.00", "EUR", "2026-12-15");
 
         assertThat(categories(summary(ana)))
                 .containsExactly(
-                        tuple(health, "EUR", "40.00"),
-                        tuple(groceries, "EUR", "15.50"),
-                        tuple(groceries, "GBP", "3.00"));
+                        tuple("EXPENSE", health, "EUR", "40.00"),
+                        tuple("EXPENSE", groceries, "EUR", "15.50"),
+                        tuple("EXPENSE", groceries, "GBP", "3.00"),
+                        tuple("INCOME", salary, "EUR", "1500.00"),
+                        tuple("INCOME", gifts, "EUR", "60.00"));
     }
 
     @Test
@@ -72,7 +76,7 @@ class SummaryIntegrationTests {
         spend("4.00", "EUR", "2026-12-31", groceries);
         spend("8.00", "EUR", "2027-01-01", groceries);
 
-        assertThat(categories(summary(ana))).containsExactly(tuple(groceries, "EUR", "6.00"));
+        assertThat(categories(summary(ana))).containsExactly(tuple("EXPENSE", groceries, "EUR", "6.00"));
     }
 
     @Test
@@ -82,7 +86,7 @@ class SummaryIntegrationTests {
         spend("4.00", "EUR", "2026-12-31", groceries);
         spend("8.00", "EUR", "2027-01-01", groceries);
 
-        assertThat(categories(summary(ana, "2026"))).containsExactly(tuple(groceries, "EUR", "6.00"));
+        assertThat(categories(summary(ana, "2026"))).containsExactly(tuple("EXPENSE", groceries, "EUR", "6.00"));
     }
 
     @Test
@@ -90,7 +94,7 @@ class SummaryIntegrationTests {
         spend("999999999999.99", "EUR", "2026-12-01", groceries);
         spend("999999999999.99", "EUR", "2026-12-01", groceries);
 
-        assertThat(categories(summary(ana))).containsExactly(tuple(groceries, "EUR", "1999999999999.98"));
+        assertThat(categories(summary(ana))).containsExactly(tuple("EXPENSE", groceries, "EUR", "1999999999999.98"));
     }
 
     @Test
@@ -153,9 +157,10 @@ class SummaryIntegrationTests {
         return summary.get("categories")
                 .valueStream()
                 .map(category -> tuple(
+                        category.get("kind").asString(),
                         category.get("categoryId").asString(),
                         category.get("currency").asString(),
-                        category.get("spent").asString()))
+                        category.get("amount").asString()))
                 .toList();
     }
 }

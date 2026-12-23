@@ -2,6 +2,7 @@ import type { CategoryIconKey } from './category-icons';
 
 export type EntryKind = 'EXPENSE' | 'INCOME';
 
+/** Neighbours in this order can be told apart by colour-blind users. */
 export const CATEGORY_COLOURS = [
   'BLUE',
   'ORANGE',

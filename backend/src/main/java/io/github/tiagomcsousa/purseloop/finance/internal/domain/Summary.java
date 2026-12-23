@@ -8,11 +8,11 @@ import java.util.List;
 import java.util.UUID;
 
 /** Totals are separate for each currency and never added together (ADR-0014). */
-public record Summary(List<CurrencyTotals> totals, List<CategorySpending> categories) {
+public record Summary(List<CurrencyTotals> totals, List<CategorySummary> categories) {
 
     public record CurrencyTotals(Money spent, Money earned) {}
 
-    public record CategorySpending(UUID categoryId, Money spent) {}
+    public record CategorySummary(EntryKind kind, UUID categoryId, Money total) {}
 
     public static Summary of(List<CategoryTotal> categoryTotals) {
         var totals = categoryTotals.stream()
@@ -23,15 +23,15 @@ public record Summary(List<CurrencyTotals> totals, List<CategorySpending> catego
                         sum(categoryTotals, currency, EntryKind.EXPENSE),
                         sum(categoryTotals, currency, EntryKind.INCOME)))
                 .toList();
-        var spending = categoryTotals.stream()
-                .filter(total -> total.kind() == EntryKind.EXPENSE)
-                .sorted(Comparator.comparing(
-                                (CategoryTotal total) -> total.currency().getCurrencyCode())
+        var categories = categoryTotals.stream()
+                .sorted(Comparator.comparing(CategoryTotal::kind)
+                        .thenComparing(total -> total.currency().getCurrencyCode())
                         .thenComparing(CategoryTotal::amount, Comparator.reverseOrder())
                         .thenComparing(CategoryTotal::categoryId))
-                .map(total -> new CategorySpending(total.categoryId(), new Money(total.amount(), total.currency())))
+                .map(total -> new CategorySummary(
+                        total.kind(), total.categoryId(), new Money(total.amount(), total.currency())))
                 .toList();
-        return new Summary(totals, spending);
+        return new Summary(totals, categories);
     }
 
     private static Money sum(List<CategoryTotal> totals, Currency currency, EntryKind kind) {

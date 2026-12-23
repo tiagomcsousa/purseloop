@@ -5,7 +5,8 @@
     <div class="body">
       <div class="ring" [style.--length]="centreLength()">
         <pl-donut
-          [spending]="store.spending()"
+          [parts]="donut()"
+          [canChoose]="figure() !== 'balance'"
           [selected]="store.selected()?.category?.id"
           (choose)="filter.toggle($event)"
         />
@@ -14,7 +15,7 @@
             @if (store.selected(); as selected) {
               {{ categoryName(selected.category, t) }}
             } @else {
-              {{ t('summary.spent') }}
+              {{ t('summary.' + figure()) }}
             }
           </small>
           <strong>
@@ -24,82 +25,107 @@
           </strong>
           @if (store.selected(); as selected) {
             <small>{{ share(selected.share) }}</small>
-          } @else if (fitsInCentre()) {
-            @for (amount of otherSpent(); track $index) {
-              <small>+ {{ amount }}</small>
-            }
           } @else {
-            <small>{{ t('summary.moreCurrencies', { count: otherSpent().length }) }}</small>
+            @if (figure() === 'balance' && kept(); as kept) {
+              <small>{{ t('summary.kept', { share: kept }) }}</small>
+            }
+            @if (fitsInCentre()) {
+              @for (amount of others(); track $index) {
+                <small>{{ figure() === 'balance' ? amount : '+ ' + amount }}</small>
+              }
+            } @else {
+              <small>{{ t('summary.moreCurrencies', { count: others().length }) }}</small>
+            }
           }
         </div>
       </div>
 
       <div class="details">
-        <dl>
-          <div>
-            <dt>{{ t('summary.earned') }}</dt>
-            <dd class="earned">{{ earned() }}</dd>
-            @for (amount of otherEarned(); track $index) {
-              <dd class="other">+ {{ amount }}</dd>
-            }
-          </div>
-          <div>
-            <dt>{{ t('summary.difference') }}</dt>
-            <dd>{{ difference() }}</dd>
-          </div>
-        </dl>
-        @if (!fitsInCentre()) {
-          <p class="also">{{ t('summary.alsoSpent', { amounts: otherSpent().join(' · ') }) }}</p>
-        }
-
-        <div class="bars">
-          @for (row of store.spending(); track row.category.id) {
-            @let name = categoryName(row.category, t);
-            @let isSelected = filter.id() === row.category.id;
+        <div class="tabs" role="group" [attr.aria-label]="t('summary.show')">
+          @for (tab of tabs(); track tab.figure) {
             <button
               type="button"
-              [class.extra]="$index >= shortList && !expanded() && !isSelected"
-              [class.dim]="filter.id() && !isSelected"
-              [attr.aria-label]="name + ', ' + money(row.spent) + ', ' + share(row.share)"
-              [attr.aria-pressed]="isSelected"
-              (click)="filter.toggle(row.category.id)"
+              [attr.aria-pressed]="figure() === tab.figure"
+              [class]="tab.figure"
+              [class.overspent]="tab.figure === 'balance' && overspent()"
+              [style.--length]="tab.amount.length"
+              (click)="show(tab.figure)"
             >
-              <pl-category-icon [category]="row.category" />
-              <span class="label">
-                <span class="name">{{ name }}</span>
-                <b>{{ money(row.spent) }}</b>
-                <i
-                  [style.width.%]="(row.share / store.spending()[0].share) * 100"
-                  [style.background]="
-                    'var(--pl-category-' + row.category.colour.toLowerCase() + ')'
-                  "
-                ></i>
-              </span>
+              {{ t('summary.' + tab.figure) }} <b>{{ tab.amount }}</b>
             </button>
-          } @empty {
-            <p>
-              {{
-                store.others().length
-                  ? t('summary.noExpensesIn', { currency: store.currency() })
-                  : t('summary.noExpenses')
-              }}
-            </p>
           }
         </div>
-        @if (store.spending().length > shortList) {
-          <button
-            type="button"
-            class="more"
-            [attr.aria-expanded]="expanded()"
-            (click)="expanded.set(!expanded())"
-          >
-            {{
-              expanded()
-                ? t('summary.showLess')
-                : t('summary.allCategories', { count: store.spending().length })
-            }}
-            <ion-icon aria-hidden="true" [icon]="moreIcon" />
-          </button>
+        @if (!fitsInCentre()) {
+          <p class="also">
+            {{ t('summary.also.' + figure(), { amounts: others().join(' · ') }) }}
+          </p>
+        }
+
+        @if (figure() === 'balance') {
+          <dl>
+            @for (row of versus(); track row.figure) {
+              <div>
+                <dt>{{ t('summary.' + row.figure) }}</dt>
+                <dd>{{ row.amount }}</dd>
+                <dd class="bar">
+                  <i
+                    [style.width.%]="row.length * 100"
+                    [style.background]="'var(--' + row.figure + ')'"
+                  ></i>
+                </dd>
+              </div>
+            }
+          </dl>
+        } @else {
+          <div class="bars">
+            @for (row of shares(); track row.category.id) {
+              @let name = categoryName(row.category, t);
+              @let isSelected = filter.id() === row.category.id;
+              <button
+                type="button"
+                [class.extra]="$index >= shortList && !expanded() && !isSelected"
+                [class.dim]="filter.id() && !isSelected"
+                [attr.aria-label]="name + ', ' + money(row.amount) + ', ' + share(row.share)"
+                [attr.aria-pressed]="isSelected"
+                (click)="filter.toggle(row.category.id)"
+              >
+                <pl-category-icon [category]="row.category" />
+                <span class="label">
+                  <span class="name">{{ name }}</span>
+                  <b>{{ money(row.amount) }}</b>
+                  <i
+                    [style.width.%]="(row.share / shares()[0].share) * 100"
+                    [style.background]="
+                      'var(--pl-category-' + row.category.colour.toLowerCase() + ')'
+                    "
+                  ></i>
+                </span>
+              </button>
+            } @empty {
+              <p>
+                {{
+                  others().length
+                    ? t('summary.noneIn.' + figure(), { currency: store.currency() })
+                    : t('summary.none.' + figure())
+                }}
+              </p>
+            }
+          </div>
+          @if (shares().length > shortList) {
+            <button
+              type="button"
+              class="more"
+              [attr.aria-expanded]="expanded()"
+              (click)="expanded.set(!expanded())"
+            >
+              {{
+                expanded()
+                  ? t('summary.showLess')
+                  : t('summary.allCategories', { count: shares().length })
+              }}
+              <ion-icon aria-hidden="true" [icon]="moreIcon" />
+            </button>
+          }
         }
       </div>
     </div>

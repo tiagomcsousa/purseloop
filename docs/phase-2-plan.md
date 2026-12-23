@@ -23,7 +23,7 @@ Each ticket is one pull request and works from the database to the screen. Finis
 
 ## Decided for Phase 2
 
-- **No accounts or balances.** Purseloop records what was spent and earned, not where the money is.
+- **No accounts.** Purseloop records what was spent and earned, not where the money is. The balance is only one minus the other.
 - **Amounts are always positive.** For a refund, the user lowers the expense's amount or deletes it.
 - **Deletion is permanent.** There is no trash or history.
 - **Totals are separate for each currency:** [ADR-0014](adr/0014-separate-totals-per-currency.md).
@@ -41,7 +41,7 @@ Groups will reuse these screens, so they changed first. Each row is one pull req
 | Improvement | Done |
 |---|---|
 | **Top of the home screen:** the month is the title and opens a calendar of months, and a settings button replaces the initials | ✅ |
-| **Summary:** one donut that switches between spent, earned and balance | |
+| **Summary:** one donut that switches between spent, earned and balance | ✅ |
 | **Entry form:** the amount first, and our own calendar | |
 | **Settings:** the user on top, a list of currencies and a language switch | |
 

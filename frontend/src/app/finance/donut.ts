@@ -1,48 +1,37 @@
 import { Component, computed, input, output } from '@angular/core';
-import { CategoryColour } from './category';
-import { CategorySpending } from './summary-store';
 
 const RADIUS = 84;
 const LENGTH = 2 * Math.PI * RADIUS;
 const GAP = 3;
 const SHORTEST = GAP + 3;
 
-/** Neighbours in this order can be told apart by colour-blind users. */
-const COLOUR_ORDER: CategoryColour[] = [
-  'BLUE',
-  'ORANGE',
-  'AQUA',
-  'YELLOW',
-  'MAGENTA',
-  'GREEN',
-  'VIOLET',
-  'RED',
-  'GREY',
-];
+export interface DonutPart {
+  id: string;
+  colour: string;
+  /** From 0 to 1. Together they are 1. */
+  share: number;
+}
 
-/** Hidden from screen readers, because the bars beside it say and do the same. */
+/** Hidden from screen readers, because the tabs and bars beside it say and do the same. */
 @Component({
   selector: 'pl-donut',
   templateUrl: './donut.html',
   styleUrl: './donut.scss',
 })
 export class Donut {
-  readonly spending = input.required<CategorySpending[]>();
+  readonly parts = input.required<DonutPart[]>();
+  readonly canChoose = input(true);
   readonly selected = input<string>();
   readonly choose = output<string>();
 
   protected readonly radius = RADIUS;
   protected readonly slices = computed(() => {
-    const ordered = [...this.spending()].sort(
-      (a, b) => COLOUR_ORDER.indexOf(a.category.colour) - COLOUR_ORDER.indexOf(b.category.colour),
-    );
-    const gap = ordered.length > 1 ? GAP : 0;
+    const parts = this.parts();
+    const gap = parts.length > 1 ? GAP : 0;
     let start = 0;
-    return lengths(ordered.map(({ share }) => share)).map((length, index) => {
-      const { id, colour } = ordered[index].category;
+    return lengths(parts.map(({ share }) => share)).map((length, index) => {
       const slice = {
-        id,
-        colour: `var(--pl-category-${colour.toLowerCase()})`,
+        ...parts[index],
         dash: `${length - gap} ${LENGTH}`,
         offset: -start,
       };

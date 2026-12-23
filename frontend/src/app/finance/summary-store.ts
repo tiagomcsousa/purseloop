@@ -1,15 +1,14 @@
 import { httpResource } from '@angular/common/http';
 import { computed, effect, inject, Injectable } from '@angular/core';
 import { CurrentSpace } from '../space/current-space';
-import { subtract } from './amount';
-import { Category } from './category';
+import { Category, EntryKind } from './category';
 import { CategoryFilter } from './category-filter';
 import { CategoryStore } from './category-store';
 import { EntryStore } from './entry-store';
 import { reloadAfterChanges } from './reload-after-changes';
 import { SelectedPeriod } from './selected-period';
 
-interface Totals {
+export interface Totals {
   currency: string;
   spent: string;
   earned: string;
@@ -17,13 +16,13 @@ interface Totals {
 
 interface Summary {
   totals: Totals[];
-  /** Largest first within each currency. */
-  categories: { categoryId: string; currency: string; spent: string }[];
+  /** Largest first within each kind and currency. */
+  categories: { kind: EntryKind; categoryId: string; currency: string; amount: string }[];
 }
 
-export interface CategorySpending {
+export interface CategoryShare {
   category: Category;
-  spent: string;
+  amount: string;
   /** From 0 to 1. */
   share: number;
 }
@@ -44,7 +43,7 @@ export class SummaryStore {
     this.resource.hasValue() ? this.resource.value() : undefined,
   );
 
-  /** The currency of the donut and the bars. */
+  /** The currency of the donut, the tabs and the bars. */
   readonly currency = this.currentSpace.defaultCurrency;
   readonly main = computed<Totals>(
     () =>
@@ -57,19 +56,12 @@ export class SummaryStore {
   readonly others = computed(
     () => this.summary()?.totals.filter(({ currency }) => currency !== this.currency()) ?? [],
   );
-  readonly difference = computed(() => subtract(this.main().earned, this.main().spent));
-  readonly spending = computed<CategorySpending[]>(() => {
-    const total = Number(this.main().spent);
-    return (this.summary()?.categories ?? [])
-      .filter(({ currency }) => currency === this.currency())
-      .map(({ categoryId, spent }) => ({
-        category: this.categories.find(categoryId) ?? unknownCategory(categoryId),
-        spent,
-        share: Number(spent) / total,
-      }));
-  });
+  readonly spending = computed(() => this.sharesOf('EXPENSE', this.main().spent));
+  readonly earning = computed(() => this.sharesOf('INCOME', this.main().earned));
   readonly selected = computed(() =>
-    this.spending().find(({ category }) => category.id === this.filter.id()),
+    [...this.spending(), ...this.earning()].find(
+      ({ category }) => category.id === this.filter.id(),
+    ),
   );
 
   constructor() {
@@ -78,13 +70,23 @@ export class SummaryStore {
       if (this.summary() && this.filter.id() && !this.selected()) this.filter.clear();
     });
   }
+
+  private sharesOf(kind: EntryKind, total: string): CategoryShare[] {
+    return (this.summary()?.categories ?? [])
+      .filter((each) => each.kind === kind && each.currency === this.currency())
+      .map(({ categoryId, amount }) => ({
+        category: this.categories.find(categoryId) ?? unknownCategory(categoryId, kind),
+        amount,
+        share: Number(amount) / Number(total),
+      }));
+  }
 }
 
 /** Its money still counts, even if the category was added on another device a moment ago. */
-function unknownCategory(id: string): Category {
+function unknownCategory(id: string, kind: EntryKind): Category {
   return {
     id,
-    kind: 'EXPENSE',
+    kind,
     starterKey: 'OTHER',
     name: null,
     icon: 'DOTS',

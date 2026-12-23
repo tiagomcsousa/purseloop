@@ -157,15 +157,27 @@
   },
   "summary": {
     "title": "Resumo",
+    "show": "O que mostrar",
     "spent": "Gasto",
     "earned": "Recebido",
-    "difference": "Diferença",
+    "balance": "Saldo",
+    "kept": "{{share}} do recebido",
     "moreCurrencies": "+ {{count}} moedas",
-    "alsoSpent": "Gasto também: {{amounts}}",
+    "also": {
+      "spent": "Gasto também: {{amounts}}",
+      "earned": "Recebido também: {{amounts}}",
+      "balance": "Outros saldos: {{amounts}}"
+    },
     "allCategories": "Todas as categorias ({{count}})",
     "showLess": "Mostrar menos",
-    "noExpenses": "Ainda sem despesas.",
-    "noExpensesIn": "Sem despesas em {{currency}}.",
+    "none": {
+      "spent": "Ainda sem despesas.",
+      "earned": "Ainda sem receitas."
+    },
+    "noneIn": {
+      "spent": "Sem despesas em {{currency}}.",
+      "earned": "Sem receitas em {{currency}}."
+    },
     "clearFilter": "Limpar filtro: {{name}}",
     "loadFailed": "Não foi possível carregar o resumo. Verifique a ligação e tente novamente."
   },

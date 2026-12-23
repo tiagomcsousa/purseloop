@@ -157,15 +157,27 @@
   },
   "summary": {
     "title": "Summary",
+    "show": "What to show",
     "spent": "Spent",
     "earned": "Earned",
-    "difference": "Difference",
+    "balance": "Balance",
+    "kept": "{{share}} of earned",
     "moreCurrencies": "+ {{count}} currencies",
-    "alsoSpent": "Also spent: {{amounts}}",
+    "also": {
+      "spent": "Also spent: {{amounts}}",
+      "earned": "Also earned: {{amounts}}",
+      "balance": "Other balances: {{amounts}}"
+    },
     "allCategories": "All categories ({{count}})",
     "showLess": "Show less",
-    "noExpenses": "No expenses yet.",
-    "noExpensesIn": "No expenses in {{currency}}.",
+    "none": {
+      "spent": "No expenses yet.",
+      "earned": "No incomes yet."
+    },
+    "noneIn": {
+      "spent": "No expenses in {{currency}}.",
+      "earned": "No incomes in {{currency}}."
+    },
     "clearFilter": "Clear filter: {{name}}",
     "loadFailed": "We could not load the summary. Check your connection and try again."
   },
