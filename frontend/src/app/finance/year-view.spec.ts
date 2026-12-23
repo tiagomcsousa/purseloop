@@ -33,13 +33,11 @@ const SUMMARY = '/api/spaces/space-id/summary';
 describe('Year view', () => {
   let app: AppHarness;
 
-  const title = () => app.text(app.page.querySelector('pl-period-picker h2')).trim();
+  const title = () => app.text(app.page.querySelector('pl-period-picker h1')).trim();
   const shows = (expected: string) => vi.waitFor(() => expect(title()).toBe(expected));
-  const option = (label: string) =>
-    Array.from(app.page.querySelectorAll('pl-period-picker label'))
-      .find((each) => each.textContent?.trim() === label)!
-      .querySelector('input')!;
-  const choose = (label: string) => option(label).click();
+  const picker = () => app.page.querySelector<HTMLElement>('pl-period-picker')!;
+  const panel = () => picker().querySelector<HTMLElement>('[role=dialog]');
+  const pressed = () => panel()?.querySelector('[aria-pressed="true"]')?.getAttribute('aria-label');
 
   async function answer(
     period: string,
@@ -68,9 +66,8 @@ describe('Year view', () => {
 
   it('starts with the month, and shows the summary and entries of its year', async () => {
     expect(title()).toBe('December 2026');
-    expect(option('Month').checked).toBe(true);
 
-    choose('Year');
+    await app.choosePeriod('All of 2026');
 
     await answer('2026', [entry('march', '2026-03-19'), entry('january', '2026-01-19')], '125.00');
     await shows('2026');
@@ -94,7 +91,7 @@ describe('Year view', () => {
     });
 
     it('stays in a month the user chose', async () => {
-      app.click('Previous month');
+      await app.choosePeriod('November 2026');
       await answer('2026-11');
 
       openAgainIn(2027, 0);
@@ -104,43 +101,45 @@ describe('Year view', () => {
   });
 
   it('moves between years', async () => {
-    choose('Year');
-    await answer('2026');
-
-    app.click('Previous year');
+    await app.choosePeriod('All of 2025');
     await answer('2025');
     await shows('2025');
     await app.shows('No entries in 2025.');
 
-    app.click('Next year');
-    await answer('2026');
-    await shows('2026');
+    await app.choosePeriod('February 2027');
+    await answer('2027-02');
+    await shows('February 2027');
   });
 
-  it('returns to the month it came from', async () => {
-    app.click('Previous month');
-    await answer('2026-11');
-    choose('Year');
-    await answer('2026');
+  describe('the calendar of months', () => {
+    beforeEach(async () => {
+      document.body.append(app.page);
+      picker().querySelector('button')!.click();
+      await vi.waitFor(() => expect(panel()).not.toBeNull());
+    });
 
-    choose('Month');
+    afterEach(() => app.page.remove());
 
-    await answer('2026-11');
-    await shows('November 2026');
-  });
+    it('starts at the selected month', async () => {
+      expect(pressed()).toBe('December 2026');
+      await vi.waitFor(() =>
+        expect(document.activeElement?.getAttribute('aria-label')).toBe('December 2026'),
+      );
+    });
 
-  it('returns to the same month of the year now shown', async () => {
-    choose('Year');
-    await answer('2026');
-    app.click('Previous year');
-    await answer('2025');
+    it('closes with Escape and gives the focus back', async () => {
+      panel()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 
-    choose('Month');
+      await vi.waitFor(() => expect(panel()).toBeNull());
+      expect(document.activeElement).toBe(picker().querySelector('button'));
+      expect(title()).toBe('December 2026');
+    });
 
-    await answer('2025-12');
-    await shows('December 2025');
-    app.click('Next month');
-    await answer('2026-01');
+    it('closes when the user clicks somewhere else', async () => {
+      app.page.querySelector<HTMLElement>('pl-entry-list')!.click();
+
+      await vi.waitFor(() => expect(panel()).toBeNull());
+    });
   });
 
   it('keeps the category filter', async () => {
@@ -150,7 +149,7 @@ describe('Year view', () => {
       nextCursor: null,
     });
 
-    choose('Year');
+    await app.choosePeriod('All of 2026');
 
     (await app.call(`${ENTRIES}?period=2026&categoryId=food`)).flush({
       entries: [entry('march', '2026-03-19')],
@@ -164,7 +163,7 @@ describe('Year view', () => {
   });
 
   it('loads the rest of the year while scrolling', async () => {
-    choose('Year');
+    await app.choosePeriod('All of 2026');
     await answer('2026', [entry('march', '2026-03-19')], '20.00', 'next');
     await app.shows('Shop march');
 
@@ -178,11 +177,11 @@ describe('Year view', () => {
   });
 
   it('never shows a late answer for the month in the year', async () => {
-    app.click('Previous month');
+    await app.choosePeriod('November 2026');
     const lateEntries = await app.call(`${ENTRIES}?period=2026-11`);
     const lateSummary = await app.call(`${SUMMARY}?period=2026-11`);
 
-    choose('Year');
+    await app.choosePeriod('All of 2026');
     await answer('2026', [entry('march', '2026-03-19')]);
 
     expect(lateEntries.cancelled).toBe(true);
@@ -191,7 +190,7 @@ describe('Year view', () => {
   });
 
   it('names the month only for an entry outside the year', async () => {
-    choose('Year');
+    await app.choosePeriod('All of 2026');
     await answer('2026');
 
     for (const [date, message] of [
@@ -223,11 +222,11 @@ describe('Year view', () => {
     await app.chooseLanguage('pt');
     await shows('dezembro de 2026');
 
-    choose('Ano');
+    await app.choosePeriod('Todo o ano de 2026');
     await answer('2026');
 
     await app.shows('Sem registos em 2026.');
-    app.click('Ano anterior');
-    await answer('2025');
+    await app.choosePeriod('novembro de 2025');
+    await answer('2025-11');
   });
 });

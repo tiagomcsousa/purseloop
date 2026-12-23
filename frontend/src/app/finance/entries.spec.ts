@@ -116,14 +116,14 @@ describe('Entries', () => {
     it('moves to earlier and later months', async () => {
       await start([SHOP]);
 
-      app.click('Previous month');
+      await app.choosePeriod('November 2026');
       (await list('2026-11')).flush(page([]));
       await app.shows('November 2026');
       await app.shows('Nothing here yet.');
 
-      app.click('Next month');
+      await app.choosePeriod('December 2026');
       (await list('2026-12')).flush(page([SHOP]));
-      app.click('Next month');
+      await app.choosePeriod('January 2027');
       (await list('2027-01')).flush(page([]));
       await app.shows('January 2027');
     });
@@ -174,7 +174,7 @@ describe('Entries', () => {
       app.scrollTo('pl-entry-list .end');
       const late = await app.call(`${ENTRIES}?period=2026-12&cursor=cursor-1`);
 
-      app.click('Previous month');
+      await app.choosePeriod('November 2026');
       (await list('2026-11')).flush(page([]));
       if (!late.cancelled) late.flush(page([{ ...SHOP, id: 'e0' }]));
 
@@ -346,7 +346,9 @@ describe('Entries', () => {
       it('loads another month again when it was read before the save', async () => {
         await start();
         const saving = await saveEntry();
-        app.click('Previous month');
+        app.clickInSheet('Close');
+        await vi.waitFor(() => expect(app.sheet()).toBeNull());
+        await app.choosePeriod('November 2026');
         const readBeforeTheSave = await list('2026-11');
 
         saving.flush(...saved({ ...SHOP, date: '2026-11-10' }));

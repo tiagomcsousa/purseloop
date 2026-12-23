@@ -26,6 +26,14 @@ export function formatMonth(month: string, locale: string): string {
   return format(`${month}-01`, locale, { month: 'long', year: 'numeric' });
 }
 
+export function formatMonthName(month: string, locale: string): string {
+  return format(`${month}-01`, locale, { month: 'short' }).replace('.', '');
+}
+
+export function monthsOf(year: number): string[] {
+  return Array.from({ length: 12 }, (_, index) => addMonths(`${year}-01`, index));
+}
+
 function format(date: string, locale: string, options: Intl.DateTimeFormatOptions): string {
   return new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(utc(date));
 }

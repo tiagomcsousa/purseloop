@@ -91,7 +91,7 @@ describe('App', () => {
       oidc.session = { access: 'access-1', refresh: 'refresh-1' };
     });
 
-    it('shows the personal space and the initials of the user', async () => {
+    it('shows the personal space', async () => {
       await start();
       const call = await apiCall();
       expect(call.request.headers.get('Authorization')).toBe('Bearer access-1');
@@ -99,20 +99,21 @@ describe('App', () => {
       call.flush(ME);
 
       await shows('Personal');
-      expect(app.page.querySelector('pl-avatar')?.textContent?.trim()).toBe('AT');
     });
 
     it.each([
       [{ name: 'Ana Maria de Test' }, 'AT'],
       [{ given_name: 'élia' }, 'É'],
       [{}, ''],
-    ])('shows initials for %o', async (claims, expected) => {
+    ])('shows initials in the settings for %o', async (claims, expected) => {
       oidc.claims = claims;
       await start();
       (await apiCall()).flush(ME);
 
       await shows('Personal');
-      expect(app.page.querySelector('pl-avatar')?.textContent?.trim()).toBe(expected);
+      click('Settings');
+      await app.sheetShows('Sign out');
+      expect(app.text(app.sheet()!.querySelector('pl-avatar')).trim()).toBe(expected);
     });
 
     it('never shows the welcome page', async () => {
