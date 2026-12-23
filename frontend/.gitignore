@@ -2,3 +2,5 @@
 /dist
 /.angular
 /coverage
+/screenshots
+/test-results

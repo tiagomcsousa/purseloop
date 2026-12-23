@@ -1,0 +1,72 @@
+import { expect, Page, test } from '@playwright/test';
+import { useExampleApi } from './example-api';
+import { errorsOf, signIn } from './sign-in';
+
+test('every screen fits and has no errors', async ({ page }, { project }) => {
+  test.setTimeout(90_000);
+  const errors = errorsOf(page);
+  const summary = page.locator('pl-summary');
+  const form = page.locator('pl-entry-form');
+  const settings = page.locator('pl-settings-sheet');
+
+  async function take(name: string): Promise<void> {
+    // Ionic and our own transitions take up to 0.3 seconds.
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: `screenshots/${name}-${project.name}.png` });
+    expect(await tooWide(page), name).toEqual([]);
+  }
+  async function close(sheet: typeof form): Promise<void> {
+    await sheet.getByRole('button', { name: 'Close' }).click();
+    await expect(sheet).toBeHidden();
+  }
+  const open = (label: string) =>
+    page.locator('pl-round-button').getByRole('button', { name: label }).click();
+
+  await useExampleApi(page);
+  await signIn(page);
+  await expect(summary.getByText('Housing')).toBeVisible();
+  await take('home-spent');
+  await summary.getByRole('button', { name: 'Earned' }).click();
+  await take('home-earned');
+  await summary.getByRole('button', { name: 'Balance' }).click();
+  await take('home-balance');
+  await page.locator('pl-period-picker').getByRole('button').first().click();
+  await take('home-period');
+  await page.keyboard.press('Escape');
+
+  await open('Expense');
+  await take('form-expense');
+  await form.getByLabel('Amount', { exact: true }).fill('1234567.89');
+  await form.getByRole('button', { name: 'Groceries' }).click();
+  await take('form-expense-filled');
+  await form.getByRole('button', { name: 'Other day' }).click();
+  await take('form-calendar');
+  await form.getByRole('button', { name: 'Cancel' }).click();
+  await form.getByRole('button', { name: 'Income' }).click();
+  await take('form-income');
+  await close(form);
+
+  await page.locator('pl-entry-row').first().click();
+  await form.getByRole('button', { name: 'Delete' }).click();
+  await take('form-delete');
+  await close(form);
+
+  await open('Categories');
+  await take('categories');
+  await close(page.locator('pl-categories-sheet'));
+
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await take('settings');
+  await settings.getByRole('button', { name: 'Default currency' }).click();
+  await take('settings-currency');
+  expect(errors).toEqual([]);
+});
+
+/** The page and every sheet whose content is wider than itself. */
+function tooWide(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    Array.from(document.querySelectorAll('html, .ion-content-scroll-host'))
+      .filter((element) => element.scrollWidth > element.clientWidth)
+      .map((element) => element.tagName.toLowerCase()),
+  );
+}

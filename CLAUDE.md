@@ -13,6 +13,7 @@ Purseloop is a personal finance and household management app: an Angular + Ionic
 - **Service names:** in the backend, every `@Service` class is named `SomethingService`, for example `CategoryService`.
 - **As few comments as possible**, in all code, tests, SQL, configuration and scripts. Write a comment only when the reason behind the code matters and cannot be seen from it: a hidden constraint, a workaround or a surprising choice. Explain why, never what, in one or two lines. Use clear names instead, and no Javadoc or JSDoc that repeats the name. Longer explanations go in the docs, an ADR or the pull request.
 - **Everything in English:** code, comments, docs and commit messages. The product UI is PT and EN.
+- **Look at every UI change.** Run `npm run screenshots` in `frontend/` and look at the pictures before opening the pull request. Add each new screen to it.
 - **Keep the docs current.** Each step's pull request also updates the docs it affects: the module's README, the root README, and the step's ✅ in the phase plan. Before opening it, search all Markdown files, including this one, for statements the change made outdated. When a phase starts or ends, also update the status in the root README and the current phase above.
 - **Record decisions.** Significant decisions become ADRs (MADR format, `docs/adr/`). Postponed ones go in [deferred decisions](docs/deferred-decisions.md).
 

@@ -10,7 +10,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "i18n:check": "node scripts/check-i18n.mjs",
-    "test:watch": "ng test --watch"
+    "test:watch": "ng test --watch",
+    "keycloak": "docker compose -f ../compose.yaml up -d --wait --no-recreate keycloak",
+    "e2e": "tsc -p e2e && npm run keycloak && playwright test -c e2e/smoke.config.ts",
+    "screenshots": "tsc -p e2e && npm run keycloak && playwright test -c e2e/screenshots.config.ts"
   },
   "private": true,
   "packageManager": "npm@11.17.0",
@@ -34,6 +37,8 @@
     "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^22.3.0",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
     "angular-eslint": "22.8.0",
     "eslint": "^10.14.0",
     "jsdom": "^31.0.0",

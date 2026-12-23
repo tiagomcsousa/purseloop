@@ -10,15 +10,17 @@ Angular 22 PWA (standalone, signals, zoneless) with Ionic 9 components and Trans
 
 Run from `frontend/` in PowerShell:
 
-| Command              | What it does                                                        |
-| -------------------- | ------------------------------------------------------------------- |
-| `npm ci`             | Installs the exact versions in `package-lock.json`                  |
-| `npm start`          | Starts the app on http://localhost:4200 and reloads on changes      |
-| `npm test`           | Runs the unit tests once (Vitest). `npm run test:watch` keeps going |
-| `npm run lint`       | ESLint with the Angular rules                                       |
-| `npm run format`     | Formats everything with Prettier. CI runs `format:check`            |
-| `npm run i18n:check` | Checks that all languages have the same, non-empty translation keys |
-| `npm run build`      | Production build in `dist/`                                         |
+| Command               | What it does                                                                  |
+| --------------------- | ----------------------------------------------------------------------------- |
+| `npm ci`              | Installs the exact versions in `package-lock.json`                            |
+| `npm start`           | Starts the app on http://localhost:4200 and reloads on changes                |
+| `npm test`            | Runs the unit tests once (Vitest). `npm run test:watch` keeps going           |
+| `npm run lint`        | ESLint with the Angular rules                                                 |
+| `npm run format`      | Formats everything with Prettier. CI runs `format:check`                      |
+| `npm run i18n:check`  | Checks that all languages have the same, non-empty translation keys           |
+| `npm run e2e`         | Adds an expense and an income with the real backend, in Chrome                |
+| `npm run screenshots` | Pictures of every screen in `screenshots/`: phone and desktop, light and dark |
+| `npm run build`       | Production build in `dist/`                                                   |
 
 `npm start` needs the backend and Keycloak for anything beyond the welcome page. Start them first, see [backend/README.md](../backend/README.md), which also lists the test users. The dev server passes `/api` on to the backend on port 8080 (`proxy.conf.json`).
 
@@ -68,6 +70,11 @@ Authorization Code with PKCE, through `angular-auth-oidc-client` ([ADR-0004](../
 ## Tests
 
 Tests run the whole app with a fake sign-in provider and a fake API, and check what the user sees. `AppHarness` (`src/testing/`) starts the app, answers API calls, and clicks and types by label. jsdom has no layout, so tests say what scrolls into view with `scrollTo` and `scrollPast`. Add a spec file for each feature.
+
+Two more tests run in the installed Chrome with Playwright (`e2e/`). Both need Docker and JDK 25, and start what they need. They use the app on port 4200 if it already runs.
+
+- **`npm run e2e`** is the smoke test. It proves that the app and the backend agree on the API, which the fake API cannot. The backend runs on port 8090 with a database that is thrown away, so your own data is safe. CI runs it.
+- **`npm run screenshots`** opens every screen with made-up answers, and fails when something is wider than its screen or the browser reports an error. Look at the pictures after each change to the UI, because the tests in jsdom have no layout. Add new screens to `screenshots.e2e.ts`.
 
 ## Screen sizes
 
