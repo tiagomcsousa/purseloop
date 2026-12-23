@@ -98,6 +98,8 @@ They live in `src/main/resources/db/migration` and must also run on Aurora DSQL,
 Tests of the API use `@IntegrationTest` and `TestApi`, which signs up users and calls the API as them.
 
 - `ModularityTests`: Spring Modulith treats each direct subpackage of the base package as a module, and fails the build if a module uses another module's internals or if modules depend on each other in a cycle.
+- `NamingTests`: every `@Service` class is named `SomethingService`.
+- `MigrationTests`: finds migrations that PostgreSQL accepts but Aurora DSQL rejects, for example two statements in one file or an index without `${indexAsync}`.
 - `ApplicationIntegrationTests`: starts the whole app against `postgres:16` in Testcontainers and checks health and Flyway. It adds a test-only migration from `src/test/resources/db/testmigration`.
 - `IdentityIntegrationTests`: sign-in, space isolation and token checks, with tokens signed by a small test issuer.
 - `CategoryIntegrationTests`, `CounterpartyIntegrationTests`, `EntryIntegrationTests` and `SummaryIntegrationTests`: the API of the `finance` module.
