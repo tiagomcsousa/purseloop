@@ -44,4 +44,4 @@ Chosen option: **Option 1, spaces**.
 
 ## More information
 
-Invitations, leaving a group and balances are decided in Phase 3.
+Invitations, leaving a group and "who owes whom" are decided in Phase 3.

@@ -11,7 +11,7 @@ The backend is a modular monolith, but nothing says how to draw module boundarie
 
 ## Decision drivers
 
-- Business rules (splitting expenses, balances, memberships) are easy to find and test
+- Business rules (splitting expenses, "who owes whom", memberships) are easy to find and test
 - Modules stay independent
 - Little ceremony for two developers and a small product
 
