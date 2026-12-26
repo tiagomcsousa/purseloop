@@ -10,6 +10,11 @@ import java.time.YearMonth;
 /** A calendar month, such as 2026-12, or a calendar year, such as 2026. */
 public record Period(LocalDate firstDay, LocalDate lastDay) {
 
+    /** Every date that an entry can have. */
+    public static final Period EVERYTHING = new Period(
+            Year.of(EntryDetails.FIRST_YEAR).atDay(1),
+            Year.of(EntryDetails.LAST_YEAR).atMonth(Month.DECEMBER).atEndOfMonth());
+
     public static Period parse(String text) {
         try {
             if (text.matches("\\d{4}")) {

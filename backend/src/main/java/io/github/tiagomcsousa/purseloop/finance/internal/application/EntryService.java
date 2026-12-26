@@ -9,6 +9,7 @@ import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryPage;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryRepository;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.Period;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.SaveId;
+import io.github.tiagomcsousa.purseloop.shared.BrokenRuleException;
 import io.github.tiagomcsousa.purseloop.shared.NotFoundException;
 import io.github.tiagomcsousa.purseloop.shared.RetryingTransactions;
 import java.util.UUID;
@@ -17,7 +18,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class EntryService {
 
-    private static final int PAGE_SIZE = 50;
+    private static final int LARGEST_PAGE = 500;
 
     private final EntryRepository entries;
     private final CategoryRepository categories;
@@ -29,8 +30,11 @@ public class EntryService {
         this.transactions = transactions;
     }
 
-    public EntryPage list(UUID spaceId, Period period, UUID categoryId, EntryCursor cursor) {
-        return entries.findPage(spaceId, period, categoryId, cursor, PAGE_SIZE);
+    public EntryPage list(UUID spaceId, Period period, UUID categoryId, EntryCursor cursor, int size) {
+        if (size < 1 || size > LARGEST_PAGE) {
+            throw new BrokenRuleException("finance.entry.page_size_invalid");
+        }
+        return entries.findPage(spaceId, period, categoryId, cursor, size);
     }
 
     public Entry add(UUID spaceId, SaveId saveId, EntryDetails details) {

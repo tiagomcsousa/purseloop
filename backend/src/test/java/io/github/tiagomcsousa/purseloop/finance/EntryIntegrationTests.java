@@ -178,6 +178,28 @@ class EntryIntegrationTests {
     }
 
     @Test
+    void withoutAPeriodEveryEntryIsListedPageByPage() {
+        addOn("1900-01-01");
+        addOn("2026-12-19");
+        addOn("2999-12-31");
+
+        var firstPage = page(ana, "size=2");
+        var secondPage =
+                page(ana, "size=2&cursor=" + firstPage.get("nextCursor").asString());
+
+        assertThat(dates(firstPage.get("entries").valueStream().toList())).containsExactly("2999-12-31", "2026-12-19");
+        assertThat(dates(secondPage.get("entries").valueStream().toList())).containsExactly("1900-01-01");
+        assertThat(secondPage.get("nextCursor").isNull()).isTrue();
+        assertThat(page(bruno, "size=500").get("entries")).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {-1, 0, 501})
+    void aPageHasFrom1To500Entries(int size) {
+        assertProblem(ana.get(ana.space("/entries?size=" + size)), 400, "finance.entry.page_size_invalid");
+    }
+
+    @Test
     void theListCanShowOneCategory() {
         var inGroceries = addOn("2026-12-10");
         add(Map.of("categoryId", ana.category("EXPENSE", "HEALTH")));
