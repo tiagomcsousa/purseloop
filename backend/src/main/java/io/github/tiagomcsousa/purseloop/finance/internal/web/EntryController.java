@@ -38,11 +38,16 @@ class EntryController {
     @GetMapping
     EntryPageResponse list(
             @PathVariable UUID spaceId,
-            @RequestParam String period,
+            @RequestParam(required = false) String period,
             @RequestParam(required = false) UUID categoryId,
-            @RequestParam(required = false) String cursor) {
+            @RequestParam(required = false) String cursor,
+            @RequestParam(defaultValue = "50") int size) {
         return EntryPageResponse.from(entryService.list(
-                spaceId, Period.parse(period), categoryId, cursor == null ? null : EntryCursor.parse(cursor)));
+                spaceId,
+                period == null ? Period.EVERYTHING : Period.parse(period),
+                categoryId,
+                cursor == null ? null : EntryCursor.parse(cursor),
+                size));
     }
 
     @PostMapping

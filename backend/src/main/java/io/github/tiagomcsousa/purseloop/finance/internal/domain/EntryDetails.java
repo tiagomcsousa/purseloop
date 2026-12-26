@@ -9,8 +9,8 @@ import java.util.UUID;
 public record EntryDetails(
         EntryKind kind, Money money, LocalDate date, UUID categoryId, String counterparty, String description) {
 
-    private static final int FIRST_YEAR = 1900;
-    private static final int LAST_YEAR = 2999;
+    static final int FIRST_YEAR = 1900;
+    static final int LAST_YEAR = 2999;
 
     public EntryDetails {
         require(kind != null, "finance.entry.kind_missing");
