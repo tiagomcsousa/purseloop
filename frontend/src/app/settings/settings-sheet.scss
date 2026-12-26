@@ -106,10 +106,10 @@ small {
   font-size: 13px;
   font-weight: 400;
   color: var(--pl-color-muted);
+}
 
-  &::first-letter {
-    text-transform: uppercase;
-  }
+.currency + .label small::first-letter {
+  text-transform: uppercase;
 }
 
 .open {

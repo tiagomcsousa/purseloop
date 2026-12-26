@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { afterRenderEffect, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { IonContent, IonIcon } from '@ionic/angular';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { add } from 'ionicons/icons';
@@ -7,6 +7,7 @@ import { EntryList } from '../finance/entry-list';
 import { HouseholdIntro } from '../household/household-intro';
 import { CurrentSpace } from '../space/current-space';
 import { LoadState } from '../ui/load-state';
+import { Sheets } from '../ui/sheets';
 import { HomeHeader } from './home-header';
 import { Section } from './section';
 
@@ -30,4 +31,15 @@ export class HomePage {
   protected readonly forms = inject(EntryForms);
   protected readonly actionsVisible = signal(true);
   protected readonly addIcon = add;
+  private readonly sheets = inject(Sheets);
+  private readonly empty = viewChild<ElementRef<HTMLElement>>('empty');
+
+  constructor() {
+    afterRenderEffect(() => {
+      const empty = this.empty()?.nativeElement;
+      if (!empty || this.sheets.isOpen()) return;
+      // The button that opened the form is gone when the household was created.
+      if (document.activeElement === document.body) empty.focus();
+    });
+  }
 }

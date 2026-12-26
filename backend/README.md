@@ -55,6 +55,8 @@ Each direct subpackage of the base package is a module ([ADR-0012](../docs/adr/0
 
 Every entity owned by a space extends `SpaceOwned` ([ADR-0003](../docs/adr/0003-tenancy-personal-space-and-groups.md)). Hibernate then limits every query and every load by ID to the current user's spaces. **Native SQL is not filtered**, so do not use it for these tables.
 
+`HouseholdMember` is an exception, like `Membership`: it decides which household a user is in, so its queries are limited to the user's ID instead.
+
 URLs of space data start with `/api/spaces/{spaceId}`. A space the user cannot access gives the same 404 as one that does not exist. A user can have several spaces, so queries also use the space from the URL.
 
 ## API

@@ -84,6 +84,35 @@ describe('The household', () => {
     expect(app.text(app.page.querySelector('pl-household-members'))).toContain('Ana Test');
   });
 
+  it('is suggested and shown in Portuguese too', async () => {
+    await start();
+    await app.chooseLanguage('pt');
+    await app.shows('Partilhe as despesas da casa');
+    app.click('Criar casa');
+    await app.sheetShows('Nome da casa');
+    expect(app.field('Nome da casa').value).toBe('Casa');
+
+    app.clickInSheet('Criar casa');
+
+    (await creation()).flush({ ...HOUSEHOLD, name: 'Casa' });
+    await app.shows('Ainda não há despesas.');
+    expect(app.text(app.page.querySelector('pl-household-members'))).toContain('Eu');
+  });
+
+  it('gets the keyboard focus once it is created', async () => {
+    await start();
+    await openForm();
+    app.clickInSheet('Create a household');
+
+    (await creation()).flush(HOUSEHOLD);
+
+    await vi.waitFor(() => expect(app.sheet()).toBeNull());
+    await vi.waitFor(() =>
+      expect(document.activeElement?.textContent).toContain('There are no expenses yet.'),
+    );
+    expect(document.activeElement?.tagName).toBe('P');
+  });
+
   it('needs a name for the user when the sign-in has none', async () => {
     app.oidc.claims = {};
     await start();
@@ -137,6 +166,27 @@ describe('The household', () => {
     call.flush(null, DONE);
     await app.sheetShows('Beach house');
     await vi.waitFor(() => expect(document.activeElement).toBe(row('Name of the household')));
+  });
+
+  it('keeps a name being typed when an earlier change is saved late', async () => {
+    await start({});
+    await openSettings();
+    const edit = async (name: string) => {
+      row('Your name').click();
+      await vi.waitFor(() => expect(app.field('Your name')).not.toBeNull());
+      app.type('Your name', name);
+    };
+    await edit('Aninhas');
+    app.clickInSheet('Save');
+    const call = await change('display-name');
+    app.clickInSheet('Back');
+    await app.sheetShows('Default currency');
+    await edit('Ana T.');
+
+    call.flush(null, DONE);
+
+    await app.shows('Aninhas');
+    expect(app.field('Your name').value).toBe('Ana T.');
   });
 
   it('shows what is wrong with a name', async () => {

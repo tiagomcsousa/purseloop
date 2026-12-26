@@ -4,7 +4,7 @@
   @if (currentSpace.space() && section.shown() === 'household') {
     <main>
       @if (currentSpace.household()) {
-        <p class="empty">{{ t('household.empty') }}</p>
+        <p #empty class="empty" tabindex="-1">{{ t('household.empty') }}</p>
       } @else {
         <pl-household-intro />
       }

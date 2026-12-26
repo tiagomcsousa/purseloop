@@ -34,7 +34,7 @@ Chosen option: **Option 1**.
 **Two actions are exceptions** and create two aggregates in one transaction. Events would add a half-created state plus an event table and a way to resend.
 
 - **First sign-in** creates a `User` and their personal `Space`. A user without a personal space is never valid.
-- **Creating a household** creates its `Space` and its first `HouseholdMember`. A household without a named member is never valid.
+- **Creating a household** creates its `Space` and its first `HouseholdMember`. A household without a named member is never valid. Creating it again changes the names of both, also in one transaction.
 
 ### Consequences
 

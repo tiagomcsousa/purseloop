@@ -8,6 +8,7 @@ import {
   linkedSignal,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -16,7 +17,6 @@ import { MAX_NAME_LENGTH } from '../space/me';
 import { SheetHeader } from '../ui/sheet-header';
 import { Toasts } from '../ui/toasts';
 
-/** Changes one name, in the place of the settings. */
 @Component({
   imports: [SheetHeader, TranslocoDirective],
   selector: 'pl-name-editor',
@@ -31,7 +31,8 @@ export class NameEditor {
   readonly closed = output();
 
   protected readonly maxLength = MAX_NAME_LENGTH;
-  protected readonly name = linkedSignal(() => this.current());
+  // An earlier change can be saved while the user types the next one.
+  protected readonly name = linkedSignal(() => untracked(this.current));
   protected readonly trimmed = computed(() => this.name().trim());
   protected readonly saving = signal(false);
   protected readonly failure = signal<string | null>(null);

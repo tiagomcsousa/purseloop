@@ -4,7 +4,6 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { homeOutline } from 'ionicons/icons';
 import { Sheets } from '../ui/sheets';
 
-/** For a user without a household. */
 @Component({
   imports: [IonIcon, TranslocoDirective],
   selector: 'pl-household-intro',
