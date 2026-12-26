@@ -26,6 +26,12 @@
             {{ t(notice) }}
           </p>
         }
+        @if (invitation()) {
+          <p class="notice">
+            <ion-icon aria-hidden="true" [icon]="invitationIcon" />
+            {{ t('invited') }}
+          </p>
+        }
       </div>
       <ion-button expand="block" size="large" (click)="auth.signIn()">{{ t('signIn') }}</ion-button>
     </div>

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, Page, test } from '@playwright/test';
-import { errorsOf, signIn } from './sign-in';
+import { errorsOf, signIn, signInFromWelcome } from './sign-in';
 import { BACKEND } from './smoke-backend';
 
 async function add(page: Page, kind: string, category: string, amount: string): Promise<void> {
@@ -12,12 +12,16 @@ async function add(page: Page, kind: string, category: string, amount: string): 
   await expect(form).toBeHidden();
 }
 
-test('entries and a household reach the database', async ({ page }) => {
-  const errors = errorsOf(page);
+async function useTestBackend(page: Page): Promise<void> {
   await page.route('**/api/**', async (route) => {
     const { pathname, search } = new URL(route.request().url());
     await route.fulfill({ response: await route.fetch({ url: BACKEND + pathname + search }) });
   });
+}
+
+test('entries and a household with two members reach the database', async ({ browser, page }) => {
+  const errors = errorsOf(page);
+  await useTestBackend(page);
   await signIn(page);
 
   await add(page, 'Expense', 'Groceries', '12.50');
@@ -55,5 +59,33 @@ test('entries and a household reach the database', async ({ page }) => {
   await page.reload();
   await page.getByRole('button', { name: 'Household' }).click();
   await expect(page.locator('pl-household-members')).toContainText('Ana');
+
+  await page.getByRole('button', { name: 'Invite someone' }).click();
+  const members = page.locator('pl-members-sheet');
+  await members.getByRole('button', { name: 'Create a link' }).click();
+  const link = await members.getByLabel('Invitation link').inputValue();
+
+  const brunosBrowser = await browser.newContext();
+  const bruno = await brunosBrowser.newPage();
+  const brunosErrors = errorsOf(bruno);
+  await useTestBackend(bruno);
+  await bruno.goto(link);
+  await expect(bruno.getByText('Sign in to see your invitation.')).toBeVisible();
+  await signInFromWelcome(bruno, 'bruno');
+  await expect(bruno.getByRole('heading', { name: 'Join “Home”' })).toBeVisible();
+  expect(bruno.url()).not.toContain('#');
+  await bruno.getByLabel('Your name').fill('Bruno');
+  await bruno.getByRole('button', { name: 'Join' }).click();
+  await expect(bruno.locator('pl-household-members')).toContainText('Ana');
+  await expect(bruno.locator('pl-household-members')).toContainText('Bruno');
+  await bruno.goto(link);
+  await expect(bruno.getByText('You are already in this household.')).toBeVisible();
+  // The browser itself reports the refused request of the used link.
+  expect(brunosErrors.filter((error) => !error.includes('409'))).toEqual([]);
+  await brunosBrowser.close();
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Household' }).click();
+  await expect(page.locator('pl-household-members')).toContainText('Bruno');
   expect(errors).toEqual([]);
 });

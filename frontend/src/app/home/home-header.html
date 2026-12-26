@@ -12,8 +12,8 @@
   </button>
   @if (space() && isHousehold()) {
     <h1>{{ t('household.title') }}</h1>
-    @if (household(); as household) {
-      <pl-household-members [household]="household" />
+    @if (household()) {
+      <pl-household-members />
     }
   } @else if (space()) {
     <pl-period-picker />

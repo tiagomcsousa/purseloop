@@ -49,7 +49,7 @@ Each direct subpackage of the base package is a module ([ADR-0012](../docs/adr/0
 
 | Module | Contents |
 |---|---|
-| `identity` | Users, sign-in identities, spaces and memberships, households and the display names of their members, and the API's security. Other modules use `CurrentUser` to get the user's ID and the spaces they can access, and `SpaceOwned` as the base class of their entities. |
+| `identity` | Users, sign-in identities, spaces and memberships, households with their members and invitations, and the API's security. Other modules use `CurrentUser` to get the user's ID and the spaces they can access, and `SpaceOwned` as the base class of their entities. |
 | `finance` | Categories and entries of a space. The starter categories are created the first time they are needed. |
 | `shared` | `RetryingTransactions`, which every write goes through ([ADR-0013](../docs/adr/0013-persistence-with-jpa-on-aurora-dsql.md)), `Money` ([ADR-0005](../docs/adr/0005-money-and-time-representation.md)), `Text`, which cleans what a user typed, and the exceptions that become 400 and 404 answers with a code |
 
@@ -57,7 +57,9 @@ Each direct subpackage of the base package is a module ([ADR-0012](../docs/adr/0
 
 Every entity owned by a space extends `SpaceOwned` ([ADR-0003](../docs/adr/0003-tenancy-personal-space-and-groups.md)). Hibernate then limits every query and every load by ID to the current user's spaces. **Native SQL is not filtered**, so do not use it for these tables.
 
-`HouseholdMember` is an exception, like `Membership`: it decides which household a user is in, so its queries are limited to the user's ID instead.
+`HouseholdMember` is an exception, like `Membership`: it decides which household a user is in, so its queries are limited to the user's ID instead. The list of members is limited to the space in the URL.
+
+`Invitation` is another one: whoever opens the link is not in the household yet. It is found by the hash of its secret, or by the space in the URL for the owner.
 
 URLs of space data start with `/api/spaces/{spaceId}`. A space the user cannot access gives the same 404 as one that does not exist. A user can have several spaces, so queries also use the space from the URL.
 
@@ -71,6 +73,12 @@ Every endpoint except the health check needs an access token. Errors are Problem
 | `POST /api/households` | Creates the user's household, which starts with the default currency of their personal space. A user has at most one, so sending it again changes the names of the one they own. |
 | `PUT /api/spaces/{spaceId}/name` | Renames a household. Only for its owner. |
 | `PUT /api/spaces/{spaceId}/display-name` | Changes the name that the members of a household see for the user |
+| `GET /api/spaces/{spaceId}/members` | Returns the `userId`, `displayName` and `role` of each member of a household, in the order they joined |
+| `GET /api/spaces/{spaceId}/invitations` | Returns the invitations that can still be used, without their secrets. Only for the owner. |
+| `POST /api/spaces/{spaceId}/invitations` | Creates an invitation that works once and for 7 days. Its `secret` is only in this answer. Only for the owner. |
+| `DELETE /api/spaces/{spaceId}/invitations/{id}` | Cancels an invitation. Only for the owner. |
+| `POST /api/invitations/preview` | Returns the `householdName` for a `secret`, if the user can join. Changes nothing. It is a `POST` because the secret must not be in a path or query, which end up in logs. |
+| `POST /api/invitations/join` | Joins the household of a `secret` with a `displayName`. Sending it again after joining only changes the display name. |
 | `PUT /api/spaces/{spaceId}/default-currency` | Changes the currency that new entries start with. Only for owners. |
 | `GET /api/spaces/{spaceId}/categories` | Returns the categories for expenses and incomes, archived ones too. A starter category without a `name` shows the translation of its `starterKey`. |
 | `POST /api/spaces/{spaceId}/categories` | Creates a category. Needs a `saveId`, see below. |
@@ -95,7 +103,10 @@ A `saveId` is a UUID that the client makes once per form. Sending it again chang
 | 403 | `identity.space.owner_only` | Only an owner of the space can do this |
 | 404 | `identity.space.not_found` | The space does not exist, or the user cannot access it |
 | 404 | `identity.household.not_found` | The space is not a household |
+| 404 | `identity.invitation.not_found` | There is no such invitation |
 | 404 | `finance.category.not_found`, `finance.entry.not_found` | The space has no such category or entry |
+| 409 | `identity.invitation.already_member`, `identity.invitation.other_household` | The user is already in this household, or in another one |
+| 410 | `identity.invitation.used`, `identity.invitation.cancelled`, `identity.invitation.expired` | The invitation no longer works |
 
 ## Migrations
 
@@ -113,6 +124,7 @@ Tests of the API use `@IntegrationTest` and `TestApi`, which signs up users and 
 - `CategoryIntegrationTests`, `CounterpartyIntegrationTests`, `EntryIntegrationTests` and `SummaryIntegrationTests`: the API of the `finance` module.
 - `SpaceFilterIntegrationTests`: the space filter on its own, through test-only endpoints that do not check the space.
 - `HouseholdIntegrationTests`: creating and changing a household, also in parallel, who can see and change it, and that its names are never logged.
+- `InvitationIntegrationTests`: inviting, joining and listing the members, two people or two links at once, who can do what, and that secrets are neither stored nor logged.
 - `SpaceSettingsIntegrationTests`: the default currency of a space.
 - `KeycloakTokenTests`: tokens from a real Keycloak running the committed realm. Its copy of the realm also allows password sign-in, which the committed file does not.
 - `RetryingTransactionsTests`: retries, using real PostgreSQL conflicts.

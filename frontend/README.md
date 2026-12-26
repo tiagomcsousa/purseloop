@@ -18,7 +18,7 @@ Run from `frontend/` in PowerShell:
 | `npm run lint`        | ESLint with the Angular rules                                                 |
 | `npm run format`      | Formats everything with Prettier. CI runs `format:check`                      |
 | `npm run i18n:check`  | Checks that all languages have the same, non-empty translation keys           |
-| `npm run e2e`         | Adds an expense, an income and a household with the real backend, in Chrome   |
+| `npm run e2e`         | Adds entries and a household with two members to the real backend, in Chrome  |
 | `npm run screenshots` | Pictures of every screen in `screenshots/`: phone and desktop, light and dark |
 | `npm run build`       | Production build in `dist/`                                                   |
 
@@ -39,15 +39,23 @@ Authorization Code with PKCE, through `angular-auth-oidc-client` ([ADR-0004](../
 
 ## Home screen
 
-`src/app/home/` holds the only screen after sign-in. There is no menu. A switch at the top (`SectionSwitch`) chooses between the personal space and the household, and `Section` remembers which one is shown.
+`src/app/home/` holds the main screen after sign-in. The only other one is for an [invitation](#invitations). There is no menu. A switch at the top (`SectionSwitch`) chooses between the personal space and the household, and `Section` remembers which one is shown.
 
 - `CurrentSpace` (`src/app/space/`) loads `/api/me`, and knows and changes the user's personal space and household. Anything can inject it. The entries, categories and summary are those of the personal space, and `url(path)` builds its API addresses.
 - `HomePage` shows whether the space is loading or failed to load. `HomeHeader` is the gradient header: the switch, the settings button, the period as the title (`PeriodPicker`) and the round buttons (`RoundButton`). `Summary` is inside its grid, above the buttons. The entries are below the header. When the round buttons scroll off screen, a floating "+" takes their place.
 - Everything else opens over the home screen with `Sheets.open(titleKey, load, options)` (`src/app/ui/sheets.ts`): a bottom sheet on a phone, a dialog on desktop, or a panel on the right with `sidePanel: true`. `inputs` sets the component's inputs. `load` imports the component when it is first needed, `titleKey` names the dialog for screen readers, and `Sheets.close()` closes it. One sheet can be open at a time, and it closes when the user leaves the screen. With a mouse, the field inside `.pl-focus-first` gets the focus. A sheet's component scrolls itself and needs the class `ion-content-scroll-host`, otherwise Ionic closes the sheet when the user scrolls back up.
 - `SettingsSheet` (`src/app/settings/`) has the user's name and initials, the default currency of each space, the names of the household, the language and sign-out. Only an owner can change the currency or the household's name. `CurrencyList` and `NameEditor` take its place in the same sheet. It also opens while the space is loading or failed to load.
-- `src/app/household/` has what the household side shows: `HouseholdIntro` and `HouseholdForm` for a user without one, and `HouseholdMembers` in the header for the others. Household expenses come in a later step of [Phase 3](../docs/phase-3-plan.md).
+- `src/app/household/` has what the household side shows: `HouseholdIntro` and `HouseholdForm` for a user without one, and `HouseholdMembers` in the header for the others. `HouseholdStore` loads the members, and creates and cancels invitations. `MembersSheet` shows the members and, to the owner, the invitations. Household expenses come in a later step of [Phase 3](../docs/phase-3-plan.md).
 
 - `src/app/ui/` has the shared parts: `SheetHeader` (title and close button), `LoadState` (loading, or a message with "Try again"), `Confirmation` (asks before something that cannot be undone), `Toasts` (short messages) and `plVisibility` (says when an element scrolls in or out of view).
+
+## Invitations
+
+`src/app/invitation/` has the page for a link such as `/invitation#<secret>`. Browsers never send the part after `#`, so the secret is in no server log.
+
+- `invitationGuard` moves the secret from the address to `PendingInvitation`, so that it does not stay in the browser's history. `PendingInvitation` keeps it in `sessionStorage` until the user answers or closes the tab.
+- The sign-in provider always sends the browser back to `/`. `noInvitationGuard` then leads to the invitation that is waiting.
+- `InvitationPage` shows the household, and only "Join" changes something. The secret is sent in request bodies only.
 
 ## Finance
 

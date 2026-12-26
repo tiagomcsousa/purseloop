@@ -1,0 +1,108 @@
+main {
+  display: grid;
+  gap: 14px;
+  align-content: center;
+  justify-items: center;
+  max-width: 440px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: calc(var(--ion-safe-area-top, 0px) + 24px) 20px
+    calc(var(--ion-safe-area-bottom, 0px) + 24px);
+  text-align: center;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 28px;
+  font-size: 38px;
+  color: #fff;
+  background: linear-gradient(180deg, #1d5262, #123440);
+}
+
+h1 {
+  max-width: 100%;
+  margin: 8px 0;
+  font-size: 26px;
+  font-weight: 700;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+form {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  text-align: start;
+}
+
+label {
+  display: grid;
+  gap: 7px;
+  padding: 0 2px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+ul {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  border-radius: 22px;
+  list-style: none;
+  background: var(--pl-color-card);
+}
+
+li {
+  display: flex;
+  gap: 12px;
+  line-height: 1.4;
+
+  ion-icon {
+    flex: none;
+    font-size: 22px;
+    color: var(--pl-color-muted);
+  }
+}
+
+p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.refusal {
+  display: grid;
+  gap: 6px;
+  color: var(--pl-color-muted);
+}
+
+.failure {
+  color: var(--pl-color-danger);
+}
+
+button {
+  min-height: 52px;
+  margin: 0;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 26px;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.main {
+  margin-top: 6px;
+  color: var(--pl-color-accent-text);
+  background: var(--pl-color-accent);
+}

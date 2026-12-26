@@ -9,7 +9,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
     <p id="pl-confirmation-question">{{ question() }}</p>
     <div class="pl-line">
       <button *transloco="let t" type="button" [disabled]="busy()" (click)="cancelled.emit()">
-        {{ t('common.cancel') }}
+        {{ keep() || t('common.cancel') }}
       </button>
       <button type="button" class="danger" [disabled]="busy()" (click)="confirmed.emit()">
         {{ action() }}
@@ -22,6 +22,8 @@ import { TranslocoDirective } from '@jsverse/transloco';
 export class Confirmation {
   readonly question = input.required<string>();
   readonly action = input.required<string>();
+  /** The button that changes nothing, when "Cancel" could mean either. */
+  readonly keep = input('');
   readonly busy = input(false);
   readonly confirmed = output();
   readonly cancelled = output();

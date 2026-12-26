@@ -10,7 +10,8 @@
     "intro": "As finanças da casa, num só lugar.",
     "signIn": "Iniciar sessão",
     "sessionEnded": "A sua sessão terminou. Inicie sessão novamente para continuar.",
-    "signInFailed": "Não foi possível iniciar sessão. Tente novamente."
+    "signInFailed": "Não foi possível iniciar sessão. Tente novamente.",
+    "invited": "Inicie sessão para ver o seu convite."
   },
   "home": {
     "section": "O que mostrar",
@@ -30,7 +31,45 @@
     "suggestedName": "Casa",
     "displayName": "O seu nome",
     "displayNameHint": "Só os membros da casa o veem.",
-    "empty": "Ainda não há despesas."
+    "empty": "Ainda não há despesas.",
+    "owner": "Responsável",
+    "membersAndInvitations": "Membros e convites",
+    "membersFailed": "Não foi possível carregar os membros. Verifique a ligação e tente novamente.",
+    "invite": {
+      "title": "Convidar alguém",
+      "hint": "Cada link permite a entrada de uma pessoa. Funciona durante 7 dias.",
+      "create": "Criar link",
+      "createAnother": "Criar outro link",
+      "link": "Link do convite",
+      "onlyNow": "Partilhe-o agora. Não poderá voltar a ver este link.",
+      "share": "Partilhar link",
+      "copy": "Copiar link",
+      "copied": "Link copiado",
+      "copyFailed": "Não foi possível partilhar o link. Selecione-o e copie-o.",
+      "message": "Junte-se à nossa casa no Purseloop:",
+      "open": "Links por usar",
+      "createdAt": "Criado a {{date}}",
+      "expiresAt": "Expira a {{date}}",
+      "cancel": "Cancelar",
+      "cancelCreatedAt": "Cancelar o link criado a {{date}}",
+      "confirmCancel": "Cancelar este link? Ninguém poderá entrar com ele.",
+      "yesCancel": "Cancelar o link",
+      "noKeep": "Manter",
+      "loadFailed": "Não foi possível carregar os links. Verifique a ligação e tente novamente."
+    }
+  },
+  "invitation": {
+    "title": "Convite",
+    "join": "Entrar em “{{household}}”",
+    "nameNotice": "Os outros membros vão ver o seu nome.",
+    "historyNotice": "Vai ver todas as despesas da casa, também as anteriores à sua entrada.",
+    "confirm": "Entrar",
+    "notNow": "Agora não",
+    "joined": "Entrou em “{{household}}”",
+    "askForAnother": "Peça um novo link à pessoa responsável pela casa.",
+    "openHousehold": "Abrir a casa",
+    "loadFailed": "Não foi possível carregar o convite. Verifique a ligação e tente novamente.",
+    "continue": "Continuar para o Purseloop"
   },
   "settings": {
     "title": "Definições",
@@ -319,6 +358,14 @@
         "display_name_too_long": "O seu nome pode ter até 50 caracteres.",
         "name_missing": "Escreva um nome para a casa.",
         "name_too_long": "O nome pode ter até 50 caracteres."
+      },
+      "invitation": {
+        "already_member": "Já faz parte desta casa.",
+        "cancelled": "Este convite foi cancelado.",
+        "expired": "Este convite expirou.",
+        "not_found": "Não conhecemos este convite.",
+        "other_household": "Já faz parte de outra casa. Tem de sair dela antes de entrar nesta.",
+        "used": "Este convite já foi usado."
       }
     },
     "money": {
