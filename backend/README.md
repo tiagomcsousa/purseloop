@@ -19,6 +19,8 @@ Run from `backend/` in PowerShell:
 | `.\gradlew.bat spotlessApply` | Formats the code (palantir-java-format) |
 | `docker compose down` | Stops the local stack (run from the repo root). Add `-v` to also delete the local database. |
 
+To start or restart the backend and frontend together, use `.\dev.ps1` from the repo root, see the [README](../README.md#running-locally).
+
 Health check: http://localhost:8080/actuator/health
 
 ## Local stack

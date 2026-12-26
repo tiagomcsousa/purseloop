@@ -24,6 +24,8 @@ Run from `frontend/` in PowerShell:
 
 `npm start` needs the backend and Keycloak for anything beyond the welcome page. Start them first, see [backend/README.md](../backend/README.md), which also lists the test users. The dev server passes `/api` on to the backend on port 8080 (`proxy.conf.json`).
 
+To start or restart both together, use `.\dev.ps1` from the repo root, see the [README](../README.md#running-locally).
+
 ## Sign-in
 
 Authorization Code with PKCE, through `angular-auth-oidc-client` ([ADR-0004](../docs/adr/0004-authentication-with-oidc.md)). The issuer, client ID and scopes are in `src/environments/environment.ts`.

@@ -36,7 +36,20 @@ backend/    Spring Boot modular monolith
 frontend/   Angular + Ionic PWA
 infra/      AWS CDK (TypeScript), empty until go-live
 docs/       Roadmap, plans, AWS constraints, ADRs, deferred decisions
+dev.ps1     Starts or restarts the backend and frontend locally
 ```
+
+## Running locally
+
+With Docker Desktop running, and the prerequisites of the [backend](backend/README.md) and the [frontend](frontend/README.md) installed, run from the repository root in PowerShell:
+
+| Command | What it does |
+|---|---|
+| `.\dev.ps1` | Starts the backend and frontend, each in its own window, or restarts them if they already run |
+| `.\dev.ps1 backend` | Only the backend. `frontend` works the same way. |
+| `.\dev.ps1 -Stop` | Stops both. The Docker containers keep running. |
+
+The app is then on http://localhost:4200.
 
 ## Foundations
 
