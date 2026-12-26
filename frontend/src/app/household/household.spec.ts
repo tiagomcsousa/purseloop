@@ -57,6 +57,16 @@ describe('The household', () => {
     await vi.waitFor(() => expect(app.page.querySelector('pl-summary')).not.toBeNull());
   });
 
+  it.each([
+    ['without a household', undefined],
+    ['with one', {}],
+  ])('has a title for screen readers %s', async (_, household) => {
+    await start(household);
+
+    const titles = Array.from(app.page.querySelectorAll('h1'), (title) => app.text(title).trim());
+    expect(titles).toEqual(['Household']);
+  });
+
   it('is created with the suggested names, and then shown', async () => {
     await start();
     await openForm();

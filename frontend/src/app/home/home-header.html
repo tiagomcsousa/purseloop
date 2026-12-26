@@ -11,6 +11,7 @@
     <ion-icon aria-hidden="true" [icon]="settingsIcon" />
   </button>
   @if (space() && isHousehold()) {
+    <h1>{{ t('household.title') }}</h1>
     @if (household(); as household) {
       <pl-household-members [household]="household" />
     }

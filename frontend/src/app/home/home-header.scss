@@ -11,6 +11,16 @@ header {
     linear-gradient(180deg, #17404e, #123440 30%, #0e2a34);
 }
 
+/* Only for screen readers: the switch already shows it. */
+h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .settings {
   display: grid;
   grid-column: 2;

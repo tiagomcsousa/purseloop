@@ -49,7 +49,7 @@ Each direct subpackage of the base package is a module ([ADR-0012](../docs/adr/0
 |---|---|
 | `identity` | Users, sign-in identities, spaces and memberships, households and the display names of their members, and the API's security. Other modules use `CurrentUser` to get the user's ID and the spaces they can access, and `SpaceOwned` as the base class of their entities. |
 | `finance` | Categories and entries of a space. The starter categories are created the first time they are needed. |
-| `shared` | `RetryingTransactions`, which every write goes through ([ADR-0013](../docs/adr/0013-persistence-with-jpa-on-aurora-dsql.md)), `Money` ([ADR-0005](../docs/adr/0005-money-and-time-representation.md)), and the exceptions that become 400 and 404 answers with a code, and `Text`, which cleans what a user typed |
+| `shared` | `RetryingTransactions`, which every write goes through ([ADR-0013](../docs/adr/0013-persistence-with-jpa-on-aurora-dsql.md)), `Money` ([ADR-0005](../docs/adr/0005-money-and-time-representation.md)), `Text`, which cleans what a user typed, and the exceptions that become 400 and 404 answers with a code |
 
 ### Space isolation
 
