@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
@@ -207,17 +206,8 @@ class HouseholdIntegrationTests {
     }
 
     private void join(TestApi.Person person, JsonNode household, String displayName) {
-        var user = UUID.fromString(json(person.get("/api/me")).get("id").asString());
-        var space = UUID.fromString(household.get("id").asString());
-        jdbc.sql("insert into membership (user_id, space_id, role) values (:user, :space, 'MEMBER')")
-                .param("user", user)
-                .param("space", space)
-                .update();
-        jdbc.sql("insert into household_member (user_id, space_id, display_name) values (:user, :space, :name)")
-                .param("user", user)
-                .param("space", space)
-                .param("name", displayName)
-                .update();
+        var secret = json(ana.post(path(household, "/invitations"), Map.of())).get("secret");
+        json(person.post("/api/invitations/join", Map.of("secret", secret.asString(), "displayName", displayName)));
     }
 
     private long households() {

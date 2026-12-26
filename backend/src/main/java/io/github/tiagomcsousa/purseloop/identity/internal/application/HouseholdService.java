@@ -5,13 +5,16 @@ import io.github.tiagomcsousa.purseloop.identity.internal.domain.HouseholdMember
 import io.github.tiagomcsousa.purseloop.identity.internal.domain.HouseholdMemberRepository;
 import io.github.tiagomcsousa.purseloop.identity.internal.domain.HouseholdName;
 import io.github.tiagomcsousa.purseloop.identity.internal.domain.HouseholdNotFoundException;
+import io.github.tiagomcsousa.purseloop.identity.internal.domain.MemberView;
 import io.github.tiagomcsousa.purseloop.identity.internal.domain.Space;
 import io.github.tiagomcsousa.purseloop.identity.internal.domain.SpaceAccess;
 import io.github.tiagomcsousa.purseloop.identity.internal.domain.SpaceRepository;
 import io.github.tiagomcsousa.purseloop.identity.internal.domain.SpaceType;
 import io.github.tiagomcsousa.purseloop.shared.RetryingTransactions;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class HouseholdService {
@@ -40,7 +43,7 @@ public class HouseholdService {
                     userId, name, access(userId, SpaceType.PERSONAL).defaultCurrency()));
             return members.save(new HouseholdMember(userId, household.id(), displayName));
         });
-        return access(userId, SpaceType.HOUSEHOLD);
+        return accessOf(userId);
     }
 
     public void rename(UUID spaceId, UUID userId, HouseholdName name) {
@@ -57,6 +60,20 @@ public class HouseholdService {
             member.changeDisplayName(displayName);
             return member;
         });
+    }
+
+    @Transactional(readOnly = true)
+    public List<MemberView> members(UUID spaceId) {
+        var found = members.findMembersOf(spaceId);
+        if (found.isEmpty()) {
+            throw new HouseholdNotFoundException();
+        }
+        return found;
+    }
+
+    /** What the user can see of their household. */
+    SpaceAccess accessOf(UUID userId) {
+        return access(userId, SpaceType.HOUSEHOLD);
     }
 
     private Space find(UUID spaceId) {

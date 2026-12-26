@@ -64,16 +64,24 @@ public class Space {
     }
 
     public void rename(UUID userId, HouseholdName name) {
-        if (type != SpaceType.HOUSEHOLD) {
-            throw new HouseholdNotFoundException();
-        }
-        requireOwner(userId);
+        requireHouseholdOwner(userId);
         this.name = name.value();
+    }
+
+    public void addMember(UUID userId) {
+        memberships.add(new Membership(userId, Role.MEMBER));
     }
 
     public void changeDefaultCurrency(UUID userId, Currency currency) {
         requireOwner(userId);
         this.defaultCurrency = Objects.requireNonNull(currency, "currency");
+    }
+
+    public void requireHouseholdOwner(UUID userId) {
+        if (type != SpaceType.HOUSEHOLD) {
+            throw new HouseholdNotFoundException();
+        }
+        requireOwner(userId);
     }
 
     private void requireOwner(UUID userId) {
@@ -88,6 +96,10 @@ public class Space {
 
     public SpaceType type() {
         return type;
+    }
+
+    public String name() {
+        return name;
     }
 
     public Set<Membership> memberships() {
