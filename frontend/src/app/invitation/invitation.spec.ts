@@ -77,6 +77,7 @@ describe('An invitation', () => {
     call.flush({ ...HOUSEHOLD, displayName: 'Aninhas' });
     await app.toasts('You joined “Home”');
     (await app.call('/api/spaces/household-id/members')).flush(MEMBERS);
+    await app.answerHousehold();
     await app.shows('There are no expenses yet.');
     expect(app.address()).toBe('/');
     expect(sessionStorage.length).toBe(0);
@@ -137,6 +138,7 @@ describe('An invitation', () => {
 
     await app.shows('You are already in this household.');
     app.click('Open the household');
+    await app.answerHousehold();
     await app.shows('There are no expenses yet.');
   });
 
@@ -148,6 +150,7 @@ describe('An invitation', () => {
     app.click('Open the household');
 
     (await app.call('/api/me')).flush({ ...ME, spaces: [...ME.spaces, HOUSEHOLD] });
+    await app.answerHousehold();
     await app.shows('There are no expenses yet.');
   });
 
@@ -175,6 +178,7 @@ describe('An invitation', () => {
     await app.shows('We could not save it.');
     app.click('Join');
     (await joining()).flush(HOUSEHOLD);
+    await app.answerHousehold();
     await app.shows('There are no expenses yet.');
   });
 

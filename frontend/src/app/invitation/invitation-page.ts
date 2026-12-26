@@ -5,7 +5,7 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { eyeOutline, homeOutline, personOutline } from 'ionicons/icons';
 import { AuthService } from '../auth/auth-service';
 import { errorKey } from '../finance/error-message';
-import { Section } from '../home/section';
+import { Section } from '../space/section';
 import { CurrentSpace } from '../space/current-space';
 import { MAX_NAME_LENGTH } from '../space/me';
 import { LoadState } from '../ui/load-state';

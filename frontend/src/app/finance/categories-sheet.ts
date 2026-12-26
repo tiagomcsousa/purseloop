@@ -10,6 +10,7 @@ import {
 import { IonIcon } from '@ionic/angular';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { addOutline } from 'ionicons/icons';
+import { CurrentSpace } from '../space/current-space';
 import { LoadState } from '../ui/load-state';
 import { SheetHeader } from '../ui/sheet-header';
 import { Category, categoryName, EntryKind } from './category';
@@ -26,7 +27,9 @@ import { CategoryStore } from './category-store';
 })
 export class CategoriesSheet {
   protected readonly store = inject(CategoryStore);
-  protected readonly kinds = ['EXPENSE', 'INCOME'] as const;
+  protected readonly kinds: EntryKind[] = inject(CurrentSpace).isHousehold()
+    ? ['EXPENSE']
+    : ['EXPENSE', 'INCOME'];
   protected readonly categoryName = categoryName;
   protected readonly newIcon = addOutline;
   protected readonly editing = signal<{ kind: EntryKind; category?: Category } | null>(null);

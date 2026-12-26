@@ -56,6 +56,16 @@
       "yesCancel": "Cancel the link",
       "noKeep": "Keep it",
       "loadFailed": "We could not load the links. Check your connection and try again."
+    },
+    "expense": {
+      "title": "Household expense",
+      "paidBy": "Paid by",
+      "split": "Split equally between",
+      "chooseSomeone": "Choose at least one person.",
+      "paidByName": "Paid by {{name}}",
+      "yourShare": "your share {{amount}}",
+      "noShare": "you have no share",
+      "addedBy": "Added by {{name}}"
     }
   },
   "invitation": {

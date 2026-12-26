@@ -13,7 +13,10 @@ interface LaterPages extends EntryPage {
   failed: boolean;
 }
 
-/** The entries of the selected period, page by page, and every change to them. */
+/**
+ * The entries of the space on screen, page by page, and every change to them. Those of the personal space are limited to
+ * the selected period.
+ */
 @Injectable({ providedIn: 'root' })
 export class EntryStore {
   private readonly http = inject(HttpClient);
@@ -23,7 +26,10 @@ export class EntryStore {
 
   private readonly query = computed(() => {
     const categoryId = this.filter.id();
-    return { period: this.period.value(), ...(categoryId && { categoryId }) };
+    return {
+      ...(!this.currentSpace.isHousehold() && { period: this.period.value() }),
+      ...(categoryId && { categoryId }),
+    };
   });
   private readonly url = computed(() => this.currentSpace.url('/entries'));
 

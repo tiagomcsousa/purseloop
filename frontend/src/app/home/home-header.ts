@@ -1,4 +1,4 @@
-import { Component, computed, inject, output } from '@angular/core';
+import { Component, inject, output } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { add, arrowDown, downloadOutline, pricetags, settingsOutline } from 'ionicons/icons';
@@ -10,7 +10,6 @@ import { CurrentSpace } from '../space/current-space';
 import { RoundButton } from '../ui/round-button';
 import { Sheets } from '../ui/sheets';
 import { Visibility } from '../ui/visibility';
-import { Section } from './section';
 import { SectionSwitch } from './section-switch';
 
 @Component({
@@ -34,8 +33,8 @@ export class HomeHeader {
   private readonly currentSpace = inject(CurrentSpace);
   protected readonly space = this.currentSpace.space;
   protected readonly household = this.currentSpace.household;
-  private readonly section = inject(Section);
-  protected readonly isHousehold = computed(() => this.section.shown() === 'household');
+  protected readonly isHousehold = this.currentSpace.isHousehold;
+  protected readonly shown = this.currentSpace.shown;
   protected readonly settingsIcon = settingsOutline;
   protected readonly expenseIcon = add;
   protected readonly incomeIcon = arrowDown;

@@ -96,6 +96,7 @@ describe('The members of a household', () => {
 
   it('are invited from the empty screen while the owner is alone', async () => {
     await start([ANA]);
+    await app.answerHousehold();
     await app.shows('Invite someone');
 
     app.click('Invite someone');
@@ -223,6 +224,8 @@ describe('The members of a household', () => {
     await start([ANA]);
     await app.chooseLanguage('pt');
     await app.shows('Responsável');
+    await app.answerHousehold();
+    await app.shows('Convidar alguém');
     app.click('Convidar alguém');
     await app.sheetShows('Criar link');
   });

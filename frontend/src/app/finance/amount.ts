@@ -85,6 +85,19 @@ export function sum(values: string[]): string {
   );
 }
 
+/** As the backend does it: rounded down to the currency's smallest unit, and one share also gets the rest. */
+export function splitEqually(
+  value: string,
+  currency: string,
+  count: number,
+): { share: string; withRest: string } {
+  const decimals = decimalsOf(currency);
+  const total = scale(value, decimals);
+  const share = total / BigInt(count);
+  const rest = total - share * BigInt(count);
+  return { share: unscale(share, decimals), withRest: unscale(share + rest, decimals) };
+}
+
 function mostDecimals(values: string[]): number {
   return values.reduce((most, value) => Math.max(most, value.split('.')[1]?.length ?? 0), 0);
 }

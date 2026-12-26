@@ -18,19 +18,25 @@
   } @else if (space()) {
     <pl-period-picker />
     <pl-summary />
+  }
+  @if (shown()) {
     <div class="actions" (plVisibility)="actionsVisible.emit($event)">
       <pl-round-button class="main" [icon]="expenseIcon" (click)="forms.add('EXPENSE')">
         {{ t('entries.kind.EXPENSE') }}
       </pl-round-button>
-      <pl-round-button class="income" [icon]="incomeIcon" (click)="forms.add('INCOME')">
-        {{ t('entries.kind.INCOME') }}
-      </pl-round-button>
+      @if (!isHousehold()) {
+        <pl-round-button class="income" [icon]="incomeIcon" (click)="forms.add('INCOME')">
+          {{ t('entries.kind.INCOME') }}
+        </pl-round-button>
+      }
       <pl-round-button [icon]="categoriesIcon" (click)="openCategories()">
         {{ t('categories.title') }}
       </pl-round-button>
-      <pl-round-button [icon]="exportIcon" (click)="openExport()">
-        {{ t('export.title') }}
-      </pl-round-button>
+      @if (!isHousehold()) {
+        <pl-round-button [icon]="exportIcon" (click)="openExport()">
+          {{ t('export.title') }}
+        </pl-round-button>
+      }
     </div>
   }
 </header>

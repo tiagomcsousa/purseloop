@@ -28,7 +28,7 @@ export class HouseholdStore {
   /** The user is known before the others are loaded, and a new name is seen at once. */
   readonly shownMembers = computed(() => {
     const household = this.currentSpace.household();
-    const me = this.currentSpace.me.hasValue() ? this.currentSpace.me.value().id : '';
+    const me = this.currentSpace.myId();
     if (!household) return [];
     const own = { userId: me, displayName: household.displayName ?? '', role: household.role };
     const members = this.members.hasValue() ? this.members.value() : [own];
@@ -41,6 +41,10 @@ export class HouseholdStore {
   readonly ownerIsAlone = computed(
     () => this.isOwner() && this.members.hasValue() && this.members.value().length === 1,
   );
+
+  nameOf(userId: string): string | undefined {
+    return this.shownMembers().find((member) => member.userId === userId)?.displayName;
+  }
 
   url(path: string): string | undefined {
     const id = this.householdId();

@@ -3,21 +3,27 @@ import { computed, inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../auth/auth-service';
 import { Me, Space } from './me';
+import { Section } from './section';
 
-/** The user's spaces. The entries on screen are those of the personal one. */
+/** The user's spaces, and the one whose entries are on screen. */
 @Injectable({ providedIn: 'root' })
 export class CurrentSpace {
   private readonly auth = inject(AuthService);
   private readonly http = inject(HttpClient);
+  private readonly section = inject(Section);
 
   readonly me = httpResource<Me>(() => (this.auth.signedIn() ? '/api/me' : undefined));
   readonly space = computed(() => this.ofType('PERSONAL'));
   readonly household = computed(() => this.ofType('HOUSEHOLD'));
-  readonly defaultCurrency = computed(() => this.space()?.defaultCurrency ?? '');
+  readonly myId = computed(() => (this.me.hasValue() ? this.me.value().id : ''));
+  readonly isHousehold = computed(() => this.section.shown() === 'household');
+  /** Missing on the household side for a user without a household. */
+  readonly shown = computed(() => (this.isHousehold() ? this.household() : this.space()));
+  readonly defaultCurrency = computed(() => this.shown()?.defaultCurrency ?? '');
   /** On its own, so that a changed setting does not load the data of the space again. */
-  private readonly id = computed(() => this.space()?.id);
+  private readonly id = computed(() => this.shown()?.id);
 
-  /** The URL of something in this space, or undefined while the space is not known. */
+  /** The URL of something in the space on screen, or undefined while that is not known. */
   url(path: string): string | undefined {
     const id = this.id();
     return id && `/api/spaces/${id}${path}`;

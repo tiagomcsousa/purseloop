@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { CurrentSpace } from '../space/current-space';
 import { Category, CategoryDetails, EntryKind } from './category';
 
-/** The categories of the current space, loaded when something first needs them. */
+/** The categories of the space on screen, loaded when something first needs them. */
 @Injectable({ providedIn: 'root' })
 export class CategoryStore {
   private readonly http = inject(HttpClient);
@@ -26,10 +26,11 @@ export class CategoryStore {
 
   /** Send the same save ID when trying again, so that the category is stored once. */
   async create(saveId: string, kind: EntryKind, details: CategoryDetails): Promise<Category> {
+    const url = this.url();
     const created = await firstValueFrom(
-      this.http.post<Category>(this.url(), { saveId, kind, ...details }),
+      this.http.post<Category>(url, { saveId, kind, ...details }),
     );
-    this.update((all) => {
+    this.update(url, (all) => {
       const other = all.findIndex((each) => each.kind === kind && each.starterKey === 'OTHER');
       const place = other < 0 ? all.length : other;
       return [...all.slice(0, place), created, ...all.slice(place)];
@@ -38,25 +39,29 @@ export class CategoryStore {
   }
 
   async change(id: string, details: CategoryDetails): Promise<Category> {
-    const changed = await firstValueFrom(this.http.put<Category>(`${this.url()}/${id}`, details));
-    this.replace(id, () => changed);
+    const url = this.url();
+    const changed = await firstValueFrom(this.http.put<Category>(`${url}/${id}`, details));
+    this.replace(url, id, () => changed);
     return changed;
   }
 
   async archive(id: string): Promise<void> {
-    await firstValueFrom(this.http.delete(`${this.url()}/${id}`));
-    this.replace(id, (category) => ({ ...category, archived: true }));
+    const url = this.url();
+    await firstValueFrom(this.http.delete(`${url}/${id}`));
+    this.replace(url, id, (category) => ({ ...category, archived: true }));
   }
 
   private url(): string {
     return this.currentSpace.url('/categories')!;
   }
 
-  private replace(id: string, change: (category: Category) => Category): void {
-    this.update((all) => all.map((each) => (each.id === id ? change(each) : each)));
+  private replace(url: string, id: string, change: (category: Category) => Category): void {
+    this.update(url, (all) => all.map((each) => (each.id === id ? change(each) : each)));
   }
 
-  private update(change: (all: Category[]) => Category[]): void {
+  /** The user may have switched to another space before the answer came. */
+  private update(url: string, change: (all: Category[]) => Category[]): void {
+    if (url !== this.currentSpace.url('/categories')) return;
     this.resource.update((all) => all && change(all));
   }
 }

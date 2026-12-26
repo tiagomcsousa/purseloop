@@ -19,6 +19,9 @@ const entry = (date: string, amount: string, more: object = {}) => ({
   categoryId: 'food',
   counterparty: null,
   description: null,
+  payerId: null,
+  addedBy: null,
+  split: null,
   ...more,
 });
 const INCOME = { kind: 'INCOME', categoryId: 'pay' };

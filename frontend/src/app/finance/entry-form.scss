@@ -77,8 +77,18 @@ pl-day-calendar {
   clip-path: inset(50%);
 }
 
+.added-by,
 .failure {
   margin: 0 4px;
+}
+
+.added-by {
+  font-size: 14px;
+  color: var(--pl-color-muted);
+  overflow-wrap: anywhere;
+}
+
+.failure {
   color: var(--pl-color-danger);
 }
 

@@ -1,23 +1,16 @@
 <ion-content *transloco="let t">
   <pl-home-header (actionsVisible)="actionsVisible.set($event)" />
   <pl-load-state [resource]="currentSpace.me" [failure]="t('home.loadFailed')" />
-  @if (currentSpace.space() && section.shown() === 'household') {
+  @if (currentSpace.shown()) {
     <main>
-      @if (currentSpace.household()) {
-        <div class="empty">
-          <p #empty tabindex="-1">{{ t('household.empty') }}</p>
-          @if (household.ownerIsAlone()) {
-            <button type="button" class="invite" (click)="invite()">
-              {{ t('household.invite.title') }}
-            </button>
-          }
-        </div>
-      } @else {
-        <pl-household-intro />
-      }
+      <pl-entry-list>
+        @if (currentSpace.isHousehold() && household.ownerIsAlone()) {
+          <button type="button" class="invite" (click)="invite()">
+            {{ t('household.invite.title') }}
+          </button>
+        }
+      </pl-entry-list>
     </main>
-  } @else if (currentSpace.space()) {
-    <main><pl-entry-list /></main>
     @if (!actionsVisible()) {
       <button
         slot="fixed"
@@ -29,5 +22,7 @@
         <ion-icon aria-hidden="true" [icon]="addIcon" />
       </button>
     }
+  } @else if (currentSpace.space()) {
+    <main><pl-household-intro /></main>
   }
 </ion-content>
