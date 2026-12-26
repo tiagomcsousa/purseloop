@@ -52,8 +52,9 @@ pl-summary {
 .actions {
   display: flex;
   grid-column: 1 / -1;
-  justify-content: center;
-  gap: 34px;
+  justify-content: space-evenly;
+  justify-self: center;
+  width: min(100%, 420px);
   margin-top: 24px;
 }
 
@@ -67,7 +68,9 @@ pl-summary {
   }
 
   .actions {
+    justify-content: center;
     gap: 56px;
+    width: auto;
     margin-top: 38px;
   }
 }

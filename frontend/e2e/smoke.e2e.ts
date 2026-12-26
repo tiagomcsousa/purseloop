@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, Page, test } from '@playwright/test';
 import { errorsOf, signIn } from './sign-in';
 import { BACKEND } from './smoke-backend';
@@ -30,5 +31,19 @@ test('an expense and an income reach the database and the summary', async ({ pag
   await summary.getByRole('button', { name: 'Earned' }).click();
   await expect(summary.getByRole('button', { name: 'Salary, €100.00, 100%' })).toBeVisible();
   await expect(page.locator('pl-entry-row')).toHaveCount(2);
+
+  await page.locator('pl-round-button').getByRole('button', { name: 'Export' }).click();
+  await page.getByRole('button', { name: 'Everything' }).click();
+  await page.getByRole('button', { name: 'CSV' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export 2 entries' }).click();
+  const file = await (await download).path();
+  const lines = (await readFile(file, 'utf8'))
+    .split('\r\n')
+    .map((line) => line.split(',').slice(1));
+  expect(lines.slice(1, 3)).toEqual([
+    ['Income', 'Salary', '', '', '100.00', 'EUR'],
+    ['Expense', 'Groceries', '', '', '-12.50', 'EUR'],
+  ]);
   expect(errors).toEqual([]);
 });

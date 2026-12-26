@@ -36,7 +36,7 @@ Each ticket is one pull request and works from the database to the screen. Finis
 
 ## Improvements before Phase 3
 
-Groups will reuse these screens, so they changed first. Each row is one pull request.
+Groups will reuse these screens, so they changed first. The export was missing from the original plan. Each row is one pull request.
 
 | Improvement | Done |
 |---|---|
@@ -44,12 +44,14 @@ Groups will reuse these screens, so they changed first. Each row is one pull req
 | **Summary:** one donut that switches between spent, earned and balance | ✅ |
 | **Entry form:** the amount first, and our own calendar | ✅ |
 | **Settings:** the user on top, a list of currencies and a language switch | ✅ |
+| **Export, in the API:** the list of entries can cover every period, in larger pages | ✅ |
+| **Export:** a month, a year or everything as an Excel or CSV file ([ADR-0016](adr/0016-export-files-made-in-the-browser.md)) | ✅ |
 
 ## Left out
 
 - Accounts, transfers, budgets and recurring entries.
 - Groups and split expenses (Phase 3).
-- Exchange rates, bank connections, and CSV import or export.
+- Exchange rates, bank connections, and importing entries ([postponed](deferred-decisions.md)).
 - Search, tags, receipts and payment methods.
 - Trends, comparisons, and periods other than a month or a year.
 - Subcategories, and restoring an archived category.

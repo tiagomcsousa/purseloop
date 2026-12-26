@@ -72,16 +72,33 @@ export function amountParts(
 
 /** Exact, for decimal strings without a sign. */
 export function subtract(from: string, value: string): string {
-  const decimals = Math.max(...[from, value].map((each) => each.split('.')[1]?.length ?? 0));
-  const scaled = (each: string) => {
-    const [whole, fraction = ''] = each.split('.');
-    return BigInt(whole + fraction.padEnd(decimals, '0'));
-  };
-  const difference = scaled(from) - scaled(value);
-  const digits = String(difference < 0n ? -difference : difference).padStart(decimals + 1, '0');
+  const decimals = mostDecimals([from, value]);
+  return unscale(scale(from, decimals) - scale(value, decimals), decimals);
+}
+
+/** Exact, for decimal strings without a sign. */
+export function sum(values: string[]): string {
+  const decimals = mostDecimals(values);
+  return unscale(
+    values.reduce((total, value) => total + scale(value, decimals), 0n),
+    decimals,
+  );
+}
+
+function mostDecimals(values: string[]): number {
+  return values.reduce((most, value) => Math.max(most, value.split('.')[1]?.length ?? 0), 0);
+}
+
+function scale(value: string, decimals: number): bigint {
+  const [whole, fraction = ''] = value.split('.');
+  return BigInt(whole + fraction.padEnd(decimals, '0'));
+}
+
+function unscale(value: bigint, decimals: number): string {
+  const digits = String(value < 0n ? -value : value).padStart(decimals + 1, '0');
   const whole = digits.slice(0, digits.length - decimals);
   const result = decimals ? `${whole}.${digits.slice(-decimals)}` : whole;
-  return difference < 0n ? `-${result}` : result;
+  return value < 0n ? `-${result}` : result;
 }
 
 /** Only nothing is 0%, and only everything is 100%. */

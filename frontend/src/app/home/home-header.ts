@@ -1,7 +1,14 @@
 import { Component, inject, output } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { add, arrowDown, lockClosed, pricetags, settingsOutline } from 'ionicons/icons';
+import {
+  add,
+  arrowDown,
+  downloadOutline,
+  lockClosed,
+  pricetags,
+  settingsOutline,
+} from 'ionicons/icons';
 import { EntryForms } from '../finance/entry-forms';
 import { PeriodPicker } from '../finance/period-picker';
 import { Summary } from '../finance/summary';
@@ -25,6 +32,7 @@ export class HomeHeader {
   protected readonly expenseIcon = add;
   protected readonly incomeIcon = arrowDown;
   protected readonly categoriesIcon = pricetags;
+  protected readonly exportIcon = downloadOutline;
   private readonly sheets = inject(Sheets);
 
   protected openSettings(): void {
@@ -36,6 +44,12 @@ export class HomeHeader {
   protected openCategories(): void {
     void this.sheets.open('categories.title', () =>
       import('../finance/categories-sheet').then((m) => m.CategoriesSheet),
+    );
+  }
+
+  protected openExport(): void {
+    void this.sheets.open('export.title', () =>
+      import('../finance/export-sheet').then((m) => m.ExportSheet),
     );
   }
 }

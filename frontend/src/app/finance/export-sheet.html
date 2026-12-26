@@ -1,0 +1,89 @@
+<ng-container *transloco="let t">
+  <div class="pl-hero">
+    <pl-sheet-header [title]="t('export.title')" />
+    <div class="units" role="group" [attr.aria-label]="t('export.period')">
+      @for (each of units; track each) {
+        <button type="button" [attr.aria-pressed]="unit() === each" (click)="unit.set(each)">
+          {{ t('export.unit.' + each) }}
+        </button>
+      }
+    </div>
+    <div class="period">
+      @if (unit() !== 'all') {
+        <button type="button" [attr.aria-label]="t(stepLabels().back)" (click)="step(-1)">
+          <ion-icon aria-hidden="true" [icon]="backIcon" />
+        </button>
+      }
+      <strong aria-live="polite">{{ periodName(t) }}</strong>
+      @if (unit() !== 'all') {
+        <button type="button" [attr.aria-label]="t(stepLabels().forward)" (click)="step(1)">
+          <ion-icon aria-hidden="true" [icon]="forwardIcon" />
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="body">
+    <div class="kinds" role="group" [attr.aria-label]="t('entries.kindOfEntry')">
+      <button type="button" [attr.aria-pressed]="kind() === null" (click)="kind.set(null)">
+        {{ t('export.allKinds') }}
+      </button>
+      @for (each of kinds; track each) {
+        <button type="button" [attr.aria-pressed]="kind() === each" (click)="kind.set(each)">
+          {{ t('categories.kind.' + each) }}
+        </button>
+      }
+    </div>
+
+    <section class="file" aria-live="polite" [attr.aria-label]="t('export.file')">
+      <pl-load-state [resource]="pending()" [failure]="t('entries.loadFailed')" />
+      @if (ready()) {
+        <div class="name">
+          <ion-icon
+            aria-hidden="true"
+            [class.excel]="format() === 'xlsx'"
+            [icon]="format() === 'xlsx' ? excelIcon : csvIcon"
+          />
+          <span>
+            <b>{{ fileName(t) }}</b>
+            <small>{{ count('export.count', t) }}{{ days() && ' · ' + days() }}</small>
+          </span>
+        </div>
+        @for (total of totals(); track total.currency) {
+          <dl>
+            @if (kind() !== 'INCOME') {
+              <div>
+                <dt>{{ t('summary.spent') }}</dt>
+                <dd>{{ total.spent }}</dd>
+              </div>
+            }
+            @if (kind() !== 'EXPENSE') {
+              <div>
+                <dt>{{ t('summary.earned') }}</dt>
+                <dd class="earned">{{ total.earned }}</dd>
+              </div>
+            }
+          </dl>
+        }
+      }
+    </section>
+
+    <div class="save">
+      <span class="formats" role="group" [attr.aria-label]="t('export.format')">
+        <button
+          type="button"
+          [attr.aria-pressed]="format() === 'xlsx'"
+          (click)="format.set('xlsx')"
+        >
+          Excel
+        </button>
+        <button type="button" [attr.aria-pressed]="format() === 'csv'" (click)="format.set('csv')">
+          CSV
+        </button>
+      </span>
+      <button type="button" class="main" [disabled]="!chosen().length" (click)="save(t)">
+        {{ chosen().length ? count('export.save', t) : t('export.title') }}
+      </button>
+    </div>
+  </div>
+</ng-container>
