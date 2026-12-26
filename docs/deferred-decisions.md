@@ -12,9 +12,13 @@ Decisions we consciously postponed, with the trigger that should bring each one 
 | **Sign in with Apple** | Not enabled. Needs a paid Apple Developer account. | When the Apple Developer account exists (also needed for the App Store) |
 | **Staging environment** | Only local for now, then local and production | Before a public launch |
 | **PostgreSQL Row-Level Security** | Tenancy enforced in the application. RLS is likely unavailable in Aurora DSQL. | If we move to full PostgreSQL (Neon or RDS) |
-| **Currency conversion (FX rates)** | Not converted. Totals are separate for each currency (ADR-0014). | When someone regularly needs one total across currencies, or "who owes whom" in a group mixes currencies (Phase 3) |
+| **Currency conversion (FX rates)** | Not converted. Totals are separate for each currency (ADR-0014). | When someone regularly needs one total across currencies, or a household regularly has something to settle in more than one |
 | **Restoring an archived category** | Not possible. The user creates a new one. | When someone archives one by mistake and needs it back |
 | **Importing entries** | Not possible. It needs a check for duplicates, a way to undo a whole import, and a decision on which files it reads: our own, bank statements or both. It would share the Export button. | After Phase 3, before go-live, starting with a prototype |
+| **Other groups** (trips, friends) | Only households. The model allows other kinds of group (ADR-0003). | After go-live |
+| **More than one household per user** | One at a time. The model allows more. | When someone lives in two homes, or with other groups |
+| **More than one shared account** | One per household, without its bank balance (ADR-0017) | When a household regularly pays from two |
+| **Household incomes** | Not possible. Incomes are personal. | When a household receives money that belongs to everyone, such as a tax refund |
 | **Offline sync strategy** | Not designed | Phase 4 (shopping list) |
 | **Optional MFA (TOTP)** | Supported by Cognito, not enabled | When there are users beyond the two of us |
 | **Public brand name** | "Purseloop" is the working name. No trademark check done. | Before a public launch |

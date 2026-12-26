@@ -19,8 +19,20 @@ The private space each user gets automatically. Its only member is its owner.
 _Avoid_: private space, default space
 
 **Group**:
-A space that a user creates to share with other people, such as a household, a trip or friends.
+A space that a user creates to share with other people. The household is the only kind for now.
 _Avoid_: team, shared space
+
+**Household**:
+A group for people who live together and share expenses. A user is in at most one.
+_Avoid_: home, family
+
+**Invitation**:
+A link that lets one person join a household. It works once and expires.
+_Avoid_: invite code, request
+
+**Display name**:
+The name other members of a household see for a user.
+_Avoid_: username, nickname
 
 **Membership**:
 A user's place in a space, with a role: owner or member.
@@ -49,3 +61,27 @@ _Avoid_: tag, label, type
 **Counterparty**:
 The shop, company or person on the other side of an entry. Optional. The UI says "Where" for an expense and "From" for an income.
 _Avoid_: merchant, vendor, payee
+
+**Payer**:
+Who paid a household expense: one member, or the shared account.
+_Avoid_: buyer, spender
+
+**Split**:
+How a household expense is divided between members: equally, by exact amounts or by percentages.
+_Avoid_: division, allocation
+
+**Share**:
+The part of a household expense that one member bears, whoever paid it. The shares of an expense add up to its amount.
+_Avoid_: part, quota, portion
+
+**Shared account**:
+A bank account that members of a household fill together to pay its expenses. Purseloop knows what was paid from it, added and taken out, not its bank balance.
+_Avoid_: joint account, pot, wallet
+
+**Transfer**:
+Money moved between two members of a household, or between a member and the shared account. It is neither an expense nor an income.
+_Avoid_: settlement, contribution, payment
+
+**Position**:
+What a member put into the household minus their shares, for each currency. Below zero they still have to pay, above zero they are ahead. The UI shows it under "To settle".
+_Avoid_: balance, debt

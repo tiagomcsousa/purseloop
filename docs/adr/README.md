@@ -20,5 +20,7 @@ We record significant decisions using [MADR](https://adr.github.io/madr/). Copy 
 | [0014](0014-separate-totals-per-currency.md) | Separate totals per currency | Accepted |
 | [0015](0015-category-suggestions-in-the-browser.md) | Category suggestions in the browser | Accepted |
 | [0016](0016-export-files-made-in-the-browser.md) | Export files made in the browser | Accepted |
+| [0017](0017-one-position-per-household-member.md) | One position per household member | Accepted |
+| [0018](0018-household-shares-in-personal-summaries.md) | Household shares in personal summaries | Accepted |
 
 Statuses: Proposed, Accepted, Deprecated, Superseded by ADR-NNNN.

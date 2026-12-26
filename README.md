@@ -4,14 +4,15 @@
 
 Purseloop is a personal and portfolio project: a single app to manage personal finances, shared expenses with other people, and (later) household logistics such as a shared shopping list and a pantry.
 
-**Status:** Phase 1 (local walking skeleton) and Phase 2 (personal finance) are complete, see the [Phase 1 plan](docs/phase-1-plan.md) and the [Phase 2 plan](docs/phase-2-plan.md). Phase 3 (groups and split expenses) is next, see the [roadmap](docs/roadmap.md). The app runs only locally until the MVP (Phases 1 to 3) is complete, then it is deployed to AWS ([go-live plan](docs/go-live-plan.md)). Phase 0 decisions are recorded as [ADRs](docs/adr/README.md).
+**Status:** Phase 1 (local walking skeleton) and Phase 2 (personal finance) are complete, see the [Phase 1 plan](docs/phase-1-plan.md) and the [Phase 2 plan](docs/phase-2-plan.md). Phase 3 (household) is next, see the [Phase 3 plan](docs/phase-3-plan.md) and the [roadmap](docs/roadmap.md). The app runs only locally until the MVP (Phases 1 to 3) is complete, then it is deployed to AWS ([go-live plan](docs/go-live-plan.md)). Phase 0 decisions are recorded as [ADRs](docs/adr/README.md).
 
 ## Modules
 
 | Module | What it does | Phase |
 |---|---|---|
 | Personal finance | Track your own expenses and incomes in a private personal space | 2 |
-| Groups and split expenses | Households, trips and friend groups that track shared expenses and "who owes whom" | 3 |
+| Household | Split the expenses of a home, with or without a shared account, and see what each member still has to pay | 3 |
+| Other groups | The same for trips and friends | 3, part two (future) |
 | Shopping list | Shared, offline-first shopping list | 4 (future) |
 | Pantry | Products with opening and expiry dates, with alerts | 5 (future) |
 
