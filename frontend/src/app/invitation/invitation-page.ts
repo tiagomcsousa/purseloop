@@ -83,6 +83,8 @@ export class InvitationPage {
   }
 
   protected leave(section: 'personal' | 'household'): void {
+    // They may have joined on another device, or without an answer reaching this one.
+    if (this.alreadyMember() || this.failure()) this.currentSpace.me.reload();
     this.pending.clear();
     this.section.shown.set(section);
     void this.nav.navigateRoot('/');

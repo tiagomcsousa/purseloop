@@ -13,14 +13,24 @@ import { openMembers } from './open-members';
   selector: 'pl-household-members',
   template: `
     <div>
-      <pl-member-list />
-      <button *transloco="let t; prefix: 'household'" type="button" (click)="open()">
+      @if (store.members.error()) {
+        <p *transloco="let t" role="alert">
+          {{ t('household.membersFailed') }}
+          <button type="button" class="retry" (click)="store.members.reload()">
+            {{ t('common.tryAgain') }}
+          </button>
+        </p>
+      } @else {
+        <pl-member-list />
+      }
+      <button *transloco="let t; prefix: 'household'" type="button" class="open" (click)="open()">
         {{ t(store.isOwner() ? 'membersAndInvitations' : 'members') }}
         <ion-icon aria-hidden="true" [icon]="openIcon" />
       </button>
     </div>
   `,
   styleUrl: './household-members.scss',
+  host: { '(document:visibilitychange)': 'reloadWhenVisible()' },
 })
 export class HouseholdMembers {
   protected readonly store = inject(HouseholdStore);
@@ -30,6 +40,11 @@ export class HouseholdMembers {
   constructor() {
     // Someone may have joined since. Does nothing during the first load.
     this.store.members.reload();
+  }
+
+  /** The owner often comes back from the app where they shared the link. */
+  protected reloadWhenVisible(): void {
+    if (document.visibilityState === 'visible') this.store.members.reload();
   }
 
   protected open(): void {

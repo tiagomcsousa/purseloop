@@ -74,7 +74,7 @@ export class MembersSheet {
     return this.run(async () => {
       const { id, secret } = await this.store.invite();
       this.created.set({ id, link: `${this.origin}/${INVITATION_PATH}#${secret}` });
-      this.focus(this.shareButton);
+      this.focus(() => this.shareButton()?.nativeElement);
     });
   }
 
@@ -92,12 +92,17 @@ export class MembersSheet {
       await this.store.cancel(id);
       if (this.created()?.id === id) this.created.set(null);
     });
-    this.stopCancelling();
+    this.cancelling.set(null);
+    this.focus(() => this.inviteButton()?.nativeElement);
   }
 
-  protected stopCancelling(): void {
+  protected keep(id: string): void {
     this.cancelling.set(null);
-    this.focus(this.inviteButton);
+    this.focus(() => document.getElementById(this.cancelId(id)));
+  }
+
+  protected cancelId(id: string): string {
+    return `pl-cancel-${id}`;
   }
 
   private async run(change: () => Promise<void>): Promise<void> {
@@ -122,8 +127,8 @@ export class MembersSheet {
     void this.toasts.show(this.transloco.translate(key));
   }
 
-  private focus(button: () => ElementRef<HTMLElement> | undefined): void {
+  private focus(button: () => HTMLElement | null | undefined): void {
     if (!this.open) return;
-    afterNextRender(() => button()?.nativeElement.focus(), { injector: this.injector });
+    afterNextRender(() => button()?.focus(), { injector: this.injector });
   }
 }

@@ -49,7 +49,6 @@ public class InvitationService {
         });
     }
 
-    /** Those that can still be used. */
     @Transactional(readOnly = true)
     public List<Invitation> findOpen(UUID spaceId, UUID userId) {
         household(spaceId).requireHouseholdOwner(userId);

@@ -1,6 +1,5 @@
 package io.github.tiagomcsousa.purseloop.identity.internal.domain;
 
-/** The invitation existed, but was used, cancelled or has expired. */
 public class InvitationClosedException extends RuntimeException {
 
     private final String code;

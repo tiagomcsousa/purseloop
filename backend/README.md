@@ -93,7 +93,7 @@ Every endpoint except the health check needs an access token. Errors are Problem
 
 Amounts are decimal strings, so JavaScript never rounds them. A `period` is a month (`2026-12`) or a year (`2026`).
 
-A `saveId` is a UUID that the client makes once per form. Sending it again changes what was already saved in that space to the latest details, instead of storing it twice. So a client can safely try again when no response arrived.
+A `saveId` is a UUID that the client makes once per form. Sending it again changes what was already saved in that space to the latest details, instead of storing it twice. So a client can safely try again when no response arrived. An invitation has none, because its secret cannot be returned a second time: trying again makes another one, and the owner can cancel the first.
 
 | Status | Code | Meaning |
 |---|---|---|

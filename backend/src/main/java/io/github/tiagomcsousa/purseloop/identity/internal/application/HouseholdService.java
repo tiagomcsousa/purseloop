@@ -71,7 +71,6 @@ public class HouseholdService {
         return found;
     }
 
-    /** What the user can see of their household. */
     SpaceAccess accessOf(UUID userId) {
         return access(userId, SpaceType.HOUSEHOLD);
     }

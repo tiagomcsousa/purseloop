@@ -20,6 +20,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.logging.LogLevel;
+import org.springframework.boot.logging.LoggingSystem;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -35,6 +37,9 @@ class InvitationIntegrationTests {
 
     @Autowired
     JdbcClient jdbc;
+
+    @Autowired
+    LoggingSystem logging;
 
     private TestApi.Person ana;
     private TestApi.Person bruno;
@@ -277,6 +282,20 @@ class InvitationIntegrationTests {
                 .isNotEmpty()
                 .noneMatch(row -> row.contains(secret));
         assertThat(output).doesNotContain(secret, "Secret-");
+    }
+
+    @Test
+    void theSecretIsHiddenEvenWhenRequestsAreLogged(CapturedOutput output) {
+        logging.setLogLevel("org.springframework.web", LogLevel.TRACE);
+        try {
+            var secret = invite(ana, household);
+            preview(bruno, secret);
+            join(bruno, secret, "Bruno");
+
+            assertThat(output).contains("JoinRequest").doesNotContain(secret);
+        } finally {
+            logging.setLogLevel("org.springframework.web", null);
+        }
     }
 
     private static List<MvcTestResult> atOnce(Callable<MvcTestResult> first, Callable<MvcTestResult> second)

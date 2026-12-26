@@ -53,7 +53,7 @@
                   [keep]="t('invite.noKeep')"
                   [busy]="busy()"
                   (confirmed)="cancel(invitation.id)"
-                  (cancelled)="stopCancelling()"
+                  (cancelled)="keep(invitation.id)"
                 />
               } @else {
                 <span>
@@ -63,6 +63,7 @@
                 <button
                   type="button"
                   class="cancel"
+                  [id]="cancelId(invitation.id)"
                   [disabled]="busy()"
                   [attr.aria-label]="
                     t('invite.cancelCreatedAt', { date: date(invitation.createdAt) })

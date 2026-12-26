@@ -17,7 +17,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The secret is only ever in a body: paths and queries end up in logs. */
+/**
+ * The secret is only ever in a body: paths and queries end up in logs. Spring's debug log prints bodies with
+ * {@code toString}, so that hides it.
+ */
 @RestController
 class InvitationController {
 
@@ -72,11 +75,28 @@ class InvitationController {
                     invitation.expiresAt(),
                     created.secret().value());
         }
+
+        @Override
+        public String toString() {
+            return "NewInvitationResponse[hidden]";
+        }
     }
 
-    record PreviewRequest(String secret) {}
+    record PreviewRequest(String secret) {
+
+        @Override
+        public String toString() {
+            return "PreviewRequest[hidden]";
+        }
+    }
 
     record PreviewResponse(String householdName) {}
 
-    record JoinRequest(String secret, String displayName) {}
+    record JoinRequest(String secret, String displayName) {
+
+        @Override
+        public String toString() {
+            return "JoinRequest[hidden]";
+        }
+    }
 }

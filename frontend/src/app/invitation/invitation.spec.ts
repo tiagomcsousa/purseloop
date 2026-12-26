@@ -140,6 +140,17 @@ describe('An invitation', () => {
     await app.shows('There are no expenses yet.');
   });
 
+  it('leads to a household that was joined on another device', async () => {
+    await open();
+    (await preview()).flush(...refusal('already_member', 409));
+    await app.shows('You are already in this household.');
+
+    app.click('Open the household');
+
+    (await app.call('/api/me')).flush({ ...ME, spaces: [...ME.spaces, HOUSEHOLD] });
+    await app.shows('There are no expenses yet.');
+  });
+
   it('says so when someone else was faster', async () => {
     await openAndSee();
     app.click('Join');

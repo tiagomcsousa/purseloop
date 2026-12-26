@@ -8,18 +8,15 @@ div {
   background: #ffffff1a;
 }
 
+p {
+  margin: 0;
+  padding: 8px 2px;
+  line-height: 1.45;
+}
+
 button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: 46px;
-  margin: 6px 0 0;
-  padding: 0 2px;
   border: 0;
-  border-top: 1px solid #ffffff2e;
   font: inherit;
-  font-size: 15px;
   color: inherit;
   background: none;
   cursor: pointer;
@@ -27,4 +24,23 @@ button {
   &:focus-visible {
     outline-color: #fff;
   }
+}
+
+.retry {
+  min-height: 44px;
+  padding: 0 4px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.open {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 46px;
+  margin: 6px 0 0;
+  padding: 0 2px;
+  border-top: 1px solid #ffffff2e;
+  font-size: 15px;
 }

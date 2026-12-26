@@ -175,6 +175,50 @@ describe('The members of a household', () => {
     await app.sheetShows('We could not save it.');
   });
 
+  it('are not mistaken for the user alone when they could not be loaded', async () => {
+    app.oidc.session = { access: 'access-1', refresh: 'refresh-1' };
+    await app.start();
+    (await app.call('/api/me')).flush({ ...ME, spaces: [...ME.spaces, HOUSEHOLD] });
+    await app.shows('Personal');
+    app.click('Household');
+    (await app.call(MEMBERS)).flush(null, UNAVAILABLE);
+
+    await vi.waitFor(() => expect(header()).toContain('We could not load the members.'));
+    app.click('Try again');
+    (await app.call(MEMBERS)).flush([ANA, BRUNO]);
+
+    await vi.waitFor(() => expect(header()).toContain('Bruno'));
+    expect(header()).not.toContain('We could not load the members.');
+  });
+
+  it('are loaded again when the user comes back to the app', async () => {
+    await start([ANA]);
+
+    // Opening the household loads them again too.
+    (await app.call(MEMBERS)).flush([ANA]);
+    await vi.waitFor(() => expect(app.http.match(MEMBERS)).toEqual([]));
+
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    (await app.call(MEMBERS)).flush([ANA, BRUNO]);
+    await vi.waitFor(() => expect(header()).toContain('Bruno'));
+  });
+
+  it('keep the keyboard focus on an invitation that is not cancelled after all', async () => {
+    await start([ANA]);
+    await openInvitations([OLD]);
+    await app.sheetShows('Links not used yet');
+    const cancel = () =>
+      app.sheet()!.querySelector<HTMLElement>('[aria-label^="Cancel the link created"]');
+    cancel()!.click();
+    await app.sheetShows('Cancel this link?');
+
+    app.clickInSheet('Keep it');
+
+    await vi.waitFor(() => expect(cancel()).not.toBeNull());
+    await vi.waitFor(() => expect(document.activeElement).toBe(cancel()));
+  });
+
   it('are shown in Portuguese too', async () => {
     await start([ANA]);
     await app.chooseLanguage('pt');

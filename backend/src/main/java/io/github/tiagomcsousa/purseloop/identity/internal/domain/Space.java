@@ -69,6 +69,7 @@ public class Space {
     }
 
     public void addMember(UUID userId) {
+        requireHousehold();
         memberships.add(new Membership(userId, Role.MEMBER));
     }
 
@@ -78,10 +79,14 @@ public class Space {
     }
 
     public void requireHouseholdOwner(UUID userId) {
+        requireHousehold();
+        requireOwner(userId);
+    }
+
+    private void requireHousehold() {
         if (type != SpaceType.HOUSEHOLD) {
             throw new HouseholdNotFoundException();
         }
-        requireOwner(userId);
     }
 
     private void requireOwner(UUID userId) {
