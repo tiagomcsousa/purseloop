@@ -9,7 +9,7 @@ Each step is one pull request and works from the database to the screen. The pro
 | # | Step | Waits for |
 |---|---|---|
 | 1 ✅ | **Docs:** this plan, the glossary terms and the decisions | |
-| 2 | **Prototype:** where the household goes on screen (a switch, a side menu and navigation tabs are all possible), the expense form with a split, and "To settle" | 1 |
+| 2 ✅ | **Prototype:** where the household goes on screen, the expense form with a split, and "To settle" | 1 |
 | 3 | **Create a household:** its name, the owner's display name, and its place on screen | 2 |
 | 4 | **Invite and join** with a link, and see the members | 3 |
 | 5 | **Household expenses:** add, change and delete, split equally, with the household's own categories and summary | 4 |
@@ -38,6 +38,7 @@ Each step is one pull request and works from the database to the screen. The pro
 - **Three ways to split:** equally (the default), by exact amounts or by percentages. Members can be left out.
 - **Shares always add up to the expense.** Shares are rounded down to the cent, and what is left over goes to the payer, or to the member in the split who joined first if the payer has no share. €10 between three is €3.34 for the payer and €3.33 for each of the others.
 - **The household remembers its usual split,** such as 60/40. Any member can change it. It only fills in new expenses, and goes back to equal, with a notice, when someone joins or leaves.
+- **An expense keeps how it was split,** not only the shares. Otherwise a 60/40 split would open again as two amounts.
 - **The household has its own categories,** starting with the built-in expense categories. It records no incomes.
 
 ### What is left to settle
@@ -62,6 +63,17 @@ Each step is one pull request and works from the database to the screen. The pro
 | Between members | Bruno owes you €25 | O Bruno deve-te 25 € |
 | Button | Settle up | Acertar contas |
 | Nothing left | All settled | Contas acertadas |
+
+### On screen
+
+This is the result of a design round with prototypes, which are not published.
+
+- **A Personal / Household switch at the top** of the home screen, instead of tabs or a side menu. A dot on "Household" says that something is left to settle.
+- **The household opens with what is left to settle:** who still has to pay and how much, then each member. Below are round buttons for an expense, settling up, categories and the export.
+- **The month comes next, in a card** with the donut and the categories, then the list. Transfers are in the list with the expenses, in grey.
+- **The expense form shows who paid and the split openly,** below the category. With two members, typing one part fills in the other.
+- **"Settle up" starts with the suggested transfer.** The amount and the people can be changed, and it says what is left afterwards. Tapping a transfer in the list opens the same sheet, to change or delete it.
+- **The household's name is in the settings,** because the switch takes its place.
 
 ### In the personal space
 
