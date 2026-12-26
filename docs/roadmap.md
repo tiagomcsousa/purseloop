@@ -7,15 +7,17 @@ Each phase settles its own detailed requirements when it starts. Phase 0 only co
 | **0. Foundations** | Cross-cutting decisions recorded as ADRs | ADRs 0001–0011 accepted |
 | **1. Walking skeleton** | End-to-end slice running locally ([plan](phase-1-plan.md)) | A user can sign in, gets a personal space and sees one screen served by the backend from PostgreSQL |
 | **2. Personal finance** | Track personal expenses and incomes ([plan](phase-2-plan.md)) | A user can record expenses and incomes by category, and see totals for a month or a year |
-| **3. Groups and split expenses** | Share expenses with others | Groups (household, trip, friends), owner/member roles, invitations, split expenses, "who owes whom" |
+| **3. Household** | Share the expenses of a home ([plan](phase-3-plan.md)) | Members can join a household, split its expenses, pay some from a shared account, and see what each of them still has to pay |
+| **Importing entries** | Bring in entries from a file | *Not planned yet.* Starts with a prototype, see [deferred decisions](deferred-decisions.md) |
 | **Go live** | First deployment to AWS ([plan](go-live-plan.md)) | The MVP runs on AWS with Aurora DSQL and Cognito, including Google sign-in. CI/CD and cost guardrails are live. |
-| **2, part two. Budgets and recurring items** | Plan spending, not only record it | *After go-live, not planned yet.* Monthly spending limits, and entries that repeat automatically |
-| **4. Shopping list** | Shared offline-first list | *Future, not planned yet.* Offline sync strategy is decided here. |
-| **5. Pantry** | Opening/expiry dates and alerts | *Future, not planned yet.* |
+| **2, part two. Budgets and recurring items** | Plan spending, not only record it | *After go-live, not planned yet.* Monthly spending limits, and entries that repeat automatically, such as the rent or a monthly transfer to the shared account |
+| **3, part two. Other groups** | Share expenses outside the home | *After go-live, not planned yet.* Groups for trips and friends |
+| **4. Shopping list** | Offline-first list for the household | *Future, not planned yet.* Offline sync strategy is decided here. |
+| **5. Pantry** | Opening/expiry dates and alerts for the household | *Future, not planned yet.* |
 
 ## MVP first, then AWS
 
-Phases 1 to 3 are the MVP. They are built and run on the local stack only, so there is no AWS work or spend until the app is worth deploying. Budgets and recurring items are not part of the MVP. AWS remains the target, and everything built before go-live follows the [AWS constraints](aws-constraints.md).
+Phases 1 to 3 are the MVP. They are built and run on the local stack only, so there is no AWS work or spend until the app is worth deploying. Importing entries comes between the MVP and go-live. Budgets, recurring items and other groups are not part of the MVP. AWS remains the target, and everything built before go-live follows the [AWS constraints](aws-constraints.md).
 
 ## Before a public launch
 

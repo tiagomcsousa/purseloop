@@ -44,4 +44,5 @@ Chosen option: **Option 1, spaces**.
 
 ## More information
 
-Invitations, leaving a group and "who owes whom" are decided in Phase 3.
+- Updated 2026-12-26: Phase 3 builds one kind of group, the household. Invitations and leaving are in the [Phase 3 plan](../phase-3-plan.md), and "who owes whom" is in [ADR-0017](0017-one-position-per-household-member.md).
+- [ADR-0018](0018-household-shares-in-personal-summaries.md) adds one exception to the space filter: users can always read their own shares of household expenses.
