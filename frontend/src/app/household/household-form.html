@@ -1,0 +1,35 @@
+<form *transloco="let t; prefix: 'household'" (submit)="$event.preventDefault(); save()">
+  <div class="pl-hero">
+    <pl-sheet-header [title]="t('create')" />
+  </div>
+  <div class="fields">
+    <label>
+      {{ t('name') }}
+      <input
+        class="pl-field"
+        autocomplete="off"
+        [attr.maxlength]="maxLength"
+        [attr.aria-label]="t('name')"
+        [value]="name()"
+        (input)="name.set($any($event.target).value)"
+      />
+    </label>
+    <label>
+      {{ t('displayName') }}
+      <input
+        class="pl-field"
+        autocomplete="off"
+        aria-describedby="pl-display-name-hint"
+        [attr.maxlength]="maxLength"
+        [attr.aria-label]="t('displayName')"
+        [value]="displayName()"
+        (input)="displayName.set($any($event.target).value)"
+      />
+    </label>
+    <p id="pl-display-name-hint">{{ t('displayNameHint') }}</p>
+    @if (failure(); as failure) {
+      <p class="failure" role="alert" *transloco="let root">{{ root(failure) }}</p>
+    }
+    <button type="submit" [disabled]="!complete() || saving()">{{ t('create') }}</button>
+  </div>
+</form>

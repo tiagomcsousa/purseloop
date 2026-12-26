@@ -1,0 +1,39 @@
+ul {
+  width: min(100%, 460px);
+  margin: 0 auto;
+  padding: 8px 14px;
+  border-radius: 24px;
+  list-style: none;
+  background: #ffffff1a;
+}
+
+li {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 48px;
+}
+
+.face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-weight: 700;
+  color: var(--pl-color-accent-text);
+  background: var(--pl-color-accent);
+}
+
+strong {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+small {
+  font-size: 14px;
+  color: #ffffffc4;
+}

@@ -13,8 +13,24 @@
     "signInFailed": "We could not sign you in. Please try again."
   },
   "home": {
+    "section": "What to show",
     "personal": "Personal",
+    "household": "Household",
     "loadFailed": "We could not load your space. Check your connection and try again."
+  },
+  "household": {
+    "title": "Household",
+    "members": "Members",
+    "you": "You",
+    "introTitle": "Share the expenses of your home",
+    "intro": "Add what each of you pays, split it, and see who still has to pay. Your personal entries stay private.",
+    "create": "Create a household",
+    "created": "Household created",
+    "name": "Name of the household",
+    "suggestedName": "Home",
+    "displayName": "Your name",
+    "displayNameHint": "Only the members of the household see it.",
+    "empty": "There are no expenses yet."
   },
   "settings": {
     "title": "Settings",
@@ -23,7 +39,8 @@
     "personalSpace": "Personal space",
     "defaultCurrency": "Default currency",
     "defaultCurrencyHint": "New entries start with it, and the summary shows it first. Entries you already have do not change.",
-    "app": "App"
+    "app": "App",
+    "save": "Save"
   },
   "categories": {
     "title": "Categories",
@@ -296,6 +313,12 @@
     "identity": {
       "space": {
         "owner_only": "Only an owner of the space can change this."
+      },
+      "household": {
+        "display_name_missing": "Type your name.",
+        "display_name_too_long": "Your name can have up to 50 characters.",
+        "name_missing": "Type a name for the household.",
+        "name_too_long": "The name can have up to 50 characters."
       }
     },
     "money": {

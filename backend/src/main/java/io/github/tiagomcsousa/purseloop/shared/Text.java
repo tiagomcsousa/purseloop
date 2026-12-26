@@ -1,11 +1,11 @@
-package io.github.tiagomcsousa.purseloop.finance.internal.domain;
+package io.github.tiagomcsousa.purseloop.shared;
 
-final class Text {
+public final class Text {
 
     private Text() {}
 
     /** Null when nothing visible is left. PostgreSQL cannot store the null character. */
-    static String trimmed(String value) {
+    public static String trimmed(String value) {
         if (value == null) {
             return null;
         }

@@ -1,0 +1,31 @@
+div {
+  display: flex;
+  justify-self: start;
+  width: fit-content;
+  padding: 3px;
+  border-radius: 25px;
+  background: #ffffff24;
+}
+
+button {
+  min-height: 44px;
+  margin: 0;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 22px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline-color: #fff;
+  }
+}
+
+[aria-pressed='true'] {
+  color: #123440;
+  background: #fff;
+}

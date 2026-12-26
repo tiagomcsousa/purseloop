@@ -14,8 +14,9 @@ public interface SpaceRepository extends Repository<Space, UUID> {
 
     @Query("""
             select new io.github.tiagomcsousa.purseloop.identity.internal.domain.SpaceAccess(
-                s.id, s.type, m.role, s.defaultCurrency)
+                s.id, s.type, m.role, s.defaultCurrency, s.name, h.displayName)
             from Space s join s.memberships m
+                left join HouseholdMember h on h.spaceId = s.id and h.userId = m.userId
             where m.userId = :userId
             order by s.createdAt, s.id
             """)

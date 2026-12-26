@@ -13,8 +13,24 @@
     "signInFailed": "Não foi possível iniciar sessão. Tente novamente."
   },
   "home": {
+    "section": "O que mostrar",
     "personal": "Pessoal",
+    "household": "Casa",
     "loadFailed": "Não foi possível carregar o seu espaço. Verifique a ligação e tente novamente."
+  },
+  "household": {
+    "title": "Casa",
+    "members": "Membros",
+    "you": "Você",
+    "introTitle": "Partilhe as despesas da casa",
+    "intro": "Registe o que cada pessoa paga, divida as despesas e veja quem ainda tem de pagar. Os seus registos pessoais continuam privados.",
+    "create": "Criar casa",
+    "created": "Casa criada",
+    "name": "Nome da casa",
+    "suggestedName": "Casa",
+    "displayName": "O seu nome",
+    "displayNameHint": "Só os membros da casa o veem.",
+    "empty": "Ainda não há despesas."
   },
   "settings": {
     "title": "Definições",
@@ -23,7 +39,8 @@
     "personalSpace": "Espaço pessoal",
     "defaultCurrency": "Moeda predefinida",
     "defaultCurrencyHint": "Os novos registos começam com esta moeda, e o resumo mostra-a primeiro. Os registos que já tem não mudam.",
-    "app": "Aplicação"
+    "app": "Aplicação",
+    "save": "Guardar"
   },
   "categories": {
     "title": "Categorias",
@@ -296,6 +313,12 @@
     "identity": {
       "space": {
         "owner_only": "Só um proprietário do espaço pode alterar isto."
+      },
+      "household": {
+        "display_name_missing": "Escreva o seu nome.",
+        "display_name_too_long": "O seu nome pode ter até 50 caracteres.",
+        "name_missing": "Escreva um nome para a casa.",
+        "name_too_long": "O nome pode ter até 50 caracteres."
       }
     },
     "money": {

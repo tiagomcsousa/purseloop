@@ -12,7 +12,7 @@ async function add(page: Page, kind: string, category: string, amount: string): 
   await expect(form).toBeHidden();
 }
 
-test('an expense and an income reach the database and the summary', async ({ page }) => {
+test('entries and a household reach the database', async ({ page }) => {
   const errors = errorsOf(page);
   await page.route('**/api/**', async (route) => {
     const { pathname, search } = new URL(route.request().url());
@@ -45,5 +45,15 @@ test('an expense and an income reach the database and the summary', async ({ pag
     ['Income', 'Salary', '', '', '100.00', 'EUR'],
     ['Expense', 'Groceries', '', '', '-12.50', 'EUR'],
   ]);
+
+  await page.getByRole('button', { name: 'Household' }).click();
+  await page.getByRole('button', { name: 'Create a household' }).click();
+  const household = page.locator('pl-household-form');
+  await household.getByLabel('Your name').fill('Ana');
+  await household.getByRole('button', { name: 'Create a household' }).click();
+  await expect(household).toBeHidden();
+  await page.reload();
+  await page.getByRole('button', { name: 'Household' }).click();
+  await expect(page.locator('pl-household-members')).toContainText('Ana');
   expect(errors).toEqual([]);
 });

@@ -1,17 +1,16 @@
 import { NgTemplateOutlet } from '@angular/common';
-import {
-  afterNextRender,
-  Component,
-  computed,
-  ElementRef,
-  inject,
-  Injector,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { afterNextRender, Component, computed, inject, Injector, signal } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { cash, chevronForward, globe, lockClosed, logOutOutline } from 'ionicons/icons';
+import {
+  cash,
+  chevronForward,
+  globe,
+  home,
+  lockClosed,
+  logOutOutline,
+  person,
+} from 'ionicons/icons';
 import { AuthService } from '../auth/auth-service';
 import { currencyName, currencyOptions } from '../finance/currency';
 import { errorKey } from '../finance/error-message';
@@ -21,10 +20,22 @@ import { CurrentSpace } from '../space/current-space';
 import { Avatar } from '../ui/avatar';
 import { SheetHeader } from '../ui/sheet-header';
 import { Toasts } from '../ui/toasts';
+import { Space } from '../space/me';
 import { CurrencyList } from './currency-list';
+import { NameEditor } from './name-editor';
+
+type Setting = 'currency' | 'name' | 'displayName';
 
 @Component({
-  imports: [Avatar, CurrencyList, IonIcon, NgTemplateOutlet, SheetHeader, TranslocoDirective],
+  imports: [
+    Avatar,
+    CurrencyList,
+    IonIcon,
+    NameEditor,
+    NgTemplateOutlet,
+    SheetHeader,
+    TranslocoDirective,
+  ],
   selector: 'pl-settings-sheet',
   templateUrl: './settings-sheet.html',
   styleUrl: './settings-sheet.scss',
@@ -36,40 +47,77 @@ export class SettingsSheet {
   protected readonly languageCodes = LANGUAGES;
   protected readonly languageNames = LANGUAGE_NAMES;
   protected readonly space = inject(CurrentSpace);
-  private readonly newCurrency = signal<string | null>(null);
-  protected readonly currency = computed(() => this.newCurrency() ?? this.space.defaultCurrency());
-  protected readonly currencies = currencyOptions(() => [this.currency()]);
+  /** The setting whose editor takes the place of the list. */
+  protected readonly editing = signal<{ what: Setting; spaceId: string } | null>(null);
+  protected readonly editedSpace = computed(() => this.find(this.editing()?.spaceId));
+  /** Chosen but not saved yet, by space. */
+  private readonly newCurrencies = signal<Record<string, string>>({});
+  protected readonly currencies = currencyOptions(() => {
+    const space = this.editedSpace();
+    return space ? [this.currencyOf(space)] : [];
+  });
   protected readonly currencyName = currencyName;
   private readonly toasts = inject(Toasts);
   private readonly transloco = inject(TranslocoService);
   private readonly injector = inject(Injector);
-  private readonly currencyRow = viewChild<ElementRef<HTMLElement>>('currencyRow');
-  protected readonly choosingCurrency = signal(false);
   protected readonly privateIcon = lockClosed;
-  protected readonly currencyIcon = cash;
+  protected readonly householdIcon = home;
+  private readonly icons: Record<Setting, string> = {
+    currency: cash,
+    name: home,
+    displayName: person,
+  };
   protected readonly openIcon = chevronForward;
   protected readonly languageIcon = globe;
   protected readonly signOutIcon = logOutOutline;
 
-  protected closeCurrencies(): void {
-    this.choosingCurrency.set(false);
-    afterNextRender(() => this.currencyRow()?.nativeElement.focus(), { injector: this.injector });
+  protected readonly rename = (name: string) =>
+    this.space.renameHousehold(this.editing()!.spaceId, name);
+  protected readonly changeDisplayName = (name: string) =>
+    this.space.changeDisplayName(this.editing()!.spaceId, name);
+
+  protected icon(what: Setting): string {
+    return this.icons[what];
   }
 
-  /** One request at a time, because the user can choose again before the answer comes. */
+  protected currencyOf(space: Space): string {
+    return this.newCurrencies()[space.id] ?? space.defaultCurrency;
+  }
+
+  protected rowId(what: Setting, spaceId: string): string {
+    return `pl-setting-${what}-${spaceId}`;
+  }
+
+  protected close(): void {
+    const { what, spaceId } = this.editing()!;
+    this.editing.set(null);
+    afterNextRender(() => document.getElementById(this.rowId(what, spaceId))?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  /** One request at a time for a space, because the user can choose again before the answer comes. */
   protected async chooseCurrency(code: string): Promise<void> {
-    this.closeCurrencies();
-    const saving = this.newCurrency() !== null;
-    this.newCurrency.set(code);
+    const { spaceId } = this.editing()!;
+    this.close();
+    const saving = spaceId in this.newCurrencies();
+    this.newCurrencies.update((all) => ({ ...all, [spaceId]: code }));
     if (saving) return;
+    const wanted = () => this.newCurrencies()[spaceId];
     try {
-      while (this.currency() !== this.space.defaultCurrency()) {
-        await this.space.changeDefaultCurrency(this.currency());
+      while (wanted() !== this.find(spaceId)?.defaultCurrency) {
+        await this.space.changeDefaultCurrency(spaceId, wanted());
       }
     } catch (error) {
       void this.toasts.show(this.transloco.translate(errorKey(error)));
     } finally {
-      this.newCurrency.set(null);
+      this.newCurrencies.update((all) =>
+        Object.fromEntries(Object.entries(all).filter(([id]) => id !== spaceId)),
+      );
     }
+  }
+
+  private find(spaceId?: string): Space | undefined {
+    return [this.space.space(), this.space.household()].find((space) => space?.id === spaceId);
   }
 }

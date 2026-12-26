@@ -1,63 +1,137 @@
-@if (choosingCurrency()) {
-  <pl-currency-list
-    [codes]="currencies()"
-    [selected]="currency()"
-    (picked)="chooseCurrency($event)"
-    (cancelled)="closeCurrencies()"
-  />
-} @else {
-  <ng-container *transloco="let t; prefix: 'settings'">
-    <div class="pl-hero">
-      <pl-sheet-header />
-      <pl-avatar [name]="auth.userName()" />
-      <h2>{{ auth.userName() ?? t('title') }}</h2>
-    </div>
-
-    <div class="groups">
-      @if (space.space(); as current) {
-        <h3><ion-icon aria-hidden="true" [icon]="privateIcon" />{{ t('personalSpace') }}</h3>
-        <ng-template #currencyLabel>
-          <span class="tile currency">
-            <ion-icon aria-hidden="true" [icon]="currencyIcon" />
-          </span>
-          <span class="label">
-            {{ t('defaultCurrency') }}
-            <small>{{ currencyName(currency(), languages.locale()) }}</small>
-          </span>
-        </ng-template>
-        @if (current.role === 'OWNER') {
-          <button #currencyRow type="button" class="row" (click)="choosingCurrency.set(true)">
-            <ng-container [ngTemplateOutlet]="currencyLabel" />
-            <ion-icon class="open" aria-hidden="true" [icon]="openIcon" />
-          </button>
-        } @else {
-          <div class="row"><ng-container [ngTemplateOutlet]="currencyLabel" /></div>
-        }
-      }
-
-      <h3>{{ t('app') }}</h3>
-      <div class="row">
-        <span class="tile language"><ion-icon aria-hidden="true" [icon]="languageIcon" /></span>
-        <span class="label">{{ t('language') }}</span>
-        <span class="languages" role="group" [attr.aria-label]="t('language')">
-          @for (code of languageCodes; track code) {
-            <button
-              type="button"
-              [attr.lang]="code"
-              [attr.aria-label]="languageNames[code]"
-              [attr.aria-pressed]="code === languages.language()"
-              (click)="languages.choose(code)"
-            >
-              {{ code.toUpperCase() }}
-            </button>
-          }
-        </span>
+@switch (editing()?.what) {
+  @case ('currency') {
+    <pl-currency-list
+      [codes]="currencies()"
+      [selected]="currencyOf(editedSpace()!)"
+      (picked)="chooseCurrency($event)"
+      (cancelled)="close()"
+    />
+  }
+  @case ('name') {
+    <pl-name-editor
+      *transloco="let t; prefix: 'household'"
+      [label]="t('name')"
+      [current]="editedSpace()!.name!"
+      [save]="rename"
+      (closed)="close()"
+    />
+  }
+  @case ('displayName') {
+    <pl-name-editor
+      *transloco="let t; prefix: 'household'"
+      [label]="t('displayName')"
+      [hint]="t('displayNameHint')"
+      [current]="editedSpace()!.displayName!"
+      [save]="changeDisplayName"
+      (closed)="close()"
+    />
+  }
+  @default {
+    <ng-container *transloco="let t; prefix: 'settings'">
+      <div class="pl-hero">
+        <pl-sheet-header />
+        <pl-avatar [name]="auth.userName()" />
+        <h2>{{ auth.userName() ?? t('title') }}</h2>
       </div>
 
-      <button type="button" class="sign-out" (click)="auth.signOut()">
-        <ion-icon aria-hidden="true" [icon]="signOutIcon" />
-        {{ t('signOut') }}
-      </button>
-    </div>
-  </ng-container>
+      <div class="groups">
+        <ng-template #row let-what="what" let-space="space" let-label="label" let-value="value">
+          <ng-template #content>
+            <span class="tile" [class]="what">
+              <ion-icon aria-hidden="true" [icon]="icon(what)" />
+            </span>
+            <span class="label">
+              {{ label }}
+              <small>{{ value }}</small>
+            </span>
+          </ng-template>
+          @if (space.role === 'OWNER' || what === 'displayName') {
+            <button
+              type="button"
+              class="row"
+              [id]="rowId(what, space.id)"
+              (click)="editing.set({ what, spaceId: space.id })"
+            >
+              <ng-container [ngTemplateOutlet]="content" />
+              <ion-icon class="open" aria-hidden="true" [icon]="openIcon" />
+            </button>
+          } @else {
+            <div class="row"><ng-container [ngTemplateOutlet]="content" /></div>
+          }
+        </ng-template>
+
+        @if (space.space(); as space) {
+          <h3><ion-icon aria-hidden="true" [icon]="privateIcon" />{{ t('personalSpace') }}</h3>
+          <ng-container
+            [ngTemplateOutlet]="row"
+            [ngTemplateOutletContext]="{
+              what: 'currency',
+              space,
+              label: t('defaultCurrency'),
+              value: currencyName(currencyOf(space), languages.locale()),
+            }"
+          />
+        }
+
+        @if (space.household(); as space) {
+          <ng-container *transloco="let household; prefix: 'household'">
+            <h3><ion-icon aria-hidden="true" [icon]="householdIcon" />{{ household('title') }}</h3>
+            <div class="rows">
+              <ng-container
+                [ngTemplateOutlet]="row"
+                [ngTemplateOutletContext]="{
+                  what: 'name',
+                  space,
+                  label: household('name'),
+                  value: space.name,
+                }"
+              />
+              <ng-container
+                [ngTemplateOutlet]="row"
+                [ngTemplateOutletContext]="{
+                  what: 'displayName',
+                  space,
+                  label: household('displayName'),
+                  value: space.displayName,
+                }"
+              />
+              <ng-container
+                [ngTemplateOutlet]="row"
+                [ngTemplateOutletContext]="{
+                  what: 'currency',
+                  space,
+                  label: t('defaultCurrency'),
+                  value: currencyName(currencyOf(space), languages.locale()),
+                }"
+              />
+            </div>
+          </ng-container>
+        }
+
+        <h3>{{ t('app') }}</h3>
+        <div class="row">
+          <span class="tile language"><ion-icon aria-hidden="true" [icon]="languageIcon" /></span>
+          <span class="label">{{ t('language') }}</span>
+          <span class="languages" role="group" [attr.aria-label]="t('language')">
+            @for (code of languageCodes; track code) {
+              <button
+                type="button"
+                [attr.lang]="code"
+                [attr.aria-label]="languageNames[code]"
+                [attr.aria-pressed]="code === languages.language()"
+                (click)="languages.choose(code)"
+              >
+                {{ code.toUpperCase() }}
+              </button>
+            }
+          </span>
+        </div>
+
+        <button type="button" class="sign-out" (click)="auth.signOut()">
+          <ion-icon aria-hidden="true" [icon]="signOutIcon" />
+          {{ t('signOut') }}
+        </button>
+      </div>
+    </ng-container>
+  }
 }

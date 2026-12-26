@@ -2,6 +2,12 @@ main {
   padding: 0 16px 120px;
 }
 
+.empty {
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--pl-color-muted);
+}
+
 .add {
   right: 20px;
   bottom: calc(var(--ion-safe-area-bottom, 0px) + 28px);

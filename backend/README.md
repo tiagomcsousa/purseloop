@@ -47,9 +47,9 @@ Each direct subpackage of the base package is a module ([ADR-0012](../docs/adr/0
 
 | Module | Contents |
 |---|---|
-| `identity` | Users, sign-in identities, spaces and memberships, and the API's security. Other modules use `CurrentUser` to get the user's ID and the spaces they can access, and `SpaceOwned` as the base class of their entities. |
+| `identity` | Users, sign-in identities, spaces and memberships, households and the display names of their members, and the API's security. Other modules use `CurrentUser` to get the user's ID and the spaces they can access, and `SpaceOwned` as the base class of their entities. |
 | `finance` | Categories and entries of a space. The starter categories are created the first time they are needed. |
-| `shared` | `RetryingTransactions`, which every write goes through ([ADR-0013](../docs/adr/0013-persistence-with-jpa-on-aurora-dsql.md)), `Money` ([ADR-0005](../docs/adr/0005-money-and-time-representation.md)), and the exceptions that become 400 and 404 answers with a code |
+| `shared` | `RetryingTransactions`, which every write goes through ([ADR-0013](../docs/adr/0013-persistence-with-jpa-on-aurora-dsql.md)), `Money` ([ADR-0005](../docs/adr/0005-money-and-time-representation.md)), and the exceptions that become 400 and 404 answers with a code, and `Text`, which cleans what a user typed |
 
 ### Space isolation
 
@@ -63,7 +63,10 @@ Every endpoint except the health check needs an access token. Errors are Problem
 
 | Endpoint | What it does |
 |---|---|
-| `GET /api/me` | Returns the user's ID and spaces, each with its default currency. The first call creates the user and their personal space. |
+| `GET /api/me` | Returns the user's ID and spaces, each with its default currency. A household also has its `name` and the user's `displayName` in it. The first call creates the user and their personal space. |
+| `POST /api/households` | Creates the user's household, which starts with the default currency of their personal space. A user has at most one, so sending it again changes the names of the one they own. |
+| `PUT /api/spaces/{spaceId}/name` | Renames a household. Only for its owner. |
+| `PUT /api/spaces/{spaceId}/display-name` | Changes the name that the members of a household see for the user |
 | `PUT /api/spaces/{spaceId}/default-currency` | Changes the currency that new entries start with. Only for owners. |
 | `GET /api/spaces/{spaceId}/categories` | Returns the categories for expenses and incomes, archived ones too. A starter category without a `name` shows the translation of its `starterKey`. |
 | `POST /api/spaces/{spaceId}/categories` | Creates a category. Needs a `saveId`, see below. |
@@ -82,11 +85,12 @@ A `saveId` is a UUID that the client makes once per form. Sending it again chang
 
 | Status | Code | Meaning |
 |---|---|---|
-| 400 | `finance.entry.*`, `finance.category.*`, `finance.period.invalid`, `finance.save_id.invalid`, `money.*` | The request breaks a rule, for example `finance.entry.amount_not_positive` |
+| 400 | `finance.entry.*`, `finance.category.*`, `finance.period.invalid`, `finance.save_id.invalid`, `identity.household.name_*`, `identity.household.display_name_*`, `money.*` | The request breaks a rule, for example `finance.entry.amount_not_positive` |
 | 401 | `identity.token.invalid` | The token is missing, expired or not meant for this API |
 | 403 | `identity.user.not_provisioned` | The token is valid, but `GET /api/me` has not been called yet |
 | 403 | `identity.space.owner_only` | Only an owner of the space can do this |
 | 404 | `identity.space.not_found` | The space does not exist, or the user cannot access it |
+| 404 | `identity.household.not_found` | The space is not a household |
 | 404 | `finance.category.not_found`, `finance.entry.not_found` | The space has no such category or entry |
 
 ## Migrations
@@ -104,6 +108,7 @@ Tests of the API use `@IntegrationTest` and `TestApi`, which signs up users and 
 - `IdentityIntegrationTests`: sign-in, space isolation and token checks, with tokens signed by a small test issuer.
 - `CategoryIntegrationTests`, `CounterpartyIntegrationTests`, `EntryIntegrationTests` and `SummaryIntegrationTests`: the API of the `finance` module.
 - `SpaceFilterIntegrationTests`: the space filter on its own, through test-only endpoints that do not check the space.
+- `HouseholdIntegrationTests`: creating and changing a household, also in parallel, who can see and change it, and that its names are never logged.
 - `SpaceSettingsIntegrationTests`: the default currency of a space.
 - `KeycloakTokenTests`: tokens from a real Keycloak running the committed realm. Its copy of the realm also allows password sign-in, which the committed file does not.
 - `RetryingTransactionsTests`: retries, using real PostgreSQL conflicts.
