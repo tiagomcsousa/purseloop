@@ -12,14 +12,18 @@ Each step is one pull request and works from the database to the screen. The pro
 | 2 ✅ | **Prototype:** where the household goes on screen, the expense form with a split, and "To settle" | 1 |
 | 3 | **Create a household:** its name, the owner's display name, and its place on screen | 2 |
 | 4 | **Invite and join** with a link, and see the members | 3 |
-| 5 | **Household expenses:** add, change and delete, split equally, with the household's own categories and summary | 4 |
-| 6 | **Other splits:** exact amounts, percentages and the usual split | 5 |
-| 7 | **To settle:** what each member still has to pay, and transfers between members | 5 |
-| 8 | **Shared account:** expenses paid from it, and transfers to and from it | 7 |
-| 9 | **Shares in the personal space:** in the list and in the summary | 5, 7 |
-| 10 | **Share with household:** the switch in the personal expense form, also for an expense already recorded | 6, 8, 9 |
-| 11 | **Leave a household:** leave, remove a member, change the owner | 8, 9 |
-| 12 | **Export:** household expenses, and shares in the personal export | 9 |
+| 5 | **Household expenses:** add, change and delete, split equally, with the household's own categories | 4 |
+| 6 | **Household summary:** the month or year with the donut, and filtering by category | 5 |
+| 7 | **Other splits:** exact amounts, percentages and the usual split | 5 |
+| 8 | **To settle:** what each member still has to pay, and transfers between members | 5 |
+| 9 | **Shared account:** expenses paid from it, and transfers to and from it | 8 |
+| 10 | **Shares in the personal space:** in the list and in the summary | 8 |
+| 11 | **Share with household:** the switch in the personal expense form, also for an expense already recorded | 7, 9, 10 |
+| 12 | **Leave a household:** leave, remove a member, change the owner | 7, 9, 10 |
+| 13 | **Close the household:** when its last member leaves | 12 |
+| 14 | **Export:** household expenses, and shares in the personal export | 10 |
+
+Steps 3 to 14 are the tickets [#53](https://github.com/tiagomcsousa/purseloop/issues/53) to [#64](https://github.com/tiagomcsousa/purseloop/issues/64), in the same order. The [spec](https://github.com/tiagomcsousa/purseloop/issues/52) has the user stories and how the phase is tested.
 
 ## Decided for Phase 3
 
@@ -27,9 +31,10 @@ Each step is one pull request and works from the database to the screen. The pro
 
 - **A household is a space** ([ADR-0003](adr/0003-tenancy-personal-space-and-groups.md)) with its own section on screen. Other kinds of group can reuse the same model later.
 - **One household per user** at a time.
-- **People join with a link** that the owner shares. It works once, expires after 7 days, and the owner can cancel it. The person signs in, sees which household it is, and confirms. No email is sent, so no AWS email service is needed.
-- **Members have a display name,** confirmed when they create or join a household and prefilled from the sign-in when it has a name. Only members of the household see it.
-- **There is exactly one owner.** Only the owner renames the household, invites and removes people, and turns the shared account on or off. Any member can add, change and delete any expense or transfer, and each one shows who added it.
+- **People join with a link** that the owner shares. It works once, expires after 7 days, and only the owner can see and cancel it. The person signs in, sees which household it is, and confirms. No email is sent, so no AWS email service is needed.
+- **Members have a display name,** confirmed when they create or join a household and prefilled from the sign-in when it has a name. Only members of the household see it. It has at most 50 characters, like the name of the household.
+- **Creating a household again,** as its owner, updates its names instead of failing.
+- **There is exactly one owner.** Only the owner renames the household, changes its default currency, invites and removes people, and turns the shared account on or off. Any member can add, change and delete any expense or transfer, and each one shows who added it. If two members change the same one, the last change wins.
 - **A new member sees the whole history,** and the invitation screen says so. They have no share in earlier expenses unless someone adds them to one.
 
 ### Expenses and splits
@@ -39,7 +44,7 @@ Each step is one pull request and works from the database to the screen. The pro
 - **Shares always add up to the expense.** Shares are rounded down to the cent, and what is left over goes to the payer, or to the member in the split who joined first if the payer has no share. €10 between three is €3.34 for the payer and €3.33 for each of the others.
 - **The household remembers its usual split,** such as 60/40. Any member can change it. It only fills in new expenses, and goes back to equal, with a notice, when someone joins or leaves.
 - **An expense keeps how it was split,** not only the shares. Otherwise a 60/40 split would open again as two amounts.
-- **The household has its own categories,** starting with the built-in expense categories. It records no incomes.
+- **The household has its own categories,** starting with the built-in expense categories. Any member can change them. It records no incomes.
 
 ### What is left to settle
 
@@ -60,7 +65,7 @@ Each step is one pull request and works from the database to the screen. The pro
 | On screen | English | Portuguese |
 |---|---|---|
 | Section title | To settle | Por acertar |
-| Between members | Bruno owes you €25 | O Bruno deve-te 25 € |
+| Between members | Bruno owes you €25 | O Bruno deve-lhe 25 € |
 | Button | Settle up | Acertar contas |
 | Nothing left | All settled | Contas acertadas |
 
@@ -94,14 +99,15 @@ This is the result of a design round with prototypes, which are not published.
 ### Summary and export
 
 - **The household has the same month and year summary** as the personal space, with full amounts.
-- **The household can be exported too,** and the personal export includes the user's shares. Transfers are in neither, so the totals match the summaries.
+- **The household can be exported too,** with the payer and each member's share, and the personal export includes the user's shares. Transfers are in neither, so the totals match the summaries.
 
 ## Points to watch while building
 
 - **Two members act at the same time.** Adding an expense for someone who is leaving must fail or make the leaving fail. Aurora DSQL only detects conflicts between writes to the same rows, so both must touch a common one.
 - **Joining twice at once** must not put a user in two households, or let two people use one link.
-- **The invitation link is a secret.** Only a hash of it is stored, and it is never logged. Neither are display names.
-- **`finance` still depends on `identity`,** never the other way round. Members and invitations belong to `identity`, and `identity` cannot ask `finance` whether something is left to settle. Step 11 settles how leaving checks it.
+- **The invitation link is a secret.** Only a hash of it is stored, and it is never logged or sent in the path or query of a request. Neither are display names.
+- **`finance` still depends on `identity`,** never the other way round. Members and invitations belong to `identity`, and `identity` cannot ask `finance` whether something is left to settle. Step 12 settles how leaving checks it.
+- **A built-in category the household renamed** needs a rule for the name it has in the personal summary. Step 10 settles it.
 - **The access token has no name.** The browser prefills the display name from the ID token, where it may be missing.
 
 ## Left out
