@@ -9,6 +9,7 @@ import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryPage;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryRepository;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.Period;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.SaveId;
+import io.github.tiagomcsousa.purseloop.identity.Households;
 import io.github.tiagomcsousa.purseloop.shared.BrokenRuleException;
 import io.github.tiagomcsousa.purseloop.shared.NotFoundException;
 import io.github.tiagomcsousa.purseloop.shared.RetryingTransactions;
@@ -22,11 +23,17 @@ public class EntryService {
 
     private final EntryRepository entries;
     private final CategoryRepository categories;
+    private final Households households;
     private final RetryingTransactions transactions;
 
-    EntryService(EntryRepository entries, CategoryRepository categories, RetryingTransactions transactions) {
+    EntryService(
+            EntryRepository entries,
+            CategoryRepository categories,
+            Households households,
+            RetryingTransactions transactions) {
         this.entries = entries;
         this.categories = categories;
+        this.households = households;
         this.transactions = transactions;
     }
 
@@ -37,23 +44,27 @@ public class EntryService {
         return entries.findPage(spaceId, period, categoryId, cursor, size);
     }
 
-    public Entry add(UUID spaceId, SaveId saveId, EntryDetails details) {
+    public Entry add(UUID spaceId, UUID userId, SaveId saveId, EntryDetails details) {
         return transactions.executeFindOrCreate(() -> {
             var category = category(spaceId, details.categoryId());
             var saved = entries.findBySaveIdAndSpaceId(saveId.value(), spaceId);
             if (saved.isPresent()) {
                 // The user may have corrected something before trying again.
-                saved.get().change(details, category);
+                change(saved.get(), details, category);
                 return saved.get();
             }
-            return entries.save(new Entry(spaceId, saveId, details, category));
+            var members = households.memberIds(spaceId);
+            return entries.save(
+                    members.isEmpty()
+                            ? Entry.personal(spaceId, saveId, details, category)
+                            : Entry.ofHousehold(spaceId, saveId, userId, details, category, members));
         });
     }
 
     public Entry change(UUID spaceId, UUID id, EntryDetails details) {
         return transactions.execute(() -> {
             var entry = find(spaceId, id);
-            entry.change(details, category(spaceId, details.categoryId()));
+            change(entry, details, category(spaceId, details.categoryId()));
             return entry;
         });
     }
@@ -64,6 +75,15 @@ public class EntryService {
             entries.delete(entry);
             return entry;
         });
+    }
+
+    private void change(Entry entry, EntryDetails details, Category category) {
+        var members = households.memberIds(entry.spaceId());
+        if (members.isEmpty()) {
+            entry.change(details, category);
+        } else {
+            entry.changeInHousehold(details, category, members);
+        }
     }
 
     private Entry find(UUID spaceId, UUID id) {
