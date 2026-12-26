@@ -4,7 +4,14 @@
   @if (currentSpace.space() && section.shown() === 'household') {
     <main>
       @if (currentSpace.household()) {
-        <p #empty class="empty" tabindex="-1">{{ t('household.empty') }}</p>
+        <div class="empty">
+          <p #empty tabindex="-1">{{ t('household.empty') }}</p>
+          @if (household.ownerIsAlone()) {
+            <button type="button" class="invite" (click)="invite()">
+              {{ t('household.invite.title') }}
+            </button>
+          }
+        </div>
       } @else {
         <pl-household-intro />
       }

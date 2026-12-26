@@ -38,10 +38,18 @@ export class CurrentSpace {
 
   /** Safe to repeat: the backend never makes a second household for the same user. */
   async createHousehold(name: string, displayName: string): Promise<void> {
-    const created = await firstValueFrom(
-      this.http.post<Space>('/api/households', { name, displayName }),
+    this.add(await firstValueFrom(this.http.post<Space>('/api/households', { name, displayName })));
+  }
+
+  /** Safe to repeat: the member who used the invitation can send it again. */
+  async joinHousehold(secret: string, displayName: string): Promise<void> {
+    this.add(
+      await firstValueFrom(this.http.post<Space>('/api/invitations/join', { secret, displayName })),
     );
-    this.updateSpaces((spaces) => [...spaces.filter(({ id }) => id !== created.id), created]);
+  }
+
+  private add(added: Space): void {
+    this.updateSpaces((spaces) => [...spaces.filter(({ id }) => id !== added.id), added]);
   }
 
   private async change(

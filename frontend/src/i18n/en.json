@@ -10,7 +10,8 @@
     "intro": "Your household finances, in one place.",
     "signIn": "Sign in",
     "sessionEnded": "Your session ended. Sign in again to continue.",
-    "signInFailed": "We could not sign you in. Please try again."
+    "signInFailed": "We could not sign you in. Please try again.",
+    "invited": "Sign in to see your invitation."
   },
   "home": {
     "section": "What to show",
@@ -30,7 +31,45 @@
     "suggestedName": "Home",
     "displayName": "Your name",
     "displayNameHint": "Only the members of the household see it.",
-    "empty": "There are no expenses yet."
+    "empty": "There are no expenses yet.",
+    "owner": "Owner",
+    "membersAndInvitations": "Members and invitations",
+    "membersFailed": "We could not load the members. Check your connection and try again.",
+    "invite": {
+      "title": "Invite someone",
+      "hint": "Each link lets one person join. It works for 7 days.",
+      "create": "Create a link",
+      "createAnother": "Create another link",
+      "link": "Invitation link",
+      "onlyNow": "Share it now. You cannot see this link again later.",
+      "share": "Share the link",
+      "copy": "Copy the link",
+      "copied": "Link copied",
+      "copyFailed": "We could not share the link. Select it and copy it.",
+      "message": "Join our household in Purseloop:",
+      "open": "Links not used yet",
+      "createdAt": "Created {{date}}",
+      "expiresAt": "Expires {{date}}",
+      "cancel": "Cancel",
+      "cancelCreatedAt": "Cancel the link created {{date}}",
+      "confirmCancel": "Cancel this link? Nobody will be able to join with it.",
+      "yesCancel": "Cancel the link",
+      "noKeep": "Keep it",
+      "loadFailed": "We could not load the links. Check your connection and try again."
+    }
+  },
+  "invitation": {
+    "title": "Invitation",
+    "join": "Join “{{household}}”",
+    "nameNotice": "The other members will see your name.",
+    "historyNotice": "You will see all its expenses, also those from before you joined.",
+    "confirm": "Join",
+    "notNow": "Not now",
+    "joined": "You joined “{{household}}”",
+    "askForAnother": "Ask the owner of the household for a new link.",
+    "openHousehold": "Open the household",
+    "loadFailed": "We could not load the invitation. Check your connection and try again.",
+    "continue": "Continue to Purseloop"
   },
   "settings": {
     "title": "Settings",
@@ -319,6 +358,14 @@
         "display_name_too_long": "Your name can have up to 50 characters.",
         "name_missing": "Type a name for the household.",
         "name_too_long": "The name can have up to 50 characters."
+      },
+      "invitation": {
+        "already_member": "You are already in this household.",
+        "cancelled": "This invitation was cancelled.",
+        "expired": "This invitation has expired.",
+        "not_found": "We do not know this invitation.",
+        "other_household": "You are already in another household. You must leave it before you can join this one.",
+        "used": "This invitation was already used."
       }
     },
     "money": {

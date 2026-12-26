@@ -1,4 +1,6 @@
+import { Location } from '@angular/common';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { MOCK_PLATFORM_LOCATION_CONFIG } from '@angular/common/testing';
 import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
@@ -88,6 +90,7 @@ export class AppHarness {
 
   constructor() {
     localStorage.clear();
+    sessionStorage.clear();
     // jsdom has no Web Locks API.
     Object.defineProperty(navigator, 'locks', {
       configurable: true,
@@ -95,13 +98,17 @@ export class AppHarness {
     });
   }
 
-  async start(): Promise<void> {
+  async start(path = '/'): Promise<void> {
     vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
     TestBed.configureTestingModule({
       imports: [App],
       providers: [
         ...appConfig.providers,
         provideHttpClientTesting(),
+        {
+          provide: MOCK_PLATFORM_LOCATION_CONFIG,
+          useValue: { startUrl: `http://localhost:4200${path}` },
+        },
         { provide: OidcSecurityService, useValue: this.oidc },
       ],
     });
@@ -123,6 +130,16 @@ export class AppHarness {
   /** The first call also waits for lazy-loaded code, which takes over a second on a busy computer. */
   call(url: string) {
     return vi.waitFor(() => this.http.expectOne(url), { timeout: 4000 });
+  }
+
+  /** What the address bar shows, with the part after `#`. */
+  address(): string {
+    return TestBed.inject(Location).path(true) || '/';
+  }
+
+  /** As when the user pastes a link in the tab that is already open. */
+  openAddress(path: string): Promise<boolean> {
+    return TestBed.inject(Router).navigateByUrl(path);
   }
 
   text(within: HTMLElement | null = this.page): string {

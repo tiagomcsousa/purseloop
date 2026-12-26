@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { useExampleApi } from './example-api';
+import { INVITATION_LINK, useExampleApi, USED_LINK } from './example-api';
 import { errorsOf, signIn } from './sign-in';
 
 test('every screen fits and has no errors', async ({ page }, { project }) => {
@@ -22,7 +22,11 @@ test('every screen fits and has no errors', async ({ page }, { project }) => {
   const open = (label: string) =>
     page.locator('pl-round-button').getByRole('button', { name: label }).click();
 
-  await useExampleApi(page);
+  const example = await useExampleApi(page);
+  await page.goto(INVITATION_LINK);
+  await expect(page.getByText('Sign in to see your invitation.')).toBeVisible();
+  await take('welcome-invited');
+  await page.evaluate(() => sessionStorage.clear());
   await signIn(page);
   await expect(summary.getByText('Housing')).toBeVisible();
   await take('home-spent');
@@ -84,11 +88,33 @@ test('every screen fits and has no errors', async ({ page }, { project }) => {
   // The message covers the bottom of the screen.
   await expect(page.locator('ion-toast')).toHaveCount(0, { timeout: 10_000 });
   await take('household-new');
+  example.alone = false;
+  await page.getByRole('button', { name: 'Invite someone' }).click();
+  const members = page.locator('pl-members-sheet');
+  await expect(members.getByText('Bruno')).toBeVisible();
+  await take('members');
+  await members.getByRole('button', { name: 'Create a link' }).click();
+  await expect(members.getByLabel('Invitation link')).toBeVisible();
+  await take('members-link');
+  await members
+    .getByRole('button', { name: /^Cancel the link/ })
+    .first()
+    .click();
+  await take('members-cancel');
+  await close(members);
+  await take('household-members');
   await page.getByRole('button', { name: 'Settings' }).click();
   await take('settings-household');
   await settings.getByRole('button', { name: 'Your name' }).click();
   await take('settings-name');
+
+  await page.goto(INVITATION_LINK);
+  await page.getByLabel('Your name').fill('Bruno');
+  await take('invitation');
   expect(errors).toEqual([]);
+  await page.goto(USED_LINK);
+  await expect(page.getByText('This invitation was already used.')).toBeVisible();
+  await take('invitation-used');
 });
 
 /** The page and every sheet whose content is wider than itself. */

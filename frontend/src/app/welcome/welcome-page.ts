@@ -11,6 +11,7 @@ import {
   walletOutline,
 } from 'ionicons/icons';
 import { AuthService } from '../auth/auth-service';
+import { PendingInvitation } from '../invitation/pending-invitation';
 import { LANGUAGE_NAMES } from '../language/language';
 import { LanguageService } from '../language/language-service';
 
@@ -22,6 +23,8 @@ import { LanguageService } from '../language/language-service';
 })
 export class WelcomePage {
   protected readonly auth = inject(AuthService);
+  protected readonly invitation = inject(PendingInvitation).secret;
+  protected readonly invitationIcon = homeOutline;
   protected readonly languages = inject(LanguageService);
   protected readonly otherLanguage = computed(() =>
     this.languages.language() === 'en' ? 'pt' : 'en',

@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Transient;
+import java.time.Instant;
 import java.util.UUID;
 import org.springframework.data.domain.Persistable;
 
@@ -19,6 +20,10 @@ public class HouseholdMember implements Persistable<UUID> {
 
     private String displayName;
 
+    // Missing in members from before invitations: Aurora DSQL cannot add a NOT NULL column to an existing table.
+    @Column(updatable = false)
+    private Instant joinedAt;
+
     @Transient
     private boolean isNew;
 
@@ -27,12 +32,17 @@ public class HouseholdMember implements Persistable<UUID> {
     public HouseholdMember(UUID userId, UUID spaceId, DisplayName displayName) {
         this.userId = userId;
         this.spaceId = spaceId;
+        this.joinedAt = Instant.now();
         this.isNew = true;
         changeDisplayName(displayName);
     }
 
     public void changeDisplayName(DisplayName displayName) {
         this.displayName = displayName.value();
+    }
+
+    public boolean isIn(UUID householdId) {
+        return spaceId.equals(householdId);
     }
 
     public UUID spaceId() {

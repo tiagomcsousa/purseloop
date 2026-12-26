@@ -70,6 +70,21 @@ const HOUSEHOLD = {
   displayName: 'Ana',
 };
 
+const invitation = (id: string, daysAgo: number) => {
+  const created = new Date();
+  created.setDate(created.getDate() - daysAgo);
+  created.setHours(9, 30);
+  const expires = new Date(created);
+  expires.setDate(expires.getDate() + 7);
+  return { id, createdAt: created.toISOString(), expiresAt: expires.toISOString() };
+};
+const MEMBERS = [
+  { userId: 'user', displayName: 'Ana', role: 'OWNER' },
+  { userId: 'bruno', displayName: 'Bruno', role: 'MEMBER' },
+];
+export const INVITATION_LINK = '/invitation#example';
+export const USED_LINK = '/invitation#used';
+
 const ANSWERS: [RegExp, unknown][] = [
   [/\/me$/, { id: 'user', spaces: [PERSONAL] }],
   [/\/categories$/, CATEGORIES],
@@ -88,12 +103,28 @@ const ANSWERS: [RegExp, unknown][] = [
 ];
 
 /** Made-up answers, so that the pictures are always the same and nothing is stored. */
-export async function useExampleApi(page: Page): Promise<void> {
+export async function useExampleApi(page: Page): Promise<{ alone: boolean }> {
+  const options = { alone: true };
   await page.route('**/api/**', async (route) => {
     const { pathname } = new URL(route.request().url());
     if (pathname === '/api/households') return route.fulfill({ json: HOUSEHOLD });
+    if (pathname === '/api/invitations/preview') {
+      return route.request().postDataJSON().secret === 'example'
+        ? route.fulfill({ json: { householdName: 'Home' } })
+        : route.fulfill({ status: 410, json: { code: 'identity.invitation.used' } });
+    }
+    if (pathname.endsWith('/members')) {
+      return route.fulfill({ json: options.alone ? MEMBERS.slice(0, 1) : MEMBERS });
+    }
+    if (pathname.endsWith('/invitations')) {
+      const created = invitation('new', 0);
+      return route.request().method() === 'POST'
+        ? route.fulfill({ json: { ...created, secret: 'ExAmPlE'.repeat(6) + 'x' } })
+        : route.fulfill({ json: [invitation('old', 3), created] });
+    }
     const answer = ANSWERS.find(([path]) => path.test(pathname));
     if (route.request().method() !== 'GET' || !answer) return route.abort();
     await route.fulfill({ json: answer[1] });
   });
+  return options;
 }

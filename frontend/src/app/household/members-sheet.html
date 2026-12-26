@@ -1,0 +1,84 @@
+<ng-container *transloco="let t; prefix: 'household'">
+  <div class="pl-hero">
+    <pl-sheet-header [title]="t('members')" />
+  </div>
+  <div class="content">
+    <section>
+      <pl-member-list />
+      <pl-load-state [resource]="store.members" [failure]="t('membersFailed')" />
+    </section>
+
+    @if (store.isOwner()) {
+      <h3>{{ t('invite.title') }}</h3>
+      @if (created(); as created) {
+        <section class="created">
+          <label>
+            {{ t('invite.link') }}
+            <input
+              class="pl-field"
+              readonly
+              [value]="created.link"
+              (focus)="$any($event.target).select()"
+            />
+          </label>
+          <p>{{ t('invite.onlyNow') }}</p>
+          <button #shareButton type="button" class="main" (click)="share(created.link)">
+            {{ t('invite.' + shareKey) }}
+          </button>
+        </section>
+      }
+      <p>{{ t('invite.hint') }}</p>
+      @if (failure(); as failure) {
+        <p class="failure" role="alert" *transloco="let root">{{ root(failure) }}</p>
+      }
+      <button
+        #inviteButton
+        type="button"
+        [class.main]="!created()"
+        [disabled]="busy()"
+        (click)="invite()"
+      >
+        {{ t(created() ? 'invite.createAnother' : 'invite.create') }}
+      </button>
+
+      @if (invitations.hasValue() && invitations.value().length) {
+        <h3>{{ t('invite.open') }}</h3>
+        <ul [attr.aria-label]="t('invite.open')">
+          @for (invitation of invitations.value(); track invitation.id) {
+            <li>
+              @if (cancelling() === invitation.id) {
+                <pl-confirmation
+                  [question]="t('invite.confirmCancel')"
+                  [action]="t('invite.yesCancel')"
+                  [keep]="t('invite.noKeep')"
+                  [busy]="busy()"
+                  (confirmed)="cancel(invitation.id)"
+                  (cancelled)="keep(invitation.id)"
+                />
+              } @else {
+                <span>
+                  {{ t('invite.createdAt', { date: date(invitation.createdAt) }) }}
+                  <small>{{ t('invite.expiresAt', { date: date(invitation.expiresAt) }) }}</small>
+                </span>
+                <button
+                  type="button"
+                  class="cancel"
+                  [id]="cancelId(invitation.id)"
+                  [disabled]="busy()"
+                  [attr.aria-label]="
+                    t('invite.cancelCreatedAt', { date: date(invitation.createdAt) })
+                  "
+                  (click)="cancelling.set(invitation.id)"
+                >
+                  {{ t('invite.cancel') }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <pl-load-state [resource]="invitations" [failure]="t('invite.loadFailed')" />
+      }
+    }
+  </div>
+</ng-container>

@@ -1,6 +1,8 @@
 package io.github.tiagomcsousa.purseloop.identity.internal.web;
 
 import io.github.tiagomcsousa.purseloop.identity.UserNotProvisionedException;
+import io.github.tiagomcsousa.purseloop.identity.internal.domain.AlreadyInHouseholdException;
+import io.github.tiagomcsousa.purseloop.identity.internal.domain.InvitationClosedException;
 import io.github.tiagomcsousa.purseloop.identity.internal.domain.OwnerOnlyException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -36,6 +38,16 @@ class IdentityExceptionHandler {
     @ExceptionHandler
     ProblemDetail ownerOnly(OwnerOnlyException exception) {
         return problem(HttpStatus.FORBIDDEN, "identity.space.owner_only");
+    }
+
+    @ExceptionHandler
+    ProblemDetail invitationClosed(InvitationClosedException exception) {
+        return problem(HttpStatus.GONE, exception.code());
+    }
+
+    @ExceptionHandler
+    ProblemDetail alreadyInHousehold(AlreadyInHouseholdException exception) {
+        return problem(HttpStatus.CONFLICT, exception.code());
     }
 
     private static ProblemDetail problem(HttpStatus status, String code) {

@@ -5,6 +5,8 @@ import { add } from 'ionicons/icons';
 import { EntryForms } from '../finance/entry-forms';
 import { EntryList } from '../finance/entry-list';
 import { HouseholdIntro } from '../household/household-intro';
+import { HouseholdStore } from '../household/household-store';
+import { openMembers } from '../household/open-members';
 import { CurrentSpace } from '../space/current-space';
 import { LoadState } from '../ui/load-state';
 import { Sheets } from '../ui/sheets';
@@ -27,6 +29,7 @@ import { Section } from './section';
 })
 export class HomePage {
   protected readonly currentSpace = inject(CurrentSpace);
+  protected readonly household = inject(HouseholdStore);
   protected readonly section = inject(Section);
   protected readonly forms = inject(EntryForms);
   protected readonly actionsVisible = signal(true);
@@ -41,5 +44,9 @@ export class HomePage {
       // The button that opened the form is gone when the household was created.
       if (document.activeElement === document.body) empty.focus();
     });
+  }
+
+  protected invite(): void {
+    openMembers(this.sheets);
   }
 }

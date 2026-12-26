@@ -1,0 +1,57 @@
+<ion-content *transloco="let t">
+  <main>
+    <span class="mark"><ion-icon aria-hidden="true" [icon]="householdIcon" /></span>
+    @if (refusal(); as refusal) {
+      <h1>{{ t('invitation.title') }}</h1>
+      <div class="refusal" role="alert">
+        <p>{{ t(refusal) }}</p>
+        @if (needsNewLink()) {
+          <p>{{ t('invitation.askForAnother') }}</p>
+        }
+      </div>
+      @if (alreadyMember()) {
+        <button type="button" class="main" (click)="leave('household')">
+          {{ t('invitation.openHousehold') }}
+        </button>
+      } @else {
+        <button type="button" class="main" (click)="leave('personal')">
+          {{ t('invitation.continue') }}
+        </button>
+      }
+    } @else if (invitation.hasValue()) {
+      <h1>{{ t('invitation.join', { household: invitation.value().householdName }) }}</h1>
+      <form (submit)="$event.preventDefault(); join(invitation.value().householdName)">
+        <label>
+          {{ t('household.displayName') }}
+          <input
+            class="pl-field"
+            autocomplete="off"
+            [attr.maxlength]="maxLength"
+            [attr.aria-label]="t('household.displayName')"
+            [value]="displayName()"
+            (input)="displayName.set($any($event.target).value)"
+          />
+        </label>
+        <ul>
+          <li><ion-icon aria-hidden="true" [icon]="nameIcon" />{{ t('invitation.nameNotice') }}</li>
+          <li>
+            <ion-icon aria-hidden="true" [icon]="historyIcon" />{{ t('invitation.historyNotice') }}
+          </li>
+        </ul>
+        @if (failure(); as failure) {
+          <p class="failure" role="alert">{{ t(failure) }}</p>
+        }
+        <button type="submit" class="main" [disabled]="!displayName().trim() || joining()">
+          {{ t('invitation.confirm') }}
+        </button>
+        <button type="button" class="later" [disabled]="joining()" (click)="leave('personal')">
+          {{ t('invitation.notNow') }}
+        </button>
+      </form>
+    } @else {
+      <h1>{{ t('invitation.title') }}</h1>
+      <pl-load-state [resource]="currentSpace.me" [failure]="t('home.loadFailed')" />
+      <pl-load-state [resource]="invitation" [failure]="t('invitation.loadFailed')" />
+    }
+  </main>
+</ion-content>
