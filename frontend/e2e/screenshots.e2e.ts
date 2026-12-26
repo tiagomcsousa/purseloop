@@ -69,6 +69,25 @@ test('every screen fits and has no errors', async ({ page }, { project }) => {
   await take('settings');
   await settings.getByRole('button', { name: 'Default currency' }).click();
   await take('settings-currency');
+  await settings.getByRole('button', { name: 'Back' }).click();
+  await close(settings);
+
+  const section = page.locator('pl-section-switch');
+  await section.getByRole('button', { name: 'Household' }).click();
+  await take('household-none');
+  await page.getByRole('button', { name: 'Create a household' }).click();
+  const creation = page.locator('pl-household-form');
+  await creation.getByLabel('Your name').fill('Ana');
+  await take('household-form');
+  await creation.getByRole('button', { name: 'Create a household' }).click();
+  await expect(creation).toBeHidden();
+  // The message covers the bottom of the screen.
+  await expect(page.locator('ion-toast')).toHaveCount(0, { timeout: 10_000 });
+  await take('household-new');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await take('settings-household');
+  await settings.getByRole('button', { name: 'Your name' }).click();
+  await take('settings-name');
   expect(errors).toEqual([]);
 });
 

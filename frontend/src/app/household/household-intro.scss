@@ -1,0 +1,46 @@
+:host {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  max-width: 380px;
+  margin: 0 auto;
+  padding: 56px 20px;
+  text-align: center;
+}
+
+span {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 28px;
+  font-size: 38px;
+  color: #fff;
+  background: linear-gradient(180deg, #1d5262, #123440);
+}
+
+h2 {
+  margin: 8px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  line-height: 1.45;
+  color: var(--pl-color-muted);
+}
+
+button {
+  min-height: 52px;
+  margin: 8px 0 0;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 26px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--pl-color-accent-text);
+  background: var(--pl-color-accent);
+  cursor: pointer;
+}

@@ -4,6 +4,7 @@ import static io.github.tiagomcsousa.purseloop.shared.BrokenRuleException.requir
 
 import io.github.tiagomcsousa.purseloop.identity.SpaceOwned;
 import io.github.tiagomcsousa.purseloop.shared.Money;
+import io.github.tiagomcsousa.purseloop.shared.Text;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;

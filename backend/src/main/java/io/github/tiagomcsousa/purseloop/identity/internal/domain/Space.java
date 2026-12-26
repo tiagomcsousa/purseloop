@@ -37,27 +37,49 @@ public class Space {
     @JdbcTypeCode(SqlTypes.CHAR)
     private Currency defaultCurrency;
 
+    /** Only households have one. */
+    private String name;
+
     @ElementCollection
     @CollectionTable(name = "membership", joinColumns = @JoinColumn(name = "space_id"))
     private Set<Membership> memberships = new HashSet<>();
 
     protected Space() {}
 
+    private Space(SpaceType type, UUID ownerId, Currency defaultCurrency) {
+        this.type = type;
+        this.createdAt = Instant.now();
+        this.defaultCurrency = Objects.requireNonNull(defaultCurrency, "defaultCurrency");
+        this.memberships.add(new Membership(Objects.requireNonNull(ownerId, "ownerId"), Role.OWNER));
+    }
+
     public static Space personalFor(UUID ownerId) {
-        Objects.requireNonNull(ownerId, "ownerId");
-        var space = new Space();
-        space.type = SpaceType.PERSONAL;
-        space.createdAt = Instant.now();
-        space.defaultCurrency = INITIAL_CURRENCY;
-        space.memberships.add(new Membership(ownerId, Role.OWNER));
+        return new Space(SpaceType.PERSONAL, ownerId, INITIAL_CURRENCY);
+    }
+
+    public static Space householdOf(UUID ownerId, HouseholdName name, Currency defaultCurrency) {
+        var space = new Space(SpaceType.HOUSEHOLD, ownerId, defaultCurrency);
+        space.name = name.value();
         return space;
     }
 
+    public void rename(UUID userId, HouseholdName name) {
+        if (type != SpaceType.HOUSEHOLD) {
+            throw new HouseholdNotFoundException();
+        }
+        requireOwner(userId);
+        this.name = name.value();
+    }
+
     public void changeDefaultCurrency(UUID userId, Currency currency) {
+        requireOwner(userId);
+        this.defaultCurrency = Objects.requireNonNull(currency, "currency");
+    }
+
+    private void requireOwner(UUID userId) {
         if (!memberships.contains(new Membership(userId, Role.OWNER))) {
             throw new OwnerOnlyException();
         }
-        this.defaultCurrency = Objects.requireNonNull(currency, "currency");
     }
 
     public UUID id() {

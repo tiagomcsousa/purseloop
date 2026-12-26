@@ -1,7 +1,15 @@
 <ion-content *transloco="let t">
   <pl-home-header (actionsVisible)="actionsVisible.set($event)" />
   <pl-load-state [resource]="currentSpace.me" [failure]="t('home.loadFailed')" />
-  @if (currentSpace.space()) {
+  @if (currentSpace.space() && section.shown() === 'household') {
+    <main>
+      @if (currentSpace.household()) {
+        <p #empty class="empty" tabindex="-1">{{ t('household.empty') }}</p>
+      } @else {
+        <pl-household-intro />
+      }
+    </main>
+  } @else if (currentSpace.space()) {
     <main><pl-entry-list /></main>
     @if (!actionsVisible()) {
       <button

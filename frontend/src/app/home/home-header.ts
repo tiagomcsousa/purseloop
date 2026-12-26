@@ -1,24 +1,29 @@
-import { Component, inject, output } from '@angular/core';
+import { Component, computed, inject, output } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { TranslocoDirective } from '@jsverse/transloco';
-import {
-  add,
-  arrowDown,
-  downloadOutline,
-  lockClosed,
-  pricetags,
-  settingsOutline,
-} from 'ionicons/icons';
+import { add, arrowDown, downloadOutline, pricetags, settingsOutline } from 'ionicons/icons';
 import { EntryForms } from '../finance/entry-forms';
 import { PeriodPicker } from '../finance/period-picker';
 import { Summary } from '../finance/summary';
+import { HouseholdMembers } from '../household/household-members';
 import { CurrentSpace } from '../space/current-space';
 import { RoundButton } from '../ui/round-button';
 import { Sheets } from '../ui/sheets';
 import { Visibility } from '../ui/visibility';
+import { Section } from './section';
+import { SectionSwitch } from './section-switch';
 
 @Component({
-  imports: [IonIcon, PeriodPicker, RoundButton, Summary, TranslocoDirective, Visibility],
+  imports: [
+    HouseholdMembers,
+    IonIcon,
+    PeriodPicker,
+    RoundButton,
+    SectionSwitch,
+    Summary,
+    TranslocoDirective,
+    Visibility,
+  ],
   selector: 'pl-home-header',
   templateUrl: './home-header.html',
   styleUrl: './home-header.scss',
@@ -26,8 +31,11 @@ import { Visibility } from '../ui/visibility';
 export class HomeHeader {
   readonly actionsVisible = output<boolean>();
   protected readonly forms = inject(EntryForms);
-  protected readonly space = inject(CurrentSpace).space;
-  protected readonly lockIcon = lockClosed;
+  private readonly currentSpace = inject(CurrentSpace);
+  protected readonly space = this.currentSpace.space;
+  protected readonly household = this.currentSpace.household;
+  private readonly section = inject(Section);
+  protected readonly isHousehold = computed(() => this.section.shown() === 'household');
   protected readonly settingsIcon = settingsOutline;
   protected readonly expenseIcon = add;
   protected readonly incomeIcon = arrowDown;

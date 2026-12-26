@@ -1,0 +1,19 @@
+<form *transloco="let t" (submit)="$event.preventDefault(); submit()">
+  <pl-sheet-header [title]="label()" [canGoBack]="true" (back)="closed.emit()" />
+  <input
+    class="pl-field"
+    autocomplete="off"
+    [attr.maxlength]="maxLength"
+    [attr.aria-label]="label()"
+    [attr.aria-describedby]="hint() ? 'pl-name-hint' : null"
+    [value]="name()"
+    (input)="name.set($any($event.target).value)"
+  />
+  @if (hint(); as hint) {
+    <p id="pl-name-hint">{{ hint }}</p>
+  }
+  @if (failure(); as failure) {
+    <p class="failure" role="alert">{{ t(failure) }}</p>
+  }
+  <button type="submit" [disabled]="!trimmed() || saving()">{{ t('settings.save') }}</button>
+</form>

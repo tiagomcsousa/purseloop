@@ -62,6 +62,11 @@ button {
   background: var(--pl-color-card);
 }
 
+.rows {
+  display: grid;
+  gap: 8px;
+}
+
 .tile {
   display: grid;
   flex: none;
@@ -76,6 +81,14 @@ button {
     background: var(--pl-category-yellow);
   }
 
+  &.name {
+    background: var(--pl-category-aqua);
+  }
+
+  &.displayName {
+    background: var(--pl-category-orange);
+  }
+
   &.language {
     background: var(--pl-category-blue);
   }
@@ -84,17 +97,19 @@ button {
 .label {
   display: grid;
   flex: 1;
+  min-width: 0;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 small {
   font-size: 13px;
   font-weight: 400;
   color: var(--pl-color-muted);
+}
 
-  &::first-letter {
-    text-transform: uppercase;
-  }
+.currency + .label small::first-letter {
+  text-transform: uppercase;
 }
 
 .open {

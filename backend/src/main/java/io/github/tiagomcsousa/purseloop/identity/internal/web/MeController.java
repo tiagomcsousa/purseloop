@@ -2,9 +2,6 @@ package io.github.tiagomcsousa.purseloop.identity.internal.web;
 
 import io.github.tiagomcsousa.purseloop.identity.internal.application.UserAccountService;
 import io.github.tiagomcsousa.purseloop.identity.internal.application.UserProfile;
-import io.github.tiagomcsousa.purseloop.identity.internal.domain.Role;
-import io.github.tiagomcsousa.purseloop.identity.internal.domain.SpaceType;
-import java.util.Currency;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -29,13 +26,8 @@ class MeController {
     record MeResponse(UUID id, List<SpaceResponse> spaces) {
 
         static MeResponse from(UserProfile profile) {
-            var spaces = profile.spaces().stream()
-                    .map(space ->
-                            new SpaceResponse(space.spaceId(), space.type(), space.role(), space.defaultCurrency()))
-                    .toList();
+            var spaces = profile.spaces().stream().map(SpaceResponse::from).toList();
             return new MeResponse(profile.userId(), spaces);
         }
     }
-
-    record SpaceResponse(UUID id, SpaceType type, Role role, Currency defaultCurrency) {}
 }

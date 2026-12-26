@@ -1,9 +1,6 @@
 <header *transloco="let t">
   @if (space()) {
-    <div class="title">
-      <p><ion-icon aria-hidden="true" [icon]="lockIcon" /> {{ t('home.personal') }}</p>
-      <pl-period-picker />
-    </div>
+    <pl-section-switch />
   }
   <button
     type="button"
@@ -13,7 +10,13 @@
   >
     <ion-icon aria-hidden="true" [icon]="settingsIcon" />
   </button>
-  @if (space()) {
+  @if (space() && isHousehold()) {
+    <h1>{{ t('household.title') }}</h1>
+    @if (household(); as household) {
+      <pl-household-members [household]="household" />
+    }
+  } @else if (space()) {
+    <pl-period-picker />
     <pl-summary />
     <div class="actions" (plVisibility)="actionsVisible.emit($event)">
       <pl-round-button class="main" [icon]="expenseIcon" (click)="forms.add('EXPENSE')">

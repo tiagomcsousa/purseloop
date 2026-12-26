@@ -10,7 +10,7 @@ Each step is one pull request and works from the database to the screen. The pro
 |---|---|---|
 | 1 ✅ | **Docs:** this plan, the glossary terms and the decisions | |
 | 2 ✅ | **Prototype:** where the household goes on screen, the expense form with a split, and "To settle" | 1 |
-| 3 | **Create a household:** its name, the owner's display name, and its place on screen | 2 |
+| 3 ✅ | **Create a household:** its name, the owner's display name, and its place on screen | 2 |
 | 4 | **Invite and join** with a link, and see the members | 3 |
 | 5 | **Household expenses:** add, change and delete, split equally, with the household's own categories | 4 |
 | 6 | **Household summary:** the month or year with the donut, and filtering by category | 5 |

@@ -10,7 +10,16 @@ import { LanguageService } from '../app/language/language-service';
 
 export const ME = {
   id: 'user-id',
-  spaces: [{ id: 'space-id', type: 'PERSONAL', role: 'OWNER', defaultCurrency: 'EUR' }],
+  spaces: [
+    {
+      id: 'space-id',
+      type: 'PERSONAL',
+      role: 'OWNER',
+      defaultCurrency: 'EUR',
+      name: null,
+      displayName: null,
+    },
+  ],
 };
 export const UNAVAILABLE = { status: 503, statusText: 'Unavailable' };
 

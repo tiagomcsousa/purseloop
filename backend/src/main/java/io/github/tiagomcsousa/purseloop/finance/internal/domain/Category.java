@@ -5,6 +5,7 @@ import static io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryKind
 import static io.github.tiagomcsousa.purseloop.shared.BrokenRuleException.require;
 
 import io.github.tiagomcsousa.purseloop.identity.SpaceOwned;
+import io.github.tiagomcsousa.purseloop.shared.Text;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;

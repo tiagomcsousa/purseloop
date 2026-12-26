@@ -54,14 +54,24 @@ const entry = (id: string, kind: string, amount: string, categoryId: string, sho
   description: null,
 });
 
+const PERSONAL = {
+  id: 'space',
+  type: 'PERSONAL',
+  role: 'OWNER',
+  defaultCurrency: 'EUR',
+  name: null,
+  displayName: null,
+};
+const HOUSEHOLD = {
+  ...PERSONAL,
+  id: 'household',
+  type: 'HOUSEHOLD',
+  name: 'Home',
+  displayName: 'Ana',
+};
+
 const ANSWERS: [RegExp, unknown][] = [
-  [
-    /\/me$/,
-    {
-      id: 'user',
-      spaces: [{ id: 'space', type: 'PERSONAL', role: 'OWNER', defaultCurrency: 'EUR' }],
-    },
-  ],
+  [/\/me$/, { id: 'user', spaces: [PERSONAL] }],
   [/\/categories$/, CATEGORIES],
   [/\/counterparties$/, []],
   [/\/summary$/, SUMMARY],
@@ -81,6 +91,7 @@ const ANSWERS: [RegExp, unknown][] = [
 export async function useExampleApi(page: Page): Promise<void> {
   await page.route('**/api/**', async (route) => {
     const { pathname } = new URL(route.request().url());
+    if (pathname === '/api/households') return route.fulfill({ json: HOUSEHOLD });
     const answer = ANSWERS.find(([path]) => path.test(pathname));
     if (route.request().method() !== 'GET' || !answer) return route.abort();
     await route.fulfill({ json: answer[1] });
