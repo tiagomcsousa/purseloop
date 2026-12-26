@@ -242,6 +242,30 @@
     "loadFailed": "We could not load your entries. Check your connection and try again.",
     "loadMoreFailed": "We could not load more entries."
   },
+  "export": {
+    "title": "Export",
+    "period": "Period",
+    "unit": {
+      "month": "Month",
+      "year": "Year",
+      "all": "Everything"
+    },
+    "allKinds": "All",
+    "file": "File",
+    "format": "Format",
+    "count": {
+      "one": "{{count}} entry",
+      "other": "{{count}} entries"
+    },
+    "save": {
+      "one": "Export {{count}} entry",
+      "other": "Export {{count}} entries"
+    },
+    "saved": "Saved as {{name}}",
+    "sheet": "Entries",
+    "kind": "Kind",
+    "counterparty": "Where / From"
+  },
   "errors": {
     "saveFailed": "We could not save it. Check your connection and try again.",
     "deleteFailed": "We could not delete it. Check your connection and try again.",

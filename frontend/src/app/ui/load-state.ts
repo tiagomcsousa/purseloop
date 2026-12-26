@@ -1,5 +1,4 @@
-import { HttpResourceRef } from '@angular/common/http';
-import { Component, input } from '@angular/core';
+import { Component, input, ResourceRef } from '@angular/core';
 import { IonButton, IonSpinner } from '@ionic/angular';
 import { TranslocoDirective } from '@jsverse/transloco';
 
@@ -11,6 +10,6 @@ import { TranslocoDirective } from '@jsverse/transloco';
   styleUrl: './load-state.scss',
 })
 export class LoadState {
-  readonly resource = input.required<HttpResourceRef<unknown>>();
+  readonly resource = input.required<ResourceRef<unknown>>();
   readonly failure = input.required<string>();
 }

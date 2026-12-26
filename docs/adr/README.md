@@ -19,5 +19,6 @@ We record significant decisions using [MADR](https://adr.github.io/madr/). Copy 
 | [0013](0013-persistence-with-jpa-on-aurora-dsql.md) | Persistence with JPA on Aurora DSQL | Accepted |
 | [0014](0014-separate-totals-per-currency.md) | Separate totals per currency | Accepted |
 | [0015](0015-category-suggestions-in-the-browser.md) | Category suggestions in the browser | Accepted |
+| [0016](0016-export-files-made-in-the-browser.md) | Export files made in the browser | Accepted |
 
 Statuses: Proposed, Accepted, Deprecated, Superseded by ADR-NNNN.

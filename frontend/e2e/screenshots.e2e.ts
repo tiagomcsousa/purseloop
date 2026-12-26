@@ -55,6 +55,16 @@ test('every screen fits and has no errors', async ({ page }, { project }) => {
   await take('categories');
   await close(page.locator('pl-categories-sheet'));
 
+  await open('Export');
+  const exporting = page.locator('pl-export-sheet');
+  await expect(exporting.getByRole('button', { name: 'Export 2 entries' })).toBeEnabled();
+  await take('export');
+  await exporting.getByRole('button', { name: 'Year' }).click();
+  await exporting.getByRole('button', { name: 'Incomes' }).click();
+  await exporting.getByRole('button', { name: 'CSV' }).click();
+  await take('export-year');
+  await close(exporting);
+
   await page.getByRole('button', { name: 'Settings' }).click();
   await take('settings');
   await settings.getByRole('button', { name: 'Default currency' }).click();

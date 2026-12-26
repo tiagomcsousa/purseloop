@@ -1,0 +1,182 @@
+:host {
+  display: block;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+button {
+  min-height: 44px;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.units {
+  display: flex;
+  margin-top: 14px;
+  padding: 3px;
+  border-radius: 25px;
+  background: #ffffff1f;
+
+  button {
+    flex: 1;
+    padding: 0 6px;
+  }
+
+  [aria-pressed='true'] {
+    color: #112d37;
+    background: #fff;
+  }
+}
+
+.period {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 14px;
+
+  strong {
+    flex: 1;
+    font-size: 22px;
+    text-align: center;
+
+    &::first-letter {
+      text-transform: uppercase;
+    }
+  }
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    padding: 0;
+    font-size: 22px;
+  }
+}
+
+.body {
+  padding: 14px 16px calc(var(--ion-safe-area-bottom, 0px) + 20px);
+}
+
+.kinds {
+  display: flex;
+  gap: 8px;
+
+  button {
+    background: var(--pl-color-card);
+  }
+}
+
+.kinds,
+.formats {
+  [aria-pressed='true'] {
+    color: var(--ion-color-primary-contrast);
+    background: var(--ion-color-primary);
+  }
+}
+
+/* As high as one currency needs, so that the sheet stays still while it loads. */
+.file {
+  min-height: 146px;
+  margin: 14px 0 18px;
+  padding: 14px;
+  border-radius: 24px;
+  background: var(--pl-color-card);
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  ion-icon {
+    flex: none;
+    padding: 12px;
+    border-radius: 16px;
+    font-size: 24px;
+    background: var(--ion-background-color);
+  }
+
+  .excel {
+    color: var(--pl-color-income-text);
+    background: var(--pl-color-income);
+  }
+
+  span {
+    display: grid;
+    min-width: 0;
+  }
+
+  b {
+    overflow-wrap: anywhere;
+  }
+}
+
+small,
+dt {
+  font-size: 13px;
+  color: var(--pl-color-muted);
+}
+
+dl {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0 0;
+
+  & + & {
+    margin-top: 8px;
+  }
+
+  div {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: var(--ion-background-color);
+  }
+}
+
+dd {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+
+  &.earned {
+    color: var(--pl-color-good);
+  }
+}
+
+.save {
+  display: flex;
+  gap: 10px;
+}
+
+.formats {
+  display: flex;
+  padding: 4px;
+  border-radius: 27px;
+  background: var(--pl-color-card);
+}
+
+.main {
+  flex: 1;
+  min-height: 52px;
+  border-radius: 26px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--pl-color-accent-text);
+  background: var(--pl-color-accent);
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}

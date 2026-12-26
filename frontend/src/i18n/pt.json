@@ -242,6 +242,30 @@
     "loadFailed": "Não foi possível carregar os registos. Verifique a ligação e tente novamente.",
     "loadMoreFailed": "Não foi possível carregar mais registos."
   },
+  "export": {
+    "title": "Exportar",
+    "period": "Período",
+    "unit": {
+      "month": "Mês",
+      "year": "Ano",
+      "all": "Tudo"
+    },
+    "allKinds": "Todos",
+    "file": "Ficheiro",
+    "format": "Formato",
+    "count": {
+      "one": "{{count}} registo",
+      "other": "{{count}} registos"
+    },
+    "save": {
+      "one": "Exportar {{count}} registo",
+      "other": "Exportar {{count}} registos"
+    },
+    "saved": "Guardado como {{name}}",
+    "sheet": "Registos",
+    "kind": "Tipo",
+    "counterparty": "Onde / De quem"
+  },
   "errors": {
     "saveFailed": "Não foi possível guardar. Verifique a ligação e tente novamente.",
     "deleteFailed": "Não foi possível eliminar. Verifique a ligação e tente novamente.",
