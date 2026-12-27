@@ -53,7 +53,7 @@ public record Positions(Currency currency, Map<UUID, BigDecimal> amounts) {
         return amounts.values().stream().anyMatch(amount -> amount.signum() != 0);
     }
 
-    /** The largest debt goes to whoever is furthest ahead. Each transfer settles at least one of the two. */
+    /** Whoever is furthest behind pays whoever is furthest ahead. Each transfer settles at least one of the two. */
     public List<SuggestedTransfer> suggestedTransfers() {
         var left = new LinkedHashMap<>(amounts);
         var suggested = new ArrayList<SuggestedTransfer>();

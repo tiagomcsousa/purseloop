@@ -111,7 +111,7 @@ Whoever has zero is left out. The answer also has `addedBy`, and `split.shares` 
 
 **The usual split** is sent like the split of an entry, but not by exact amounts. It also needs `householdMemberIds`: every member the user saw, in the split or not. It only counts while the household has exactly these members. After someone joins, the answer is an equal split with `wasReset: true`, until a member sets it again. This way `identity` does not have to tell `finance` who joined, and someone who joins at the same moment is never left out unnoticed.
 
-**What is left to settle** covers all time, with one item for each currency that is not settled. An empty list means that everything is. Each item has the `positions` of all members, in the order they joined, and the `suggestedTransfers` that bring them to zero: the largest debt goes to whoever is furthest ahead, so there are always fewer transfers than members. A transfer has a `fromId`, a `toId`, an `amount`, a `currency` and a `date`. It never counts in a summary.
+**What is left to settle** covers all time, with one item for each currency that is not settled. An empty list means that everything is. Each item has the `positions` of all members, in the order they joined, and the `suggestedTransfers` that bring them to zero: whoever is furthest behind pays whoever is furthest ahead, so there are always fewer transfers than members. A transfer has a `fromId`, a `toId`, an `amount`, a `currency` and a `date`. It never counts in a summary.
 
 Amounts are decimal strings, so JavaScript never rounds them. A `period` is a month (`2026-12`) or a year (`2026`).
 

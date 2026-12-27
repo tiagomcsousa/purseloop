@@ -7,6 +7,7 @@ import {
   Injector,
   input,
   linkedSignal,
+  OnInit,
   signal,
   untracked,
   viewChild,
@@ -27,6 +28,7 @@ import { formatMonth, today } from './calendar';
 import { DateField } from './date-field';
 import { DayCalendar } from './day-calendar';
 import { FormSaving } from './form-saving';
+import { keepFirst } from './keep-first';
 import { MemberPicker } from './member-picker';
 import { SelectedPeriod } from './selected-period';
 import { Transfer, TransferDetails, withTransfer } from './settling';
@@ -53,7 +55,7 @@ type Suggestion = Omit<TransferDetails, 'date'>;
   providers: [FormSaving],
   host: { class: 'ion-content-scroll-host' },
 })
-export class SettleSheet {
+export class SettleSheet implements OnInit {
   /** The transfer to change. Without one, the sheet records a new one. */
   readonly transfer = input<Transfer>();
 
@@ -71,16 +73,21 @@ export class SettleSheet {
   private readonly defaultCurrency = inject(CurrentSpace).defaultCurrency();
   protected readonly arrowIcon = arrowForward;
 
-  /** Those from when the sheet opened, so that they do not move under the user. The user's own come first. */
-  protected readonly suggested: Suggestion[] = (this.store.value() ?? [])
-    .flatMap(({ currency, suggestedTransfers }) =>
-      suggestedTransfers.map((each) => ({ ...each, currency })),
-    )
-    .sort((a, b) => Number(b.fromId === this.myId) - Number(a.fromId === this.myId));
+  /** From when the sheet opened, so that nothing moves under the user or is counted twice. */
+  private readonly atStart = keepFirst(this.store.resource, this.store.value);
+  protected readonly ready = computed(() => !!this.transfer() || !!this.atStart());
+  /** The user's own come first. */
+  protected readonly suggested = computed<Suggestion[]>(() =>
+    (this.atStart() ?? [])
+      .flatMap(({ currency, suggestedTransfers }) =>
+        suggestedTransfers.map((each) => ({ ...each, currency })),
+      )
+      .sort((a, b) => Number(b.fromId === this.myId) - Number(a.fromId === this.myId)),
+  );
   private readonly start = computed<Suggestion>(
     () =>
       this.transfer() ??
-      this.suggested.at(0) ?? {
+      this.suggested().at(0) ?? {
         fromId: this.myId,
         toId: untracked(() => this.someoneBut(this.myId)),
         amount: '',
@@ -106,14 +113,14 @@ export class SettleSheet {
   protected readonly details = computed<TransferDetails | null>(() => {
     const amount = this.parsedAmount();
     const [fromId, toId] = [this.fromId(), this.toId()];
-    if (!amount || !fromId || !toId || fromId === toId) return null;
+    if (!this.ready() || !amount || !fromId || !toId || fromId === toId) return null;
     return { fromId, toId, amount, currency: this.currency(), date: this.date() };
   });
   /** What is left once this is saved, or null while that is not known. */
   protected readonly after = computed(() => {
-    const now = this.store.value();
+    const now = this.atStart();
     const details = this.details();
-    if (!now || !details || this.saving.busy()) return null;
+    if (!now || !details) return null;
     const before = this.transfer();
     const without = before
       ? withTransfer(now, { ...before, fromId: before.toId, toId: before.fromId })
@@ -127,6 +134,11 @@ export class SettleSheet {
 
   constructor() {
     this.household.members.reload();
+  }
+
+  ngOnInit(): void {
+    // Another member may have just recorded what would be suggested.
+    if (!this.transfer()) this.store.resource.reload();
   }
 
   protected use({ fromId, toId, amount, currency }: Suggestion): void {

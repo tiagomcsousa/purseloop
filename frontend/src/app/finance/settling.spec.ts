@@ -132,9 +132,10 @@ describe('Settling', () => {
     });
   }
 
-  async function openSheet(): Promise<void> {
+  async function openSheet(positions: object[]): Promise<void> {
     app.click('Settle up');
     await app.sheetShows('Settle up');
+    (await request('GET', `${URL}/positions`)).flush(positions);
     await answerMembers([ANA, BRUNO, CARLA]);
     await vi.waitFor(() => expect(picker('From')).not.toBeNull());
   }
@@ -230,7 +231,7 @@ describe('Settling', () => {
 
   it('starts with the suggested transfer and says what is left while typing', async () => {
     await start([BRUNO_OWES_25]);
-    await openSheet();
+    await openSheet([BRUNO_OWES_25]);
 
     expect(app.field('Amount').value).toBe('25.00');
     expect(chosen('From')).toBe('Bruno');
@@ -256,8 +257,43 @@ describe('Settling', () => {
     await vi.waitFor(() => expect(header()).toContain('You owe Bruno €5.00'));
   });
 
+  it('does not suggest what another member has just recorded', async () => {
+    await start([BRUNO_OWES_25]);
+    await openSheet([]);
+
+    expect(app.field('Amount').value).toBe('');
+    expect(saveButton().disabled).toBe(true);
+    await vi.waitFor(() => expect(header()).toContain('All settled'));
+  });
+
+  it('waits for the suggestion, also after a failure', async () => {
+    await start([BRUNO_OWES_25]);
+    app.click('Settle up');
+    await app.sheetShows('Settle up');
+    expect(app.field('Amount')).toBeNull();
+    (await request('GET', `${URL}/positions`)).flush(null, UNAVAILABLE);
+    await app.sheetShows('We could not load what is left to settle.');
+    app.clickInSheet('Try again');
+    (await request('GET', `${URL}/positions`)).flush([BRUNO_OWES_25]);
+
+    await vi.waitFor(() => expect(app.field('Amount')?.value).toBe('25.00'));
+  });
+
+  it('counts a transfer once after a lost response', async () => {
+    await start([BRUNO_OWES_25]);
+    await openSheet([BRUNO_OWES_25]);
+    saveButton().click();
+    (await request('POST', `${URL}/transfers`)).flush(null, UNAVAILABLE);
+    await app.sheetShows('We could not save it.');
+    // It was stored after all.
+    (await request('GET', `${URL}/positions`)).flush([]);
+    await vi.waitFor(() => expect(header()).toContain('All settled'));
+
+    expect(after()).toContain('All settled');
+  });
+
   it("offers every suggestion, the user's own first", async () => {
-    await start([
+    const positions = [
       toSettle(
         'EUR',
         '-10.00',
@@ -266,8 +302,9 @@ describe('Settling', () => {
         suggestion('bruno-id', 'carla-id', '20.00'),
         suggestion('user-id', 'carla-id', '10.00'),
       ),
-    ]);
-    await openSheet();
+    ];
+    await start(positions);
+    await openSheet(positions);
 
     expect(chosen('From')).toBe('Ana');
     expect(app.field('Amount').value).toBe('10.00');
@@ -280,7 +317,7 @@ describe('Settling', () => {
 
   it('can change the people, who are never the same', async () => {
     await start([BRUNO_OWES_25]);
-    await openSheet();
+    await openSheet([BRUNO_OWES_25]);
 
     choose('From', 'Ana');
     await vi.waitFor(() => expect(chosen('To')).toBe('Bruno'));
@@ -294,7 +331,7 @@ describe('Settling', () => {
 
   it('needs an amount when nothing is suggested', async () => {
     await start([]);
-    await openSheet();
+    await openSheet([]);
 
     expect(saveButton().disabled).toBe(true);
     app.type('Amount', '5');
@@ -304,7 +341,7 @@ describe('Settling', () => {
 
   it('sends the same save ID after a lost response', async () => {
     await start([BRUNO_OWES_25]);
-    await openSheet();
+    await openSheet([BRUNO_OWES_25]);
     saveButton().click();
     const first = await request('POST', `${URL}/transfers`);
     first.flush(null, UNAVAILABLE);

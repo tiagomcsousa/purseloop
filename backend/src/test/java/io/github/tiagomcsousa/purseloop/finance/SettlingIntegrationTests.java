@@ -110,7 +110,7 @@ class SettlingIntegrationTests {
     }
 
     @Test
-    void theLargestDebtIsSuggestedFirstAndGoesToWhoIsFurthestAhead() {
+    void whoeverIsFurthestBehindPaysWhoeverIsFurthestAheadFirst() {
         var diogo = api.signUp("diogo");
         join(diogo, "Diogo");
         expense("30", "EUR", ana, bruno);

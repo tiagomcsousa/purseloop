@@ -2,7 +2,6 @@ import { Component, computed, inject, input, model } from '@angular/core';
 import { HouseholdStore } from '../household/household-store';
 import { Avatar } from '../ui/avatar';
 
-/** Chooses one member of the household. */
 @Component({
   imports: [Avatar],
   selector: 'pl-member-picker',

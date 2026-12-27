@@ -24,7 +24,7 @@ public record EntryDetails(
         require(kind != null, "finance.entry.kind_missing");
         require(money.isPositive(), "finance.entry.amount_not_positive");
         require(date != null, "finance.entry.date_missing");
-        require(date.getYear() >= FIRST_YEAR && date.getYear() <= LAST_YEAR, "finance.entry.date_out_of_range");
+        require(Period.EVERYTHING.contains(date), "finance.entry.date_out_of_range");
         require(categoryId != null, "finance.entry.category_missing");
     }
 }

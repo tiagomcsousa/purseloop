@@ -54,7 +54,7 @@ export function headlineOf({ currency, positions }: Positions, myId: string): He
   const amount = sum(behind.map((each) => each.amount)).slice(1);
   const ids = behind.map(({ memberId }) => memberId);
   if (ids.length > 1) return { currency, amount, key: 'manyPay', memberIds: ids };
-  // All of a single debt goes to whoever is ahead, so with one of each the transfer is clear.
+  // With one member behind and one ahead, it is clear who pays whom.
   const ahead = positions.filter(isAhead);
   const receiver = ahead.length === 1 ? ahead[0].memberId : undefined;
   if (ids[0] === myId) {

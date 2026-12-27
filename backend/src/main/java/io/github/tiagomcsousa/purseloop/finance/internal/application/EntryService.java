@@ -52,7 +52,6 @@ public class EntryService {
         return EntryPage.firstOf(
                 entries.findAfter(
                         spaceId, period.firstDay(), period.lastDay(), categoryId, after.date(), after.id(), limit),
-                // A transfer has no category.
                 categoryId != null
                         ? List.of()
                         : transfers.findAfter(

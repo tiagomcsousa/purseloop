@@ -6,7 +6,6 @@ import { LanguageService } from '../language/language-service';
 import { CurrentSpace } from '../space/current-space';
 import { formatAmount } from './amount';
 import { EntryStore } from './entry-store';
-import { errorKey } from './error-message';
 import { reloadAfterChanges } from './reload-after-changes';
 import { Headline, headlineOf, Positions, ToSettle, Transfer, TransferDetails } from './settling';
 
@@ -74,13 +73,10 @@ export class SettlingStore {
 
   private async change<T>(request: Parameters<typeof firstValueFrom<T>>[0]): Promise<T> {
     try {
-      const answer = await firstValueFrom(request);
+      return await firstValueFrom(request);
+    } finally {
+      // Also after a failure: it may have been stored, or another member may have deleted it.
       this.entries.refresh();
-      return answer;
-    } catch (error) {
-      // Another member may have deleted it.
-      if (errorKey(error) === 'errors.finance.transfer.not_found') this.entries.refresh();
-      throw error;
     }
   }
 

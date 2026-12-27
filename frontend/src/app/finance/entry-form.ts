@@ -32,6 +32,7 @@ import { DayCalendar } from './day-calendar';
 import { Entry, EntryDetails } from './entry';
 import { EntryStore } from './entry-store';
 import { FormSaving } from './form-saving';
+import { keepFirst } from './keep-first';
 import { SelectedPeriod } from './selected-period';
 import { SplitDraft } from './split-draft';
 import { SplitFields } from './split-fields';
@@ -98,7 +99,7 @@ export class EntryForm {
   });
 
   private readonly usualSplit = inject(UsualSplitStore);
-  private readonly firstUsualSplit = this.usualSplit.keepFirst();
+  private readonly firstUsualSplit = keepFirst(this.usualSplit.resource, this.usualSplit.value);
 
   protected readonly choosingDate = signal(false);
   protected readonly saving = inject(FormSaving);

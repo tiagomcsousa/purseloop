@@ -15,7 +15,6 @@ export class EntryForms {
     });
   }
 
-  /** Records a transfer, or changes the given one. */
   settle(transfer?: Transfer): void {
     void this.sheets.open(
       transfer ? 'household.transfer.title' : 'household.settling.settleUp',
