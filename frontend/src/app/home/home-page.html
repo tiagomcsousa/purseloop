@@ -3,6 +3,12 @@
   <pl-load-state [resource]="currentSpace.me" [failure]="t('home.loadFailed')" />
   @if (currentSpace.shown()) {
     <main>
+      @if (currentSpace.isHousehold()) {
+        <div class="month">
+          <pl-period-picker [inCard]="true" />
+          <pl-summary />
+        </div>
+      }
       <pl-entry-list>
         @if (currentSpace.isHousehold() && household.ownerIsAlone()) {
           <button type="button" class="invite" (click)="invite()">

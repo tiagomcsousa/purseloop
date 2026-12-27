@@ -107,6 +107,13 @@ test('every screen fits and has no errors', async ({ page }, { project }) => {
   await section.getByRole('button', { name: 'Household' }).click();
   await expect(page.locator('pl-entry-row')).toHaveCount(3);
   await take('household-expenses');
+  await summary.getByRole('button', { name: /^Groceries/ }).click();
+  await expect(page.getByRole('button', { name: 'Clear filter: Groceries' })).toBeVisible();
+  await take('household-category');
+  await summary.getByRole('button', { name: /^Groceries/ }).click();
+  await page.locator('pl-period-picker').getByRole('button').first().click();
+  await take('household-period');
+  await page.keyboard.press('Escape');
   await open('Expense');
   await form.getByLabel('Amount', { exact: true }).fill('10.01');
   await form.getByRole('button', { name: 'Groceries' }).click();

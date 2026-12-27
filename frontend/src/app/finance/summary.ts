@@ -3,6 +3,7 @@ import { IonIcon } from '@ionic/angular';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { chevronDown } from 'ionicons/icons';
 import { LanguageService } from '../language/language-service';
+import { CurrentSpace } from '../space/current-space';
 import { LoadState } from '../ui/load-state';
 import { amountParts, formatAmount, formatShare, formatSigned, signOf, subtract } from './amount';
 import { CATEGORY_COLOURS, categoryName } from './category';
@@ -18,15 +19,19 @@ const FIGURES = ['spent', 'earned', 'balance'] as const;
 
 type Figure = (typeof FIGURES)[number];
 
-/** The totals of the selected period, drawn directly on the header's gradient. */
+/**
+ * The totals of the selected period. The personal ones are drawn directly on the header's gradient. Those of a household,
+ * which has no incomes, are drawn on a card.
+ */
 @Component({
   imports: [CategoryIcon, Donut, IonIcon, LoadState, TranslocoDirective],
   selector: 'pl-summary',
   templateUrl: './summary.html',
   styleUrl: './summary.scss',
-  host: { class: 'pl-dark-categories' },
+  host: { '[class.pl-dark-categories]': '!isHousehold()' },
 })
 export class Summary {
+  protected readonly isHousehold = inject(CurrentSpace).isHousehold;
   protected readonly store = inject(SummaryStore);
   protected readonly filter = inject(CategoryFilter);
   private readonly categories = inject(CategoryStore).resource;

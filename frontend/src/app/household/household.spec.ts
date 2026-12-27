@@ -81,7 +81,7 @@ describe('The household', () => {
     await app.toasts('Household created');
     await vi.waitFor(() => expect(app.sheet()).toBeNull());
     await app.answerHousehold();
-    await app.shows('There are no expenses yet.');
+    await app.shows('Nothing here yet.');
     expect(app.text(app.page.querySelector('pl-household-members'))).toContain('Ana Test');
   });
 
@@ -97,7 +97,7 @@ describe('The household', () => {
 
     (await creation()).flush({ ...HOUSEHOLD, name: 'Casa' });
     await app.answerHousehold();
-    await app.shows('Ainda não há despesas.');
+    await app.shows('Ainda não há registos.');
     expect(app.text(app.page.querySelector('pl-household-members'))).toContain('Eu');
   });
 
@@ -111,7 +111,7 @@ describe('The household', () => {
     await vi.waitFor(() => expect(app.sheet()).toBeNull());
     await app.answerHousehold();
     await vi.waitFor(() =>
-      expect(document.activeElement?.textContent).toContain('There are no expenses yet.'),
+      expect(document.activeElement?.textContent).toContain('Nothing here yet.'),
     );
     expect(document.activeElement?.tagName).toBe('P');
   });
@@ -154,7 +154,7 @@ describe('The household', () => {
     app.clickInSheet('Create a household');
     (await creation()).flush({ ...HOUSEHOLD, name: 'Beach house' });
     await app.answerHousehold();
-    await app.shows('There are no expenses yet.');
+    await app.shows('Nothing here yet.');
   });
 
   it('can be renamed by its owner in the settings', async () => {

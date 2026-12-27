@@ -13,7 +13,8 @@ button {
   cursor: pointer;
 }
 
-h1 {
+h1,
+h2 {
   margin: 0;
   font-size: 24px;
   font-weight: 700;
@@ -27,10 +28,6 @@ h1 {
     padding: 0;
     border-radius: 12px;
     text-align: start;
-
-    &:focus-visible {
-      outline-color: #fff;
-    }
   }
 
   span::first-letter {
@@ -49,6 +46,14 @@ h1 {
   [aria-expanded='true'] ion-icon {
     transform: rotate(180deg);
   }
+}
+
+h1 button:focus-visible {
+  outline-color: #fff;
+}
+
+h2 {
+  font-size: 18px;
 }
 
 .panel {
@@ -115,7 +120,8 @@ h1 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  h1 ion-icon {
+  h1 ion-icon,
+  h2 ion-icon {
     transition: none;
   }
 }

@@ -1,5 +1,5 @@
 <ng-container *transloco="let t; prefix: 'period'">
-  <h1>
+  <ng-template #name>
     <button
       #title
       type="button"
@@ -10,7 +10,12 @@
       <span aria-live="polite">{{ period.title() }}</span>
       <ion-icon aria-hidden="true" [icon]="openIcon" />
     </button>
-  </h1>
+  </ng-template>
+  @if (inCard()) {
+    <h2><ng-container [ngTemplateOutlet]="name" /></h2>
+  } @else {
+    <h1><ng-container [ngTemplateOutlet]="name" /></h1>
+  }
   @if (year() !== null) {
     <div class="panel" role="dialog" [attr.aria-label]="t('choose')">
       <div class="years">

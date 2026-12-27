@@ -15,7 +15,7 @@
             @if (store.selected(); as selected) {
               {{ categoryName(selected.category, t) }}
             } @else {
-              {{ t('summary.' + figure()) }}
+              {{ t(isHousehold() ? 'summary.spentTogether' : 'summary.' + figure()) }}
             }
           </small>
           <strong>
@@ -41,20 +41,22 @@
       </div>
 
       <div class="details">
-        <div class="tabs" role="group" [attr.aria-label]="t('summary.show')">
-          @for (tab of tabs(); track tab.figure) {
-            <button
-              type="button"
-              [attr.aria-pressed]="figure() === tab.figure"
-              [class]="tab.figure"
-              [class.overspent]="tab.figure === 'balance' && overspent()"
-              [style.--length]="tab.amount.length"
-              (click)="show(tab.figure)"
-            >
-              {{ t('summary.' + tab.figure) }} <b>{{ tab.amount }}</b>
-            </button>
-          }
-        </div>
+        @if (!isHousehold()) {
+          <div class="tabs" role="group" [attr.aria-label]="t('summary.show')">
+            @for (tab of tabs(); track tab.figure) {
+              <button
+                type="button"
+                [attr.aria-pressed]="figure() === tab.figure"
+                [class]="tab.figure"
+                [class.overspent]="tab.figure === 'balance' && overspent()"
+                [style.--length]="tab.amount.length"
+                (click)="show(tab.figure)"
+              >
+                {{ t('summary.' + tab.figure) }} <b>{{ tab.amount }}</b>
+              </button>
+            }
+          </div>
+        }
         @if (!fitsInCentre()) {
           <p class="also">
             {{ t('summary.also.' + figure(), { amounts: others().join(' · ') }) }}

@@ -36,7 +36,7 @@ export class SummaryStore {
   private readonly filter = inject(CategoryFilter);
 
   readonly resource = httpResource<Summary>(() => {
-    const url = this.currentSpace.isHousehold() ? undefined : this.currentSpace.url('/summary');
+    const url = this.currentSpace.url('/summary');
     return url ? { url, params: { period: this.period.value() } } : undefined;
   });
   private readonly summary = computed(() =>

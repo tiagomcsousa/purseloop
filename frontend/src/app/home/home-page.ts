@@ -4,6 +4,8 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { add } from 'ionicons/icons';
 import { EntryForms } from '../finance/entry-forms';
 import { EntryList } from '../finance/entry-list';
+import { PeriodPicker } from '../finance/period-picker';
+import { Summary } from '../finance/summary';
 import { HouseholdIntro } from '../household/household-intro';
 import { HouseholdStore } from '../household/household-store';
 import { openMembers } from '../household/open-members';
@@ -20,6 +22,8 @@ import { HomeHeader } from './home-header';
     IonContent,
     IonIcon,
     LoadState,
+    PeriodPicker,
+    Summary,
     TranslocoDirective,
   ],
   selector: 'pl-home-page',

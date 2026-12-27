@@ -221,8 +221,7 @@ export class EntryForm {
 
   /** Names the month when the entry is not in the period on screen. */
   private describe(here: string, elsewhere: string, { kind, date }: Entry): string {
-    if (this.isHousehold || this.period.includes(date))
-      return this.transloco.translate(`entries.${here}.${kind}`);
+    if (this.period.includes(date)) return this.transloco.translate(`entries.${here}.${kind}`);
     const month = formatMonth(date.slice(0, 7), this.locale());
     return this.transloco.translate(`entries.${elsewhere}.${kind}`, { month });
   }
