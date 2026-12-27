@@ -1,7 +1,17 @@
 <ng-container *transloco="let t; prefix: 'household'">
   <pl-load-state [resource]="household.members" [failure]="t('membersFailed')" />
   @if (household.members.hasValue()) {
-    <pl-member-picker [label]="t('expense.paidBy')" [(chosen)]="payerId" />
+    <pl-member-picker
+      [label]="t('expense.paidBy')"
+      [offersAccount]="offersAccount()"
+      [(chosen)]="payerId"
+    />
+    @if (sharedAccount.resource.error()) {
+      <pl-load-state
+        [resource]="sharedAccount.resource"
+        [failure]="t('sharedAccount.loadFailed')"
+      />
+    }
     <h3>{{ t('split.title') }}</h3>
     @if (draft().ready()) {
       <pl-split-editor [draft]="draft()" [currency]="currency()" />

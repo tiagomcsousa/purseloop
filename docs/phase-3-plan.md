@@ -16,7 +16,7 @@ Each step is one pull request and works from the database to the screen. The pro
 | 6 ✅ | **Household summary:** the month or year with the donut, and filtering by category | 5 |
 | 7 ✅ | **Other splits:** exact amounts, percentages and the usual split | 5 |
 | 8 ✅ | **To settle:** what each member still has to pay, and transfers between members | 5 |
-| 9 | **Shared account:** expenses paid from it, and transfers to and from it | 8 |
+| 9 ✅ | **Shared account:** expenses paid from it, and transfers to and from it | 8 |
 | 10 | **Shares in the personal space:** in the list and in the summary | 8 |
 | 11 | **Share with household:** the switch in the personal expense form, also for an expense already recorded | 7, 9, 10 |
 | 12 | **Leave a household:** leave, remove a member, change the owner | 7, 9, 10 |
@@ -58,14 +58,15 @@ Steps 3 to 14 are the tickets [#53](https://github.com/tiagomcsousa/purseloop/is
   | Bruno pays €100 of groceries with his own card | −€50 | −€50 |
 
 - **Transfers, not ticks.** Members record money they move, in full or in part. Expenses are never marked as paid.
-- **The app suggests who pays whom:** the shared account first when it is short, then the members who are ahead.
-- **The shared account is optional,** and there is one per household. The app knows what was paid from it, added and taken out, not its bank balance. It can only be turned off when nothing is left to settle.
+- **The app suggests who pays whom:** the shared account first when it is short, then the members who are ahead. When it has more than it needs, members who are ahead take that out.
+- **The shared account is optional,** and there is one per household. The app knows what was paid from it, added and taken out, not its bank balance. It can only be turned off when nothing is left to settle, in every currency. While it is off, the expenses and transfers that used it stay in the list but cannot be changed or deleted, so that their positions stay at zero.
 - **"To settle" covers all time,** not the chosen month.
 
 | On screen | English | Portuguese |
 |---|---|---|
 | Section title | To settle | Por acertar |
 | Between members | Bruno owes you €25 | Bruno deve-lhe 25 € |
+| For the shared account | Bruno still needs to add to the shared account €25 | Bruno ainda tem de pôr na conta conjunta 25 € |
 | Button | Settle up | Acertar contas |
 | Nothing left | All settled | Contas acertadas |
 

@@ -9,7 +9,7 @@ import { personOutline } from 'ionicons/icons';
     @if (initials(); as initials) {
       {{ initials }}
     } @else {
-      <ion-icon [icon]="personIcon" />
+      <ion-icon [icon]="icon()" />
     }
   `,
   styleUrl: './avatar.scss',
@@ -17,7 +17,8 @@ import { personOutline } from 'ionicons/icons';
 })
 export class Avatar {
   readonly name = input.required<string | null>();
-  protected readonly personIcon = personOutline;
+  /** In the place of the initials, when there is no name. */
+  readonly icon = input(personOutline);
   protected readonly initials = computed(() => {
     const words = this.name()?.trim().split(/\s+/) ?? [];
     const ends = words.length > 1 ? [words[0], words[words.length - 1]] : words;

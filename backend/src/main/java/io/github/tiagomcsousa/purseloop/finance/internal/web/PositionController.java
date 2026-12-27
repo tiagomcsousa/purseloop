@@ -49,12 +49,15 @@ class PositionController {
 
     record PositionResponse(UUID memberId, String amount) {}
 
-    record SuggestedTransferResponse(UUID fromId, UUID toId, String amount) {
+    record SuggestedTransferResponse(
+            UUID fromId, boolean fromSharedAccount, UUID toId, boolean toSharedAccount, String amount) {
 
         static SuggestedTransferResponse from(SuggestedTransfer suggested) {
             return new SuggestedTransferResponse(
                     suggested.fromId(),
+                    suggested.fromId() == null,
                     suggested.toId(),
+                    suggested.toId() == null,
                     suggested.money().amount().toPlainString());
         }
     }

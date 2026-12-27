@@ -33,6 +33,7 @@ const DINNER = {
   counterparty: 'Mercado Azul',
   description: null,
   payerId: 'bruno-id',
+  paidFromSharedAccount: false,
   addedBy: 'carla-id',
   split: { method: 'EQUAL', shares: [share('bruno-id', '5.00'), share('user-id', '5.00')] },
 };
@@ -344,7 +345,16 @@ describe('Household expenses', () => {
     app.click('Personal');
 
     (await app.call('/api/spaces/space-id/entries?period=2026-12')).flush({
-      entries: [{ ...DINNER, counterparty: 'Cinema', payerId: null, addedBy: null, split: null }],
+      entries: [
+        {
+          ...DINNER,
+          counterparty: 'Cinema',
+          payerId: null,
+          paidFromSharedAccount: false,
+          addedBy: null,
+          split: null,
+        },
+      ],
       transfers: [],
       nextCursor: null,
     });

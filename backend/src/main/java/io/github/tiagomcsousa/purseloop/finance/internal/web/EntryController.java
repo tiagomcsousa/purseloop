@@ -84,6 +84,7 @@ class EntryController {
             String counterparty,
             String description,
             UUID payerId,
+            Boolean paidFromSharedAccount,
             SplitRequest split) {
 
         EntryDetails toDetails() {
@@ -95,6 +96,7 @@ class EntryController {
                     counterparty,
                     description,
                     payerId,
+                    Boolean.TRUE.equals(paidFromSharedAccount),
                     split == null ? null : split.toSplit());
         }
     }
@@ -126,6 +128,7 @@ class EntryController {
             String counterparty,
             String description,
             UUID payerId,
+            boolean paidFromSharedAccount,
             UUID addedBy,
             SplitResponse split) {
 
@@ -140,6 +143,7 @@ class EntryController {
                     entry.counterparty(),
                     entry.description(),
                     entry.payerId(),
+                    entry.isPaidFromSharedAccount(),
                     entry.addedBy(),
                     entry.splitMethod() == null ? null : SplitResponse.from(entry));
         }

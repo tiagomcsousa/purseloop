@@ -61,6 +61,7 @@
       "title": "Household expense",
       "paidBy": "Paid by",
       "paidByName": "Paid by {{name}}",
+      "paidFromSharedAccount": "Paid from the shared account",
       "yourShare": "your share {{amount}}",
       "noShare": "you have no share",
       "addedBy": "Added by {{name}}"
@@ -89,6 +90,11 @@
       "set": "Set the usual split",
       "keepEqual": "Keep equal"
     },
+    "sharedAccount": {
+      "title": "Shared account",
+      "hint": "You all add money to it and pay household expenses from it.",
+      "loadFailed": "We could not load the shared account. Check your connection and try again."
+    },
     "settling": {
       "title": "To settle",
       "settleUp": "Settle up",
@@ -105,7 +111,13 @@
         "youOwe": "You owe {{names}}",
         "youPay": "You still need to pay",
         "onePays": "{{names}} still needs to pay",
-        "manyPay": "{{names}} still need to pay"
+        "manyPay": "{{names}} still need to pay",
+        "youAdd": "You still need to add to the shared account",
+        "oneAdds": "{{names}} still needs to add to the shared account",
+        "manyAdd": "{{names}} still need to add to the shared account",
+        "youAhead": "You are ahead",
+        "oneAhead": "{{names}} is ahead",
+        "manyAhead": "{{names}} are ahead"
       }
     },
     "transfer": {
@@ -114,9 +126,15 @@
       "to": "To",
       "pays": "pays",
       "fromTo": "{{from}} to {{to}}",
+      "toAccount": "{{from}} to the shared account",
+      "fromAccount": "From the shared account to {{to}}",
       "paid": "{{from}} paid {{to}}",
       "paidYou": "{{from}} paid you",
       "youPaid": "You paid {{to}}",
+      "added": "{{from}} added to the shared account",
+      "youAdded": "You added to the shared account",
+      "tookOut": "{{to}} took out of the shared account",
+      "youTookOut": "You took out of the shared account",
       "record": "Record",
       "movesNoMoney": "Purseloop moves no money. Record it after the bank transfer.",
       "recorded": "Transfer recorded",
@@ -417,6 +435,10 @@
         "kind_missing": "Choose expense or income.",
         "category_archived": "This category was removed. Choose another one.",
         "not_found": "This entry no longer exists. It may have been deleted somewhere else."
+      },
+      "shared_account": {
+        "not_settled": "You cannot turn off the shared account while something is left to settle. Settle up first.",
+        "off": "The shared account is off. The owner has to turn it on again in the settings."
       },
       "transfer": {
         "date_out_of_range": "Choose a date between 1900 and 2999.",

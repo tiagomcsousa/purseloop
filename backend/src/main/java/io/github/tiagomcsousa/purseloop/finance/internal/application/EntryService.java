@@ -9,6 +9,7 @@ import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryPage;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryRepository;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.Period;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.SaveId;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.SharedAccountRepository;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.TransferRepository;
 import io.github.tiagomcsousa.purseloop.identity.Households;
 import io.github.tiagomcsousa.purseloop.shared.BrokenRuleException;
@@ -27,6 +28,7 @@ public class EntryService {
     private final EntryRepository entries;
     private final TransferRepository transfers;
     private final CategoryRepository categories;
+    private final SharedAccountRepository sharedAccounts;
     private final Households households;
     private final RetryingTransactions transactions;
 
@@ -34,11 +36,13 @@ public class EntryService {
             EntryRepository entries,
             TransferRepository transfers,
             CategoryRepository categories,
+            SharedAccountRepository sharedAccounts,
             Households households,
             RetryingTransactions transactions) {
         this.entries = entries;
         this.transfers = transfers;
         this.categories = categories;
+        this.sharedAccounts = sharedAccounts;
         this.households = households;
         this.transactions = transactions;
     }
@@ -69,10 +73,11 @@ public class EntryService {
                 return saved.get();
             }
             var members = households.memberIds(spaceId);
-            return entries.save(
-                    members.isEmpty()
-                            ? Entry.personal(spaceId, saveId, details, category)
-                            : Entry.ofHousehold(spaceId, saveId, userId, details, category, members));
+            if (members.isEmpty()) {
+                return entries.save(Entry.personal(spaceId, saveId, details, category));
+            }
+            if (details.paidFromSharedAccount()) sharedAccounts.use(spaceId);
+            return entries.save(Entry.ofHousehold(spaceId, saveId, userId, details, category, members));
         });
     }
 
@@ -87,6 +92,7 @@ public class EntryService {
     public void delete(UUID spaceId, UUID id) {
         transactions.execute(() -> {
             var entry = find(spaceId, id);
+            if (entry.isPaidFromSharedAccount()) sharedAccounts.use(spaceId);
             entries.delete(entry);
             return entry;
         });
@@ -97,6 +103,9 @@ public class EntryService {
         if (members.isEmpty()) {
             entry.change(details, category);
         } else {
+            if (entry.isPaidFromSharedAccount() || details.paidFromSharedAccount()) {
+                sharedAccounts.use(entry.spaceId());
+            }
             entry.changeInHousehold(details, category, members);
         }
     }

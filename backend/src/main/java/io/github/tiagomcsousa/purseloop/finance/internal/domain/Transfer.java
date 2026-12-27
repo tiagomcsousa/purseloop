@@ -23,6 +23,7 @@ public class Transfer extends SpaceOwned {
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     private UUID id;
 
+    // On either side, nobody means the shared account.
     @Column(name = "from_user_id")
     private UUID fromId;
 
@@ -53,7 +54,10 @@ public class Transfer extends SpaceOwned {
     }
 
     public void change(TransferDetails details, List<UUID> members) {
-        require(members.contains(details.fromId()) && members.contains(details.toId()), "finance.transfer.not_member");
+        require(
+                (details.fromSharedAccount() || members.contains(details.fromId()))
+                        && (details.toSharedAccount() || members.contains(details.toId())),
+                "finance.transfer.not_member");
         this.fromId = details.fromId();
         this.toId = details.toId();
         this.money = details.money();
@@ -71,6 +75,10 @@ public class Transfer extends SpaceOwned {
 
     public UUID toId() {
         return toId;
+    }
+
+    public boolean usesSharedAccount() {
+        return fromId == null || toId == null;
     }
 
     public Money money() {

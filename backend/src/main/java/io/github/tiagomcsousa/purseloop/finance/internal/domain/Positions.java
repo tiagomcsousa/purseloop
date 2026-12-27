@@ -53,10 +53,28 @@ public record Positions(Currency currency, Map<UUID, BigDecimal> amounts) {
         return amounts.values().stream().anyMatch(amount -> amount.signum() != 0);
     }
 
-    /** Whoever is furthest behind pays whoever is furthest ahead. Each transfer settles at least one of the two. */
+    /**
+     * The shared account first: members add what it is short of, or take out what it has too much. Then whoever is
+     * furthest behind pays whoever is furthest ahead. Each transfer settles at least one of the two sides.
+     */
     public List<SuggestedTransfer> suggestedTransfers() {
         var left = new LinkedHashMap<>(amounts);
         var suggested = new ArrayList<SuggestedTransfer>();
+        var inAccount = left.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        while (inAccount.signum() < 0) {
+            var from = furthest(left, Comparator.reverseOrder());
+            var amount = left.get(from).max(inAccount).negate();
+            suggested.add(new SuggestedTransfer(from, null, new Money(amount, currency)));
+            left.merge(from, amount, BigDecimal::add);
+            inAccount = inAccount.add(amount);
+        }
+        while (inAccount.signum() > 0) {
+            var to = furthest(left, Comparator.naturalOrder());
+            var amount = left.get(to).min(inAccount);
+            suggested.add(new SuggestedTransfer(null, to, new Money(amount, currency)));
+            left.merge(to, amount.negate(), BigDecimal::add);
+            inAccount = inAccount.subtract(amount);
+        }
         while (true) {
             var from = furthest(left, Comparator.reverseOrder());
             var to = furthest(left, Comparator.naturalOrder());

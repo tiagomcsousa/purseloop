@@ -23,6 +23,7 @@ const entry = (id: string, date: string) => ({
   counterparty: `Shop ${id}`,
   description: null,
   payerId: null,
+  paidFromSharedAccount: false,
   addedBy: null,
   split: null,
 });

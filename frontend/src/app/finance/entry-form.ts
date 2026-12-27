@@ -34,6 +34,7 @@ import { EntryStore } from './entry-store';
 import { FormSaving } from './form-saving';
 import { keepFirst } from './keep-first';
 import { SelectedPeriod } from './selected-period';
+import { SharedAccountStore } from './shared-account-store';
 import { SplitDraft } from './split-draft';
 import { SplitFields } from './split-fields';
 import { UsualSplitStore } from './usual-split-store';
@@ -90,8 +91,16 @@ export class EntryForm {
 
   private readonly household = inject(HouseholdStore);
   protected readonly isHousehold = this.currentSpace.isHousehold();
-  protected readonly payerId = linkedSignal(
-    () => this.entry()?.payerId ?? untracked(this.currentSpace.myId),
+  private readonly sharedAccount = inject(SharedAccountStore);
+  /** Nobody is the shared account. */
+  protected readonly payerId = linkedSignal<string | null>(() =>
+    this.entry()?.paidFromSharedAccount
+      ? null
+      : (this.entry()?.payerId ?? untracked(this.currentSpace.myId)),
+  );
+  /** Also while it is off, for an old expense that it paid. */
+  protected readonly offersAccount = computed(
+    () => this.sharedAccount.isOn() || !!this.entry()?.paidFromSharedAccount,
   );
   protected readonly addedBy = computed(() => {
     const id = this.entry()?.addedBy;
@@ -147,18 +156,23 @@ export class EntryForm {
     };
   });
   /** Waits for the current members, because someone it does not know would lose their share. */
-  private readonly payerAndSplit = computed<Pick<EntryDetails, 'payerId' | 'split'> | null>(() => {
+  private readonly payerAndSplit = computed<Pick<
+    EntryDetails,
+    'payerId' | 'paidFromSharedAccount' | 'split'
+  > | null>(() => {
     if (!this.isHousehold) return {};
     const { members } = this.household;
     const split = this.split.details();
     if (!members.hasValue() || members.isLoading() || !split) return null;
-    return { payerId: this.payerId(), split };
+    const payerId = this.payerId();
+    return { payerId, paidFromSharedAccount: payerId === null, split };
   });
 
   constructor() {
     if (this.isHousehold) {
       this.household.members.reload();
       this.usualSplit.resource.reload();
+      this.sharedAccount.resource.reload();
     }
   }
 

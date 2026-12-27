@@ -49,10 +49,24 @@ class TransferController {
     }
 
     /** The save ID is only for a new transfer. */
-    record TransferRequest(String saveId, UUID fromId, UUID toId, BigDecimal amount, String currency, LocalDate date) {
+    record TransferRequest(
+            String saveId,
+            UUID fromId,
+            Boolean fromSharedAccount,
+            UUID toId,
+            Boolean toSharedAccount,
+            BigDecimal amount,
+            String currency,
+            LocalDate date) {
 
         TransferDetails toDetails() {
-            return new TransferDetails(fromId, toId, Money.of(amount, currency), date);
+            return new TransferDetails(
+                    fromId,
+                    Boolean.TRUE.equals(fromSharedAccount),
+                    toId,
+                    Boolean.TRUE.equals(toSharedAccount),
+                    Money.of(amount, currency),
+                    date);
         }
     }
 }

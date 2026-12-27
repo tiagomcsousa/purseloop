@@ -53,6 +53,7 @@ const entry = (id: string, kind: string, amount: string, categoryId: string, sho
   counterparty: shop,
   description: null,
   payerId: null as string | null,
+  paidFromSharedAccount: false,
   addedBy: null as string | null,
   split: null as object | null,
 });
@@ -77,29 +78,62 @@ const HOUSEHOLD_EXPENSES = [
   },
 ];
 
-const TRANSFERS = [
-  {
-    id: 'h0',
-    fromId: 'bruno',
-    toId: 'user',
-    amount: '300.00',
-    currency: 'EUR',
-    date: new Date().toISOString().slice(0, 10),
-    addedBy: 'bruno',
-  },
-];
-const positions = (currency: string, user: string, bruno: string, suggested: object) => ({
+const transfer = (id: string, fromId: string | null, toId: string | null, amount: string) => ({
+  id,
+  ...between(fromId, toId, amount),
+  currency: 'EUR',
+  date: new Date().toISOString().slice(0, 10),
+  addedBy: 'bruno',
+});
+/** Nobody is the shared account. */
+function between(fromId: string | null, toId: string | null, amount: string) {
+  return {
+    fromId,
+    fromSharedAccount: fromId === null,
+    toId,
+    toSharedAccount: toId === null,
+    amount,
+  };
+}
+const TRANSFERS = [transfer('h0', 'bruno', 'user', '300.00')];
+const positions = (currency: string, user: string, bruno: string, ...suggested: object[]) => ({
   currency,
   positions: [
     { memberId: 'user', amount: user },
     { memberId: 'bruno', amount: bruno },
   ],
-  suggestedTransfers: [suggested],
+  suggestedTransfers: suggested,
 });
 const TO_SETTLE = [
-  positions('EUR', '33.78', '-33.78', { fromId: 'bruno', toId: 'user', amount: '33.78' }),
-  positions('GBP', '-12.00', '12.00', { fromId: 'user', toId: 'bruno', amount: '12.00' }),
+  positions('EUR', '33.78', '-33.78', between('bruno', 'user', '33.78')),
+  positions('GBP', '-12.00', '12.00', between('user', 'bruno', '12.00')),
 ];
+
+const SHARED_ACCOUNT = {
+  entries: [
+    {
+      ...shared('a5', '800.00', 'home', 'Rent', 'user'),
+      payerId: null,
+      paidFromSharedAccount: true,
+      split: equally('400.00', '400.00'),
+    },
+    { ...shared('a4', '100.00', 'food', 'Supermarket', 'bruno'), split: equally('50.00', '50.00') },
+  ],
+  transfers: [
+    transfer('a3', 'user', null, '400.00'),
+    transfer('a2', 'bruno', null, '320.00'),
+    transfer('a1', null, 'bruno', '20.00'),
+  ],
+  toSettle: [
+    positions(
+      'EUR',
+      '-50.00',
+      '-50.00',
+      between('user', null, '50.00'),
+      between('bruno', null, '50.00'),
+    ),
+  ],
+};
 
 const HOUSEHOLD_SUMMARY = {
   totals: [
@@ -169,8 +203,10 @@ const ANSWERS: [RegExp, unknown][] = [
 ];
 
 /** Made-up answers, so that the pictures are always the same and nothing is stored. */
-export async function useExampleApi(page: Page): Promise<{ alone: boolean; wasReset: boolean }> {
-  const options = { alone: true, wasReset: false };
+export async function useExampleApi(
+  page: Page,
+): Promise<{ alone: boolean; wasReset: boolean; sharedAccount: boolean }> {
+  const options = { alone: true, wasReset: false, sharedAccount: false };
   await page.route('**/api/**', async (route) => {
     const { pathname } = new URL(route.request().url());
     if (pathname === '/api/households') return route.fulfill({ json: HOUSEHOLD });
@@ -191,16 +227,24 @@ export async function useExampleApi(page: Page): Promise<{ alone: boolean; wasRe
     if (pathname === '/api/spaces/household/usual-split') {
       return route.fulfill({ json: { ...USUAL_SPLIT, wasReset: options.wasReset } });
     }
+    if (pathname === '/api/spaces/household/shared-account') {
+      if (route.request().method() === 'PUT') options.sharedAccount = true;
+      return route.fulfill({ json: { enabled: options.sharedAccount } });
+    }
     if (pathname === '/api/spaces/household/categories') {
       return route.fulfill({ json: CATEGORIES.filter(({ kind }) => kind === 'EXPENSE') });
     }
     if (pathname === '/api/spaces/household/entries') {
-      const entries = options.alone ? [] : HOUSEHOLD_EXPENSES;
-      const transfers = options.alone ? [] : TRANSFERS;
+      const recorded = options.sharedAccount
+        ? SHARED_ACCOUNT
+        : { entries: HOUSEHOLD_EXPENSES, transfers: TRANSFERS };
+      const { entries, transfers } = options.alone ? { entries: [], transfers: [] } : recorded;
       return route.fulfill({ json: { entries, transfers, nextCursor: null } });
     }
     if (pathname === '/api/spaces/household/positions') {
-      return route.fulfill({ json: options.alone ? [] : TO_SETTLE });
+      return route.fulfill({
+        json: options.alone ? [] : options.sharedAccount ? SHARED_ACCOUNT.toSettle : TO_SETTLE,
+      });
     }
     if (pathname === '/api/spaces/household/summary') {
       const nothing = { totals: [], categories: [] };

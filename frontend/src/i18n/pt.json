@@ -61,6 +61,7 @@
       "title": "Despesa da casa",
       "paidBy": "Pago por",
       "paidByName": "Pago por {{name}}",
+      "paidFromSharedAccount": "Pago pela conta conjunta",
       "yourShare": "a sua parte {{amount}}",
       "noShare": "sem parte para si",
       "addedBy": "Adicionado por {{name}}"
@@ -89,6 +90,11 @@
       "set": "Definir a divisão habitual",
       "keepEqual": "Manter igual"
     },
+    "sharedAccount": {
+      "title": "Conta conjunta",
+      "hint": "Todos põem dinheiro nela e pagam com ela as despesas da casa.",
+      "loadFailed": "Não foi possível carregar a conta conjunta. Verifique a ligação e tente novamente."
+    },
     "settling": {
       "title": "Por acertar",
       "settleUp": "Acertar contas",
@@ -105,7 +111,13 @@
         "youOwe": "Deve a {{names}}",
         "youPay": "Ainda tem de pagar",
         "onePays": "{{names}} ainda tem de pagar",
-        "manyPay": "{{names}} ainda têm de pagar"
+        "manyPay": "{{names}} ainda têm de pagar",
+        "youAdd": "Ainda tem de pôr na conta conjunta",
+        "oneAdds": "{{names}} ainda tem de pôr na conta conjunta",
+        "manyAdd": "{{names}} ainda têm de pôr na conta conjunta",
+        "youAhead": "Tem a receber",
+        "oneAhead": "{{names}} tem a receber",
+        "manyAhead": "{{names}} têm a receber"
       }
     },
     "transfer": {
@@ -114,9 +126,15 @@
       "to": "Para",
       "pays": "paga a",
       "fromTo": "{{from}} para {{to}}",
+      "toAccount": "{{from}} para a conta conjunta",
+      "fromAccount": "Da conta conjunta para {{to}}",
       "paid": "{{from}} pagou a {{to}}",
       "paidYou": "{{from}} pagou-lhe",
       "youPaid": "Pagou a {{to}}",
+      "added": "{{from}} pôs dinheiro na conta conjunta",
+      "youAdded": "Pôs dinheiro na conta conjunta",
+      "tookOut": "{{to}} retirou dinheiro da conta conjunta",
+      "youTookOut": "Retirou dinheiro da conta conjunta",
       "record": "Registar",
       "movesNoMoney": "O Purseloop não move dinheiro. Registe depois de fazer a transferência no banco.",
       "recorded": "Transferência registada",
@@ -417,6 +435,10 @@
         "kind_missing": "Escolha despesa ou receita.",
         "category_archived": "Esta categoria foi removida. Escolha outra.",
         "not_found": "Este registo já não existe. Pode ter sido eliminado noutro lugar."
+      },
+      "shared_account": {
+        "not_settled": "Não é possível desligar a conta conjunta enquanto houver contas por acertar. Acerte-as primeiro.",
+        "off": "A conta conjunta está desligada. A pessoa responsável pela casa tem de voltar a ligá-la nas definições."
       },
       "transfer": {
         "date_out_of_range": "Escolha uma data entre 1900 e 2999.",

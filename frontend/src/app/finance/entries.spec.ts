@@ -16,6 +16,7 @@ const SHOP = {
   counterparty: 'Mercado Azul',
   description: 'Weekly shopping',
   payerId: null,
+  paidFromSharedAccount: false,
   addedBy: null,
   split: null,
 };

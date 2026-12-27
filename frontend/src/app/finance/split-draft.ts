@@ -26,7 +26,8 @@ interface Options {
   /** Missing while it is not valid. The usual split has none. */
   amount?: Signal<string | undefined>;
   currency?: Signal<string>;
-  payerId?: Signal<string>;
+  /** Nobody is the shared account, which has no share. */
+  payerId?: Signal<string | null>;
   locale: Signal<string>;
 }
 

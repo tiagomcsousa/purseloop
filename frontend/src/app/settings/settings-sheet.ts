@@ -3,6 +3,7 @@ import { afterNextRender, Component, computed, inject, Injector, signal } from '
 import { IonIcon } from '@ionic/angular';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import {
+  card,
   cash,
   chevronForward,
   globe,
@@ -15,6 +16,7 @@ import {
 import { AuthService } from '../auth/auth-service';
 import { currencyName, currencyOptions } from '../finance/currency';
 import { errorKey } from '../finance/error-message';
+import { SharedAccountStore } from '../finance/shared-account-store';
 import { UsualSplitEditor } from '../finance/usual-split-editor';
 import { UsualSplitStore } from '../finance/usual-split-store';
 import { HouseholdStore } from '../household/household-store';
@@ -22,6 +24,7 @@ import { LANGUAGE_NAMES, LANGUAGES } from '../language/language';
 import { LanguageService } from '../language/language-service';
 import { CurrentSpace } from '../space/current-space';
 import { Avatar } from '../ui/avatar';
+import { LoadState } from '../ui/load-state';
 import { SheetHeader } from '../ui/sheet-header';
 import { Toasts } from '../ui/toasts';
 import { Space } from '../space/me';
@@ -35,6 +38,7 @@ type Setting = 'currency' | 'name' | 'displayName' | 'usualSplit';
     Avatar,
     CurrencyList,
     IonIcon,
+    LoadState,
     NameEditor,
     NgTemplateOutlet,
     SheetHeader,
@@ -54,6 +58,11 @@ export class SettingsSheet {
   protected readonly space = inject(CurrentSpace);
   protected readonly members = inject(HouseholdStore);
   protected readonly usualSplit = inject(UsualSplitStore);
+  protected readonly sharedAccount = inject(SharedAccountStore);
+  protected readonly accountIcon = card;
+  protected readonly turning = signal(false);
+  /** The key of the message that says why it did not turn on or off. */
+  protected readonly turningFailed = signal<string | null>(null);
   /** The setting whose editor takes the place of the list. */
   protected readonly editing = signal<{ what: Setting; spaceId: string } | null>(null);
   protected readonly editedSpace = computed(() => this.find(this.editing()?.spaceId));
@@ -79,10 +88,28 @@ export class SettingsSheet {
   protected readonly languageIcon = globe;
   protected readonly signOutIcon = logOutOutline;
 
+  constructor() {
+    // The owner may have turned it on since. Does nothing during the first load.
+    this.sharedAccount.resource.reload();
+  }
+
   protected readonly rename = (name: string) =>
     this.space.renameHousehold(this.editing()!.spaceId, name);
   protected readonly changeDisplayName = (name: string) =>
     this.space.changeDisplayName(this.editing()!.spaceId, name);
+
+  protected async turnSharedAccount(): Promise<void> {
+    if (this.turning()) return;
+    this.turning.set(true);
+    this.turningFailed.set(null);
+    try {
+      await this.sharedAccount.turn(!this.sharedAccount.isOn());
+    } catch (error) {
+      this.turningFailed.set(errorKey(error));
+    } finally {
+      this.turning.set(false);
+    }
+  }
 
   protected icon(what: Setting): string {
     return this.icons[what];

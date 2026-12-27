@@ -50,6 +50,7 @@ const DINNER = {
   counterparty: 'Mercado Azul',
   description: null,
   payerId: 'bruno-id',
+  paidFromSharedAccount: false,
   addedBy: 'bruno-id',
   split: {
     method: 'EQUAL',
