@@ -6,7 +6,7 @@ import io.github.tiagomcsousa.purseloop.shared.Money;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/** Only household expenses have a payer and a split. */
+/** Only household expenses have a split, and a payer: a member or the shared account. */
 public record EntryDetails(
         EntryKind kind,
         Money money,
@@ -15,6 +15,7 @@ public record EntryDetails(
         String counterparty,
         String description,
         UUID payerId,
+        boolean paidFromSharedAccount,
         Split split) {
 
     static final int FIRST_YEAR = 1900;

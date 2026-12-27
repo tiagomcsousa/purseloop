@@ -49,8 +49,8 @@ Each direct subpackage of the base package is a module ([ADR-0012](../docs/adr/0
 
 | Module | Contents |
 |---|---|
-| `identity` | Users, sign-in identities, spaces and memberships, households with their members and invitations, and the API's security. Other modules use `CurrentUser` to get the user's ID and the spaces they can access, `Households` to get the members of a household, and `SpaceOwned` as the base class of their entities. |
-| `finance` | Categories and entries of a space. The starter categories are created the first time they are needed. A household only has expenses, each with a payer and a split, and remembers its usual split. Transfers between its members and their expenses give each member's position, which is calculated and never stored ([ADR-0017](../docs/adr/0017-one-position-per-household-member.md)). |
+| `identity` | Users, sign-in identities, spaces and memberships, households with their members and invitations, and the API's security. Other modules use `CurrentUser` to get the user's ID and the spaces they can access, `Households` to get the members of a household and to refuse anyone but its owner, and `SpaceOwned` as the base class of their entities. |
+| `finance` | Categories and entries of a space. The starter categories are created the first time they are needed. A household only has expenses, each with a payer and a split, and remembers its usual split and whether it has a shared account. Its expenses and transfers give each member's position, which is calculated and never stored ([ADR-0017](../docs/adr/0017-one-position-per-household-member.md)). |
 | `shared` | `RetryingTransactions`, which every write goes through ([ADR-0013](../docs/adr/0013-persistence-with-jpa-on-aurora-dsql.md)), `Money` ([ADR-0005](../docs/adr/0005-money-and-time-representation.md)), `Text`, which cleans what a user typed, and the exceptions that become 400 and 404 answers with a code |
 
 ### Space isolation
@@ -93,13 +93,15 @@ Every endpoint except the health check needs an access token. Errors are Problem
 | `DELETE /api/spaces/{spaceId}/entries/{id}` | Deletes an entry for good |
 | `GET /api/spaces/{spaceId}/usual-split` | Returns the split that new expenses of a household start with, see below |
 | `PUT /api/spaces/{spaceId}/usual-split` | Sets it. For any member. The last change wins. |
+| `GET /api/spaces/{spaceId}/shared-account` | Returns whether a household has a shared account, as `enabled` |
+| `PUT /api/spaces/{spaceId}/shared-account` | Turns it on or off, see below. Only for the owner. |
 | `GET /api/spaces/{spaceId}/positions` | Returns what is left to settle in a household, see below |
-| `POST /api/spaces/{spaceId}/transfers` | Records a transfer between two members. Needs a `saveId`, see below. |
+| `POST /api/spaces/{spaceId}/transfers` | Records a transfer between two members, or between a member and the shared account. Needs a `saveId`, see below. |
 | `PUT /api/spaces/{spaceId}/transfers/{id}` | Changes a transfer. For any member. The last change wins. |
 | `DELETE /api/spaces/{spaceId}/transfers/{id}` | Deletes a transfer for good. For any member. |
 | `GET /api/spaces/{spaceId}/counterparties` | Returns the 500 most recent counterparties for each kind, with the category last used ([ADR-0015](../docs/adr/0015-category-suggestions-in-the-browser.md)) |
 
-**In a household,** an entry also needs a `payerId` and a `split`:
+**In a household,** an entry also needs a `split`, and a `payerId` or `"paidFromSharedAccount": true`:
 
 | Method | Sent as |
 |---|---|
@@ -107,11 +109,15 @@ Every endpoint except the health check needs an access token. Errors are Problem
 | `EXACT` | `{"method": "EXACT", "shares": [{"memberId": ..., "amount": "7.50"}, ...]}`, adding up to the amount of the entry |
 | `PERCENTAGE` | `{"method": "PERCENTAGE", "shares": [{"memberId": ..., "percentage": "60"}, ...]}`, adding up to 100, with up to two decimals |
 
-Whoever has zero is left out. The answer also has `addedBy`, and `split.shares` with the `amount` of each member, and their `percentage` if the split has them. The backend calculates equal shares and percentages: they are rounded down, and what is left over goes to the payer, or to the member in the split who joined first. The payer and everyone in the split must be members. Incomes and income categories are refused. In a personal space, `payerId`, `split` and `addedBy` are `null`.
+Whoever has zero is left out. The answer also has `addedBy`, and `split.shares` with the `amount` of each member, and their `percentage` if the split has them. The backend calculates equal shares and percentages: they are rounded down, and what is left over goes to the payer, or to the member in the split who joined first. The payer and everyone in the split must be members. Incomes and income categories are refused. In a personal space, `payerId`, `split` and `addedBy` are `null`, and `paidFromSharedAccount` is `false`.
 
 **The usual split** is sent like the split of an entry, but not by exact amounts. It also needs `householdMemberIds`: every member the user saw, in the split or not. It only counts while the household has exactly these members. After someone joins, the answer is an equal split with `wasReset: true`, until a member sets it again. This way `identity` does not have to tell `finance` who joined, and someone who joins at the same moment is never left out unnoticed.
 
-**What is left to settle** covers all time, with one item for each currency that is not settled. An empty list means that everything is. Each item has the `positions` of all members, in the order they joined, and the `suggestedTransfers` that bring them to zero: whoever is furthest behind pays whoever is furthest ahead, so there are always fewer transfers than members. A transfer has a `fromId`, a `toId`, an `amount`, a `currency` and a `date`. It never counts in a summary.
+**The shared account** can be the payer of an expense or one side of a transfer. The flag `paidFromSharedAccount`, `fromSharedAccount` or `toSharedAccount` then takes the place of the person's ID, which is `null` in answers. An ID and its flag together are refused, and so is a missing ID without the flag. The account never has a share, so it has no position: what was added to it, minus what was taken out and paid from it, is the sum of all positions.
+
+It can only be turned off when every position is zero, in every currency. While it is off, nothing can be recorded with it, and the expenses and transfers that used it cannot be changed or deleted. Every write that involves the account also updates its row, because Aurora DSQL only detects conflicts between writes to the same rows. So it cannot be turned off while someone records something with it.
+
+**What is left to settle** covers all time, with one item for each currency that is not settled. An empty list means that everything is. Each item has the `positions` of all members, in the order they joined, and the `suggestedTransfers` that bring them to zero. First, whoever is furthest behind fills the shared account when it is short, or whoever is furthest ahead takes out what it has too much. Then whoever is furthest behind pays whoever is furthest ahead. So there are never more transfers than members. A transfer has a `fromId`, a `toId`, `fromSharedAccount`, `toSharedAccount`, an `amount`, a `currency` and a `date`. It never counts in a summary.
 
 Amounts are decimal strings, so JavaScript never rounds them. A `period` is a month (`2026-12`) or a year (`2026`).
 
@@ -119,7 +125,9 @@ A `saveId` is a UUID that the client makes once per form. Sending it again chang
 
 | Status | Code | Meaning |
 |---|---|---|
-| 400 | `finance.entry.*`, `finance.category.*`, `finance.transfer.*`, `finance.usual_split.exact_amounts`, `finance.period.invalid`, `finance.save_id.invalid`, `identity.household.name_*`, `identity.household.display_name_*`, `money.*` | The request breaks a rule, for example `finance.entry.amount_not_positive` |
+| 400 | `finance.entry.*`, `finance.category.*`, `finance.transfer.*`, `finance.shared_account.*`, `finance.usual_split.exact_amounts`, `finance.period.invalid`, `finance.save_id.invalid`, `identity.household.name_*`, `identity.household.display_name_*`, `money.*` | The request breaks a rule, for example `finance.entry.amount_not_positive` |
+| 400 | `finance.shared_account.off` | The shared account is off, so nothing that uses it, or used it, can be saved or deleted |
+| 400 | `finance.shared_account.not_settled` | The shared account cannot be turned off, because something is left to settle |
 | 401 | `identity.token.invalid` | The token is missing, expired or not meant for this API |
 | 403 | `identity.user.not_provisioned` | The token is valid, but `GET /api/me` has not been called yet |
 | 403 | `identity.space.owner_only` | Only an owner of the space can do this |
@@ -127,6 +135,7 @@ A `saveId` is a UUID that the client makes once per form. Sending it again chang
 | 404 | `identity.household.not_found` | The space is not a household |
 | 404 | `identity.invitation.not_found` | There is no such invitation |
 | 404 | `finance.usual_split.not_in_household` | The space is not a household, so it has no usual split |
+| 404 | `finance.shared_account.not_in_household` | The space is not a household, so it has no shared account |
 | 404 | `finance.transfer.not_in_household` | The space is not a household, so it has no transfers and nothing to settle |
 | 404 | `finance.category.not_found`, `finance.entry.not_found`, `finance.transfer.not_found` | The space has no such category, entry or transfer |
 | 409 | `identity.invitation.already_member`, `identity.invitation.other_household` | The user is already in this household, or in another one |
@@ -148,6 +157,7 @@ Tests of the API use `@IntegrationTest` and `TestApi`, which signs up users and 
 - `CategoryIntegrationTests`, `CounterpartyIntegrationTests`, `EntryIntegrationTests` and `SummaryIntegrationTests`: the API of the `finance` module.
 - `HouseholdExpenseIntegrationTests`: household expenses and their shares, also changed in parallel, the household's categories and summary, and that former members and other users have no access.
 - `SettlingIntegrationTests`: positions, suggested transfers, transfers and their place in the list, also saved and deleted in parallel, and who has access.
+- `SharedAccountIntegrationTests`: turning the shared account on and off, also while something is recorded with it, its expenses and transfers, what they do to the positions and suggested transfers, and who has access.
 - `UsualSplitIntegrationTests`: the usual split, also set in parallel, going back to equal when someone joins, and who can use it.
 - `SpaceFilterIntegrationTests`: the space filter on its own, through test-only endpoints that do not check the space.
 - `HouseholdIntegrationTests`: creating and changing a household, also in parallel, who can see and change it, and that its names are never logged.

@@ -33,6 +33,7 @@ const DINNER = {
   counterparty: 'Mercado Azul',
   description: null,
   payerId: 'user-id',
+  paidFromSharedAccount: false,
   addedBy: 'user-id',
   split: {
     method: 'EQUAL',
@@ -42,13 +43,21 @@ const DINNER = {
 const transfer = (id: string, fromId: string, toId: string, date = '2026-12-19') => ({
   id,
   fromId,
+  fromSharedAccount: false,
   toId,
+  toSharedAccount: false,
   amount: '20.00',
   currency: 'EUR',
   date,
   addedBy: 'carla-id',
 });
-const suggestion = (fromId: string, toId: string, amount: string) => ({ fromId, toId, amount });
+const suggestion = (fromId: string, toId: string, amount: string) => ({
+  fromId,
+  fromSharedAccount: false,
+  toId,
+  toSharedAccount: false,
+  amount,
+});
 const toSettle = (
   currency: string,
   ana: string,
@@ -386,7 +395,9 @@ describe('Settling', () => {
     const save = await request('PUT', `${URL}/transfers/t1`);
     expect(save.request.body).toEqual({
       fromId: 'bruno-id',
+      fromSharedAccount: false,
       toId: 'user-id',
+      toSharedAccount: false,
       amount: '25',
       currency: 'EUR',
       date: '2026-11-30',

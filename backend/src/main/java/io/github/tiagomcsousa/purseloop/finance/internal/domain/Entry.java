@@ -60,6 +60,7 @@ public class Entry extends SpaceOwned {
     // Written with every change: changes to the shares alone would not conflict with other changes to this row.
     private Instant changedAt;
 
+    // Missing in a personal entry, and in a household expense paid from the shared account.
     private UUID payerId;
 
     @Column(updatable = false)
@@ -96,15 +97,21 @@ public class Entry extends SpaceOwned {
     }
 
     public void change(EntryDetails details, Category category) {
-        require(details.payerId() == null && details.split() == null, "finance.entry.split_not_in_household");
+        require(
+                details.payerId() == null && !details.paidFromSharedAccount() && details.split() == null,
+                "finance.entry.split_not_in_household");
         changeDetails(details, category);
     }
 
     /** The members are all those of the household, in the order they joined. */
     public void changeInHousehold(EntryDetails details, Category category, List<UUID> members) {
         require(details.kind() == EntryKind.EXPENSE, "finance.entry.household_income");
-        require(details.payerId() != null, "finance.entry.payer_missing");
-        require(members.contains(details.payerId()), "finance.entry.payer_not_member");
+        if (details.paidFromSharedAccount()) {
+            require(details.payerId() == null, "finance.entry.payer_ambiguous");
+        } else {
+            require(details.payerId() != null, "finance.entry.payer_missing");
+            require(members.contains(details.payerId()), "finance.entry.payer_not_member");
+        }
         require(details.split() != null, "finance.entry.split_missing");
         var newShares = details.split().sharesOf(details.money(), details.payerId(), members);
         changeDetails(details, category);
@@ -165,6 +172,10 @@ public class Entry extends SpaceOwned {
 
     public UUID payerId() {
         return payerId;
+    }
+
+    public boolean isPaidFromSharedAccount() {
+        return splitMethod != null && payerId == null;
     }
 
     public UUID addedBy() {

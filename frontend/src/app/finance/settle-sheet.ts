@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { arrowForward } from 'ionicons/icons';
+import { arrowForward, card } from 'ionicons/icons';
 import { HouseholdStore } from '../household/household-store';
 import { LanguageService } from '../language/language-service';
 import { CurrentSpace } from '../space/current-space';
@@ -33,6 +33,7 @@ import { MemberPicker } from './member-picker';
 import { SelectedPeriod } from './selected-period';
 import { Transfer, TransferDetails, withTransfer } from './settling';
 import { SettlingStore } from './settling-store';
+import { SharedAccountStore } from './shared-account-store';
 
 type Suggestion = Omit<TransferDetails, 'date'>;
 
@@ -61,6 +62,7 @@ export class SettleSheet implements OnInit {
 
   protected readonly store = inject(SettlingStore);
   protected readonly household = inject(HouseholdStore);
+  protected readonly sharedAccount = inject(SharedAccountStore);
   protected readonly saving = inject(FormSaving);
   private readonly period = inject(SelectedPeriod);
   private readonly locale = inject(LanguageService).locale;
@@ -72,6 +74,12 @@ export class SettleSheet implements OnInit {
   private readonly myId = inject(CurrentSpace).myId();
   private readonly defaultCurrency = inject(CurrentSpace).defaultCurrency();
   protected readonly arrowIcon = arrowForward;
+  protected readonly accountIcon = card;
+  /** Also while it is off, for an old transfer that used it. */
+  protected readonly offersAccount = computed(() => {
+    const before = this.transfer();
+    return this.sharedAccount.isOn() || before?.fromId === null || before?.toId === null;
+  });
 
   /** From when the sheet opened, so that nothing moves under the user or is counted twice. */
   private readonly atStart = keepFirst(this.store.resource, this.store.value);
@@ -82,7 +90,7 @@ export class SettleSheet implements OnInit {
       .flatMap(({ currency, suggestedTransfers }) =>
         suggestedTransfers.map((each) => ({ ...each, currency })),
       )
-      .sort((a, b) => Number(b.fromId === this.myId) - Number(a.fromId === this.myId)),
+      .sort((a, b) => Number(this.isMine(b)) - Number(this.isMine(a))),
   );
   private readonly start = computed<Suggestion>(
     () =>
@@ -97,6 +105,7 @@ export class SettleSheet implements OnInit {
 
   protected readonly fromId = linkedSignal(() => this.start().fromId);
   protected readonly toId = linkedSignal(() => this.start().toId);
+  protected readonly usesAccount = computed(() => this.fromId() === null || this.toId() === null);
   protected readonly currency = linkedSignal(() => this.start().currency);
   protected readonly amount = linkedSignal(() =>
     amountToType(this.start().amount, untracked(this.locale)),
@@ -113,7 +122,7 @@ export class SettleSheet implements OnInit {
   protected readonly details = computed<TransferDetails | null>(() => {
     const amount = this.parsedAmount();
     const [fromId, toId] = [this.fromId(), this.toId()];
-    if (!this.ready() || !amount || !fromId || !toId || fromId === toId) return null;
+    if (!this.ready() || !amount || fromId === '' || toId === '' || fromId === toId) return null;
     return { fromId, toId, amount, currency: this.currency(), date: this.date() };
   });
   /** What is left once this is saved, or null while that is not known. */
@@ -134,6 +143,7 @@ export class SettleSheet implements OnInit {
 
   constructor() {
     this.household.members.reload();
+    this.sharedAccount.resource.reload();
   }
 
   ngOnInit(): void {
@@ -148,7 +158,12 @@ export class SettleSheet implements OnInit {
     this.amount.set(amountToType(amount, this.locale()));
   }
 
-  protected chooseFrom(id: string): void {
+  protected wayKey({ fromId, toId }: Suggestion): string {
+    const way = toId === null ? 'toAccount' : fromId === null ? 'fromAccount' : 'fromTo';
+    return `household.transfer.${way}`;
+  }
+
+  protected chooseFrom(id: string | null): void {
     if (id === this.toId()) this.toId.set(this.fromId());
     this.fromId.set(id);
   }
@@ -192,7 +207,14 @@ export class SettleSheet implements OnInit {
     return this.transloco.translate(`household.transfer.${elsewhere}`, { month });
   }
 
-  private someoneBut(id: string): string {
-    return this.household.shownMembers().find(({ userId }) => userId !== id)?.userId ?? '';
+  /** What the user does: paying, adding to the shared account or taking out of it. */
+  private isMine({ fromId, toId }: Suggestion): boolean {
+    return (fromId ?? toId) === this.myId;
+  }
+
+  /** Someone who lives alone can only add to the shared account. */
+  private someoneBut(id: string): string | null {
+    const other = this.household.shownMembers().find(({ userId }) => userId !== id)?.userId;
+    return other ?? (this.sharedAccount.isOn() ? null : '');
   }
 }

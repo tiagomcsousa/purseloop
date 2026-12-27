@@ -12,6 +12,7 @@ import {
 import { EntryForms } from '../finance/entry-forms';
 import { PeriodPicker } from '../finance/period-picker';
 import { SettlingStore } from '../finance/settling-store';
+import { SharedAccountStore } from '../finance/shared-account-store';
 import { Summary } from '../finance/summary';
 import { ToSettle } from '../finance/to-settle';
 import { HouseholdStore } from '../household/household-store';
@@ -46,8 +47,11 @@ export class HomeHeader {
   protected readonly shown = this.currentSpace.shown;
   protected readonly settling = inject(SettlingStore);
   private readonly members = inject(HouseholdStore).shownMembers;
-  /** A transfer needs two people. */
-  protected readonly canSettle = computed(() => this.isHousehold() && this.members().length > 1);
+  private readonly sharedAccount = inject(SharedAccountStore);
+  /** A transfer needs two people, or the shared account. */
+  protected readonly canSettle = computed(
+    () => this.isHousehold() && (this.members().length > 1 || this.sharedAccount.isOn()),
+  );
   protected readonly settingsIcon = settingsOutline;
   protected readonly expenseIcon = add;
   protected readonly incomeIcon = arrowDown;

@@ -18,6 +18,8 @@ const TRANSLATED_CODES = new Set([
   'finance.entry.description_too_long',
   'finance.entry.kind_missing',
   'finance.entry.not_found',
+  'finance.shared_account.not_settled',
+  'finance.shared_account.off',
   'finance.transfer.date_out_of_range',
   'finance.transfer.not_found',
   'finance.transfer.not_member',

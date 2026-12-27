@@ -3,7 +3,6 @@ import { IonIcon } from '@ionic/angular';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { swapHorizontal } from 'ionicons/icons';
 import { LanguageService } from '../language/language-service';
-import { CurrentSpace } from '../space/current-space';
 import { formatDay } from './calendar';
 import { Transfer } from './settling';
 import { SettlingStore } from './settling-store';
@@ -30,17 +29,12 @@ export class TransferRow {
   readonly transfer = input.required<Transfer>();
   readonly opened = output();
   private readonly store = inject(SettlingStore);
-  private readonly currentSpace = inject(CurrentSpace);
   private readonly locale = inject(LanguageService).locale;
   protected readonly icon = swapHorizontal;
   protected readonly amount = computed(() => this.store.amountOf(this.transfer()));
 
   protected title(t: Translate): string {
-    const { fromId, toId } = this.transfer();
-    const me = this.currentSpace.myId();
-    const names = { from: this.store.nameOf(fromId, t), to: this.store.nameOf(toId, t) };
-    if (fromId === me) return t('household.transfer.youPaid', names);
-    return t(`household.transfer.${toId === me ? 'paidYou' : 'paid'}`, names);
+    return this.store.describeTransfer(this.transfer(), t);
   }
 
   /** Outside its day, a row needs its date too. */

@@ -3,6 +3,7 @@ package io.github.tiagomcsousa.purseloop.finance.internal.application;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryRepository;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.Positions;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.SaveId;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.SharedAccountRepository;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.Transfer;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.TransferDetails;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.TransferRepository;
@@ -18,28 +19,35 @@ public class SettlingService {
 
     private final TransferRepository transfers;
     private final EntryRepository entries;
+    private final SharedAccountRepository sharedAccounts;
     private final Households households;
     private final RetryingTransactions transactions;
 
     SettlingService(
             TransferRepository transfers,
             EntryRepository entries,
+            SharedAccountRepository sharedAccounts,
             Households households,
             RetryingTransactions transactions) {
         this.transfers = transfers;
         this.entries = entries;
+        this.sharedAccounts = sharedAccounts;
         this.households = households;
         this.transactions = transactions;
     }
 
     public List<Positions> positions(UUID spaceId) {
-        // In one transaction, so that all totals are from the same moment and add up to zero.
-        return transactions.execute(() -> Positions.of(
-                members(spaceId),
+        // In one transaction, so that all totals are from the same moment.
+        return transactions.execute(() -> positionsOf(spaceId, members(spaceId)));
+    }
+
+    List<Positions> positionsOf(UUID spaceId, List<UUID> members) {
+        return Positions.of(
+                members,
                 entries.totalsPaid(spaceId),
                 transfers.totalsMade(spaceId),
                 transfers.totalsReceived(spaceId),
-                entries.totalsOfShares(spaceId)));
+                entries.totalsOfShares(spaceId));
     }
 
     public Transfer add(UUID spaceId, UUID userId, SaveId saveId, TransferDetails details) {
@@ -48,9 +56,10 @@ public class SettlingService {
             var saved = transfers.findBySaveIdAndSpaceId(saveId.value(), spaceId);
             if (saved.isPresent()) {
                 // The user may have corrected something before trying again.
-                saved.get().change(details, members);
+                change(saved.get(), details, members);
                 return saved.get();
             }
+            if (details.usesSharedAccount()) sharedAccounts.use(spaceId);
             return transfers.save(new Transfer(spaceId, saveId, userId, details, members));
         });
     }
@@ -58,7 +67,7 @@ public class SettlingService {
     public Transfer change(UUID spaceId, UUID id, TransferDetails details) {
         return transactions.execute(() -> {
             var transfer = find(spaceId, id);
-            transfer.change(details, members(spaceId));
+            change(transfer, details, members(spaceId));
             return transfer;
         });
     }
@@ -66,9 +75,17 @@ public class SettlingService {
     public void delete(UUID spaceId, UUID id) {
         transactions.execute(() -> {
             var transfer = find(spaceId, id);
+            if (transfer.usesSharedAccount()) sharedAccounts.use(spaceId);
             transfers.delete(transfer);
             return transfer;
         });
+    }
+
+    private void change(Transfer transfer, TransferDetails details, List<UUID> members) {
+        if (transfer.usesSharedAccount() || details.usesSharedAccount()) {
+            sharedAccounts.use(transfer.spaceId());
+        }
+        transfer.change(details, members);
     }
 
     private Transfer find(UUID spaceId, UUID id) {

@@ -6,11 +6,19 @@
     @if (ready()) {
       <pl-amount-field [(amount)]="amount" [(currency)]="currency" />
       <div class="way">
-        <pl-avatar [name]="store.nameOf(fromId(), t)" />
-        <span>{{ store.nameOf(fromId(), t) }}</span>
-        <ion-icon role="img" [attr.aria-label]="t('household.transfer.pays')" [icon]="arrowIcon" />
-        <pl-avatar [name]="store.nameOf(toId(), t)" />
-        <span>{{ store.nameOf(toId(), t) }}</span>
+        @let from = store.nameOf(fromId(), t);
+        <pl-avatar [name]="fromId() === null ? null : from" [icon]="accountIcon" />
+        <span>{{ from }}</span>
+        <ion-icon
+          role="img"
+          [attr.aria-label]="
+            t(usesAccount() ? 'household.transfer.towards' : 'household.transfer.pays')
+          "
+          [icon]="arrowIcon"
+        />
+        @let to = store.nameOf(toId(), t);
+        <pl-avatar [name]="toId() === null ? null : to" [icon]="accountIcon" />
+        <span>{{ to }}</span>
       </div>
     }
   </div>
@@ -41,7 +49,7 @@
               >
                 <span>
                   {{
-                    t('household.transfer.fromTo', {
+                    t(wayKey(each), {
                       from: store.nameOf(each.fromId, t),
                       to: store.nameOf(each.toId, t),
                     })
@@ -57,13 +65,21 @@
           @if (household.members.hasValue()) {
             <pl-member-picker
               [label]="t('household.transfer.from')"
+              [offersAccount]="offersAccount()"
               [chosen]="fromId()"
               (chosenChange)="chooseFrom($event)"
             />
             <pl-member-picker
               [label]="t('household.transfer.to')"
               [without]="fromId()"
+              [offersAccount]="offersAccount()"
               [(chosen)]="toId"
+            />
+          }
+          @if (sharedAccount.resource.error()) {
+            <pl-load-state
+              [resource]="sharedAccount.resource"
+              [failure]="t('household.settingsFailed')"
             />
           }
         </div>

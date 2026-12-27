@@ -25,7 +25,14 @@ const SHOP_DETAILS = {
   counterparty: 'Mercado Azul',
   description: 'Weekly shopping',
 };
-const SHOP = { ...SHOP_DETAILS, id: 'e1', payerId: null, addedBy: null, split: null };
+const SHOP = {
+  ...SHOP_DETAILS,
+  id: 'e1',
+  payerId: null,
+  paidFromSharedAccount: false,
+  addedBy: null,
+  split: null,
+};
 const BUS = {
   ...SHOP,
   id: 'e2',

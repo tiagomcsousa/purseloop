@@ -63,11 +63,13 @@ export class EntryRow {
 
   /** Who paid is left out until the member is known, because they may have joined a moment ago. */
   private payerAndShare(t: Translate): (string | undefined)[] {
-    const { payerId, split, currency } = this.entry();
-    const name = this.household.nameOf(payerId!);
+    const { payerId, paidFromSharedAccount, split, currency } = this.entry();
+    const name = payerId ? this.household.nameOf(payerId) : undefined;
     const mine = split!.shares.find(({ memberId }) => memberId === this.currentSpace.myId());
     return [
-      name && t('household.expense.paidByName', { name }),
+      paidFromSharedAccount
+        ? t('household.expense.paidFromSharedAccount')
+        : name && t('household.expense.paidByName', { name }),
       mine
         ? t('household.expense.yourShare', {
             amount: formatAmount(mine.amount, currency, this.locale()),

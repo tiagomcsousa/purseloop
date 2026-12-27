@@ -26,7 +26,7 @@ interface Options {
   /** Missing while it is not valid. The usual split has none. */
   amount?: Signal<string | undefined>;
   currency?: Signal<string>;
-  payerId?: Signal<string>;
+  payerId?: Signal<string | null>;
   locale: Signal<string>;
 }
 

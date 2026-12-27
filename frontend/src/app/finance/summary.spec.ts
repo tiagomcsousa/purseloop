@@ -42,6 +42,7 @@ const ENTRY = {
   counterparty: 'Mercado Azul',
   description: null,
   payerId: null,
+  paidFromSharedAccount: false,
   addedBy: null,
   split: null,
 };

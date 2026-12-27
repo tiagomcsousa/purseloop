@@ -118,6 +118,40 @@
                   }"
                 />
               }
+              @if (sharedAccount.resource.error()) {
+                <pl-load-state
+                  [resource]="sharedAccount.resource"
+                  [failure]="household('settingsFailed')"
+                />
+              } @else if (sharedAccount.resource.hasValue()) {
+                <ng-template #account>
+                  <span class="tile account">
+                    <ion-icon aria-hidden="true" [icon]="accountIcon" />
+                  </span>
+                  <span class="label">
+                    {{ household('sharedAccount.title') }}
+                    <small>{{ household('sharedAccount.hint') }}</small>
+                  </span>
+                </ng-template>
+                @if (members.isOwner()) {
+                  <button
+                    type="button"
+                    class="row"
+                    role="switch"
+                    [attr.aria-checked]="sharedAccount.isOn()"
+                    [attr.aria-disabled]="turning()"
+                    (click)="turnSharedAccount()"
+                  >
+                    <ng-container [ngTemplateOutlet]="account" />
+                    <span class="switch"></span>
+                  </button>
+                  @if (turningFailed(); as failure) {
+                    <p class="failure" role="alert" *transloco="let root">{{ root(failure) }}</p>
+                  }
+                } @else if (sharedAccount.isOn()) {
+                  <div class="row"><ng-container [ngTemplateOutlet]="account" /></div>
+                }
+              }
             </div>
           </ng-container>
         }

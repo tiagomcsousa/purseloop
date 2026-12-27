@@ -173,6 +173,27 @@ test('every screen fits and has no errors', async ({ page }, { project }) => {
   await expect(page.locator('pl-usual-split-editor')).toBeVisible();
   await take('usual-split-sheet');
   await close(page.locator('pl-usual-split-editor'));
+  example.wasReset = false;
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const account = settings.getByRole('switch', { name: /^Shared account/ });
+  await account.click();
+  await expect(account).toBeChecked();
+  await account.scrollIntoViewIfNeeded();
+  await take('settings-shared-account');
+  await close(settings);
+  await section.getByRole('button', { name: 'Personal' }).click();
+  await section.getByRole('button', { name: 'Household' }).click();
+  await expect(page.locator('pl-transfer-row')).toHaveCount(3);
+  await take('household-shared-account');
+  await page.locator('pl-transfer-row').last().scrollIntoViewIfNeeded();
+  await take('household-shared-account-list');
+  await open('Settle up');
+  await take('settle-up-shared-account');
+  await close(settling);
+  await page.locator('pl-entry-row').first().click();
+  await form.getByRole('group', { name: 'Paid by' }).scrollIntoViewIfNeeded();
+  await take('household-expense-shared-account');
+  await close(form);
 
   await page.goto(INVITATION_LINK);
   await page.getByLabel('Your name').fill('Bruno');

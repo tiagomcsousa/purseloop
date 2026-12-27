@@ -99,7 +99,7 @@ public record Split(SplitMethod method, Set<UUID> memberIds, Map<UUID, BigDecima
         var shares = new HashMap<UUID, BigDecimal>();
         memberIds.forEach(member -> shares.put(member, shareOf.apply(member)));
         var rest = money.amount().subtract(shares.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add));
-        var takesRest = memberIds.contains(payerId)
+        var takesRest = payerId != null && memberIds.contains(payerId)
                 ? payerId
                 : membersInOrder.stream()
                         .filter(memberIds::contains)

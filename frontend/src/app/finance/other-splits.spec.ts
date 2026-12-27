@@ -41,6 +41,7 @@ const expense = (split: object) => ({
   counterparty: 'Mercado Azul',
   description: null,
   payerId: 'user-id',
+  paidFromSharedAccount: false,
   addedBy: 'user-id',
   split,
 });

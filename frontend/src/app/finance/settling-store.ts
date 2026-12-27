@@ -38,7 +38,8 @@ export class SettlingStore {
   }
 
   /** Someone may have joined a moment ago, before the members were loaded again. */
-  nameOf(memberId: string, t: Translate): string {
+  nameOf(memberId: string | null, t: Translate): string {
+    if (memberId === null) return t('household.sharedAccount.title');
     return this.household.nameOf(memberId) ?? t('household.settling.someone');
   }
 
@@ -50,17 +51,30 @@ export class SettlingStore {
     return t(`household.settling.headline.${key}`, { names });
   }
 
+  /** Who paid whom, or who added to the shared account or took out of it. */
+  describeTransfer({ fromId, toId }: Pick<Transfer, 'fromId' | 'toId'>, t: Translate): string {
+    const me = this.currentSpace.myId();
+    const names = { from: this.nameOf(fromId, t), to: this.nameOf(toId, t) };
+    const key = () => {
+      if (toId === null) return fromId === me ? 'youAdded' : 'added';
+      if (fromId === null) return toId === me ? 'youTookOut' : 'tookOut';
+      if (fromId === me) return 'youPaid';
+      return toId === me ? 'paidYou' : 'paid';
+    };
+    return t(`household.transfer.${key()}`, names);
+  }
+
   amountOf({ amount, currency }: { amount: string; currency: string }): string {
     return formatAmount(amount, currency, this.locale());
   }
 
   /** Send the same save ID when trying again, so that the transfer is stored once. */
   add(saveId: string, details: TransferDetails): Promise<Transfer> {
-    return this.change(this.http.post<Transfer>(this.url(), { saveId, ...details }));
+    return this.change(this.http.post<Transfer>(this.url(), { saveId, ...toSend(details) }));
   }
 
   update(id: string, details: TransferDetails): Promise<Transfer> {
-    return this.change(this.http.put<Transfer>(this.url(id), details));
+    return this.change(this.http.put<Transfer>(this.url(id), toSend(details)));
   }
 
   async remove(id: string): Promise<void> {
@@ -88,4 +102,12 @@ export class SettlingStore {
         a.currency.localeCompare(b.currency),
     );
   }
+}
+
+function toSend(details: TransferDetails): object {
+  return {
+    ...details,
+    fromSharedAccount: details.fromId === null,
+    toSharedAccount: details.toId === null,
+  };
 }

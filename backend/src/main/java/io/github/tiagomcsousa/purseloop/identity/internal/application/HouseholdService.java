@@ -78,6 +78,12 @@ public class HouseholdService implements Households {
         return members.findMembersOf(spaceId).stream().map(MemberView::userId).toList();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public void requireOwner(UUID spaceId, UUID userId) {
+        find(spaceId).requireHouseholdOwner(userId);
+    }
+
     SpaceAccess accessOf(UUID userId) {
         return access(userId, SpaceType.HOUSEHOLD);
     }
