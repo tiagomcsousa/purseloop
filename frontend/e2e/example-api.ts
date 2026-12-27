@@ -56,6 +56,7 @@ const entry = (id: string, kind: string, amount: string, categoryId: string, sho
   payerId: null as string | null,
   paidFromSharedAccount: false,
   addedBy: null as string | null,
+  locked: false,
   split: null as object | null,
 });
 const shared = (id: string, amount: string, categoryId: string, shop: string, payerId: string) => ({
@@ -85,6 +86,7 @@ const transfer = (id: string, fromId: string | null, toId: string | null, amount
   currency: 'EUR',
   date: new Date().toISOString().slice(0, 10),
   addedBy: 'bruno',
+  locked: false,
 });
 function between(fromId: string | null, toId: string | null, amount: string) {
   return {
@@ -222,28 +224,67 @@ const PERSONAL_ENTRIES = {
   nextCursor: null,
 };
 const ANSWERS: [RegExp, unknown][] = [
-  [/\/me$/, { id: 'user', spaces: [PERSONAL] }],
   [/\/categories$/, CATEGORIES],
   [/\/counterparties$/, []],
   [/\/summary$/, SUMMARY],
   [/\/entries$/, PERSONAL_ENTRIES],
 ];
 
+interface Options {
+  alone: boolean;
+  wasReset: boolean;
+  sharedAccount: boolean;
+  settled: boolean;
+  /** Bruno is a former member. */
+  brunoLeft: boolean;
+  brunoIsOwner: boolean;
+}
+
 /** Made-up answers, so that the pictures are always the same and nothing is stored. */
-export async function useExampleApi(
-  page: Page,
-): Promise<{ alone: boolean; wasReset: boolean; sharedAccount: boolean }> {
-  const options = { alone: true, wasReset: false, sharedAccount: false };
+export async function useExampleApi(page: Page): Promise<Options> {
+  const options: Options = {
+    alone: true,
+    wasReset: false,
+    sharedAccount: false,
+    settled: false,
+    brunoLeft: false,
+    brunoIsOwner: false,
+  };
+  let hasHousehold = false;
+  const ana = () => (options.brunoIsOwner ? 'MEMBER' : 'OWNER');
   await page.route('**/api/**', async (route) => {
     const { pathname } = new URL(route.request().url());
-    if (pathname === '/api/households') return route.fulfill({ json: HOUSEHOLD });
+    if (pathname === '/api/me') {
+      const household = { ...HOUSEHOLD, role: ana() };
+      const spaces = hasHousehold ? [PERSONAL, household] : [PERSONAL];
+      return route.fulfill({ json: { id: 'user', spaces } });
+    }
+    if (pathname === '/api/households') {
+      hasHousehold = true;
+      return route.fulfill({ json: HOUSEHOLD });
+    }
     if (pathname === '/api/invitations/preview') {
       return route.request().postDataJSON().secret === 'example'
         ? route.fulfill({ json: { householdName: 'Home' } })
         : route.fulfill({ status: 410, json: { code: 'identity.invitation.used' } });
     }
     if (pathname.endsWith('/members')) {
-      return route.fulfill({ json: options.alone ? MEMBERS.slice(0, 1) : MEMBERS });
+      const [user, bruno] = MEMBERS;
+      const all = [
+        { ...user, role: ana() },
+        { ...bruno, role: options.brunoIsOwner ? 'OWNER' : 'MEMBER' },
+      ];
+      return route.fulfill({ json: options.alone || options.brunoLeft ? all.slice(0, 1) : all });
+    }
+    if (pathname.endsWith('/former-members')) {
+      return route.fulfill({
+        json: options.brunoLeft ? [{ userId: 'bruno', displayName: 'Bruno' }] : [],
+      });
+    }
+    if (route.request().method() === 'DELETE' && pathname.includes('/members/')) {
+      if (pathname.endsWith('/bruno')) options.brunoLeft = true;
+      else hasHousehold = false;
+      return route.fulfill({ status: 204 });
     }
     if (pathname.endsWith('/invitations')) {
       const created = invitation('new', 0);
@@ -266,11 +307,24 @@ export async function useExampleApi(
         ? SHARED_ACCOUNT
         : { entries: HOUSEHOLD_EXPENSES, transfers: TRANSFERS };
       const { entries, transfers } = options.alone ? { entries: [], transfers: [] } : recorded;
-      return route.fulfill({ json: { entries, transfers, shares: [], nextCursor: null } });
+      const locked = options.brunoLeft;
+      return route.fulfill({
+        json: {
+          entries: entries.map((each) => ({ ...each, locked })),
+          transfers: transfers.map((each) => ({ ...each, locked })),
+          shares: [],
+          nextCursor: null,
+        },
+      });
     }
     if (pathname === '/api/spaces/household/positions') {
       return route.fulfill({
-        json: options.alone ? [] : options.sharedAccount ? SHARED_ACCOUNT.toSettle : TO_SETTLE,
+        json:
+          options.alone || options.settled
+            ? []
+            : options.sharedAccount
+              ? SHARED_ACCOUNT.toSettle
+              : TO_SETTLE,
       });
     }
     if (pathname === '/api/spaces/household/summary') {
@@ -280,7 +334,11 @@ export async function useExampleApi(
     const expense = HOUSEHOLD_EXPENSES.find(({ id }) => pathname.endsWith(`/entries/${id}`));
     if (expense) return route.fulfill({ json: expense });
     if (!options.alone && pathname === '/api/spaces/space/entries') {
-      const personal = { ...PERSONAL_ENTRIES, transfers: TRANSFERS, shares: SHARES };
+      const personal = {
+        ...PERSONAL_ENTRIES,
+        transfers: hasHousehold ? TRANSFERS : [],
+        shares: SHARES,
+      };
       return route.fulfill({ json: personal });
     }
     if (!options.alone && pathname === '/api/spaces/space/summary') {

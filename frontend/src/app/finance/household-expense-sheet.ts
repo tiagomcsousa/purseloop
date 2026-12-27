@@ -9,15 +9,20 @@ import { EntryForm } from './entry-form';
 import { EntryStore } from './entry-store';
 import { errorKey } from './error-message';
 import { HOUSEHOLD_SIDE } from './household-side';
+import { LockedRecord } from './locked-record';
 
 /** Opens the expense of a share from the personal space, which only knows the share. */
 @Component({
-  imports: [EntryForm, LoadState, SheetHeader, TranslocoDirective],
+  imports: [EntryForm, LoadState, LockedRecord, SheetHeader, TranslocoDirective],
   selector: 'pl-household-expense-sheet',
   template: `
     <ng-container *transloco="let t">
       @if (expense.hasValue()) {
-        <pl-entry-form [entry]="expense.value()" />
+        @if (expense.value().locked) {
+          <pl-locked-record [record]="expense.value()" />
+        } @else {
+          <pl-entry-form [entry]="expense.value()" />
+        }
       } @else {
         <div class="pl-hero">
           <pl-sheet-header [title]="t('household.expense.title')" />

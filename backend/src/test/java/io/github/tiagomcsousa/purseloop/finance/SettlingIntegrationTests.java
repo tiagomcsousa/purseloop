@@ -21,7 +21,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import tools.jackson.databind.JsonNode;
 
@@ -31,9 +30,6 @@ class SettlingIntegrationTests {
 
     @Autowired
     TestApi api;
-
-    @Autowired
-    JdbcClient jdbc;
 
     private TestApi.Person ana;
     private TestApi.Person bruno;
@@ -289,7 +285,7 @@ class SettlingIntegrationTests {
     @Test
     void othersHaveNoAccess() {
         var added = json(record(ana, bruno, ana, "20"));
-        removeCarla();
+        assertThat(carla.delete(space("/members/" + carla.id()))).hasStatus(204);
 
         for (var person : List.of(api.signUp("stranger"), carla)) {
             var body = transfer(bruno, ana, "1");
@@ -309,16 +305,6 @@ class SettlingIntegrationTests {
         record(ana, ana, ana, "987.65");
 
         assertThat(output).doesNotContain("987.65");
-    }
-
-    /** Leaving is not possible yet. */
-    private void removeCarla() {
-        for (var table : List.of("household_member", "membership")) {
-            jdbc.sql("delete from " + table + " where user_id = :user and space_id = :space")
-                    .param("user", UUID.fromString(carla.id()))
-                    .param("space", UUID.fromString(household))
-                    .update();
-        }
     }
 
     private void join(TestApi.Person person, String displayName) {

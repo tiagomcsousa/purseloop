@@ -22,7 +22,7 @@ Purseloop stores personal financial data, which falls under GDPR. Users need to 
 
 - **Data residency:** all data stays in the EU (`eu-west-1`).
 - **Data export (right to portability):** a "download my data" action produces a JSON file of everything the user owns, plus CSV for transactions.
-- **Account deletion (right to erasure):** the feature is postponed, but the data model already supports it. All user data is reachable from `user → memberships → spaces` (ADR-0003), so deletion is a cascade. Planned behaviour: 30-day grace period, then hard delete. In shared groups, the user's past entries remain and are attributed to "former member". It must exist before a public launch.
+- **Account deletion (right to erasure):** the feature is postponed, but the data model already supports it. User data is reachable from `user → memberships → spaces` (ADR-0003), or by the user's ID in the households they left, so deletion is a cascade. Planned behaviour: 30-day grace period, then hard delete. In shared groups, the user's past entries remain and are attributed to "former member". Until then, the household still sees the display name of someone who left, so that old expenses can say who paid. It must exist before a public launch.
 - **No analytics or tracking:** no third-party trackers or advertising SDKs, so no cookie banner is needed. Only strictly necessary storage (authentication tokens, preferences).
 - **Privacy policy and terms of service** are written before a public launch (see deferred decisions).
 

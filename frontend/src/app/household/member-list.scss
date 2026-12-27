@@ -6,8 +6,9 @@ ul {
 
 li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 11px;
+  gap: 7px 11px;
   min-height: 48px;
 }
 
@@ -24,7 +25,8 @@ li {
 }
 
 strong {
-  flex: 1;
+  /* With a small start, so that a long name breaks instead of moving to the next line. */
+  flex: 1 1 40px;
   min-width: 0;
   font-weight: 600;
   overflow-wrap: anywhere;

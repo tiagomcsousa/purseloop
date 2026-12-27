@@ -31,6 +31,7 @@ const SHOP = {
   payerId: null,
   paidFromSharedAccount: false,
   addedBy: null,
+  locked: false,
   split: null,
 };
 const BUS = {

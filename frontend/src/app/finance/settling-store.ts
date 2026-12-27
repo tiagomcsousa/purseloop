@@ -4,10 +4,18 @@ import { firstValueFrom } from 'rxjs';
 import { HouseholdStore } from '../household/household-store';
 import { LanguageService } from '../language/language-service';
 import { CurrentSpace } from '../space/current-space';
-import { formatAmount } from './amount';
+import { formatAmount, isZero } from './amount';
 import { EntryStore } from './entry-store';
 import { reloadAfterChanges } from './reload-after-changes';
-import { Headline, headlineOf, Positions, ToSettle, Transfer, TransferDetails } from './settling';
+import {
+  Headline,
+  headlineOf,
+  Position,
+  Positions,
+  ToSettle,
+  Transfer,
+  TransferDetails,
+} from './settling';
 
 type Translate = (key: string, params?: object) => string;
 
@@ -34,6 +42,15 @@ export class SettlingStore {
   headlines(all: Positions[]): Headline[] {
     return this.defaultFirst(all).flatMap(
       (each) => headlineOf(each, this.currentSpace.myId()) ?? [],
+    );
+  }
+
+  /** What one member still has to settle, by currency. Nothing when they are settled. */
+  positionsOf(memberId: string): (Position & { currency: string })[] {
+    return (this.value() ?? []).flatMap(({ currency, positions }) =>
+      positions
+        .filter((position) => position.memberId === memberId && !isZero(position.amount))
+        .map((position) => ({ ...position, currency })),
     );
   }
 

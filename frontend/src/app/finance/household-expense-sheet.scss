@@ -5,7 +5,8 @@
   justify-content: flex-start;
 }
 
-pl-entry-form {
+pl-entry-form,
+pl-locked-record {
   flex: 1 1 auto;
   min-height: 0;
 }

@@ -40,6 +40,7 @@ const ENTRY = {
   description: null,
   payerId: null,
   addedBy: null,
+  locked: false,
   split: null,
 };
 const share = (entryId: string, changes: object = {}) => ({
@@ -69,6 +70,7 @@ const TRANSFER = {
   currency: 'EUR',
   date: '2026-12-19',
   addedBy: 'bruno-id',
+  locked: false,
 };
 const DINNER = {
   id: 'e4',
@@ -81,6 +83,7 @@ const DINNER = {
   description: 'Dinner',
   payerId: 'bruno-id',
   addedBy: 'bruno-id',
+  locked: false,
   split: {
     method: 'EQUAL',
     shares: [

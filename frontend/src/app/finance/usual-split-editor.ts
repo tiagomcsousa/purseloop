@@ -55,7 +55,7 @@ export class UsualSplitEditor {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.open = false));
-    this.household.members.reload();
+    this.household.reload();
     this.store.resource.reload();
     afterNextRender(() => this.header().focusTitle());
   }
@@ -68,8 +68,8 @@ export class UsualSplitEditor {
       const members = this.household.shownMembers().map(({ userId }) => userId);
       const { wasReset } = await this.store.set(this.draft.details()!, members);
       if (wasReset) {
-        this.household.members.reload();
-        this.fail('household.usualSplit.someoneJoined');
+        this.household.reload();
+        this.fail('household.usualSplit.membersChanged');
       } else if (this.open) {
         this.close();
       }

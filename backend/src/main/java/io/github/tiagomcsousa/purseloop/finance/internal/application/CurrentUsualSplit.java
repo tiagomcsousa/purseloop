@@ -2,5 +2,5 @@ package io.github.tiagomcsousa.purseloop.finance.internal.application;
 
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.Split;
 
-/** It was reset if it went back to equal because someone joined, and nobody has set it since. */
+/** It was reset if it went back to equal because someone joined or left, and nobody has set it since. */
 public record CurrentUsualSplit(Split split, boolean wasReset) {}

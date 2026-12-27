@@ -1,0 +1,65 @@
+<ng-container *transloco="let t">
+  <div class="pl-hero">
+    <pl-sheet-header
+      [title]="t(transfer() ? 'household.transfer.title' : 'household.expense.title')"
+    />
+    <strong class="amount">{{ amountOf() }}</strong>
+  </div>
+  <div class="content">
+    <p class="reason">{{ t('errors.finance.entry.locked') }}</p>
+    <dl>
+      @if (transfer(); as transfer) {
+        <div>
+          <dt>{{ t('household.transfer.from') }}</dt>
+          <dd>{{ store.nameOf(transfer.fromId, t) }}</dd>
+        </div>
+        <div>
+          <dt>{{ t('household.transfer.to') }}</dt>
+          <dd>{{ store.nameOf(transfer.toId, t) }}</dd>
+        </div>
+      }
+      @if (expense(); as expense) {
+        @if (expense.counterparty; as counterparty) {
+          <div>
+            <dt>{{ t('entries.counterparty.EXPENSE') }}</dt>
+            <dd>{{ counterparty }}</dd>
+          </div>
+        }
+        @if (category(); as category) {
+          <div>
+            <dt>{{ t('entries.category') }}</dt>
+            <dd>{{ categoryName(category, t) }}</dd>
+          </div>
+        }
+        <div>
+          <dt>{{ t('household.expense.paidBy') }}</dt>
+          <dd>{{ store.nameOf(expense.payerId, t) }}</dd>
+        </div>
+      }
+      <div>
+        <dt>{{ t('entries.date') }}</dt>
+        <dd>{{ day() }}</dd>
+      </div>
+      @if (expense()?.description; as note) {
+        <div>
+          <dt>{{ t('entries.note') }}</dt>
+          <dd>{{ note }}</dd>
+        </div>
+      }
+    </dl>
+    @if (expense()?.split; as split) {
+      <h3>{{ t('household.split.title') }}</h3>
+      <dl>
+        @for (share of split.shares; track share.memberId) {
+          <div>
+            <dt>{{ store.nameOf(share.memberId, t) }}</dt>
+            <dd>{{ amountOf(share.amount) }}</dd>
+          </div>
+        }
+      </dl>
+    }
+    @if (record().addedBy; as addedBy) {
+      <p>{{ t('household.expense.addedBy', { name: store.nameOf(addedBy, t) }) }}</p>
+    }
+  </div>
+</ng-container>

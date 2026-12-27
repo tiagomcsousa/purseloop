@@ -28,6 +28,7 @@ export class Sheets {
   readonly isOpen = this.openState.asReadonly();
   private opening = false;
   private current?: HTMLIonModalElement;
+  private closed?: Promise<void>;
 
   async open<C>(
     titleKey: string,
@@ -54,7 +55,7 @@ export class Sheets {
       const navigation = this.router.events
         .pipe(filter((event) => event instanceof NavigationStart))
         .subscribe(() => void modal.dismiss());
-      void modal.onDidDismiss().then(() => {
+      this.closed = modal.onDidDismiss().then(() => {
         this.current = undefined;
         this.openState.set(false);
         navigation.unsubscribe();
@@ -70,8 +71,10 @@ export class Sheets {
     }
   }
 
+  /** When it is done, another sheet can open. */
   async close(): Promise<void> {
     await this.current?.dismiss();
+    await this.closed;
   }
 }
 

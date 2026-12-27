@@ -58,6 +58,27 @@
       "noKeep": "Keep it",
       "loadFailed": "We could not load the links. Check your connection and try again."
     },
+    "leaving": {
+      "leave": "Leave household",
+      "confirmLeave": "Leave “{{household}}”? Your shares stay in your personal space, and your name stays in the past expenses of the household. To come back, you need a new invitation.",
+      "yesLeave": "Yes, leave",
+      "left": "You left “{{household}}”",
+      "removedByOther": "You are no longer in “{{household}}”",
+      "onlyMember": "You cannot leave yet, because you are the only member.",
+      "ownerFirst": "Make someone else the owner first.",
+      "settleFirst": "You can leave once everything is settled.",
+      "remove": "Remove",
+      "removeName": "Remove {{name}}",
+      "confirmRemove": "Remove {{name}}? Past expenses stay, with this name. To come back, {{name}} needs a new invitation.",
+      "yesRemove": "Yes, remove",
+      "removed": "{{name}} is no longer in the household",
+      "settleFirstName": "{{name}} can only be removed once everything is settled.",
+      "makeOwner": "Make owner",
+      "makeOwnerName": "Make {{name}} the owner",
+      "confirmMakeOwner": "Make {{name}} the owner? You stay a member, but you can no longer invite or remove people or change the settings of the household.",
+      "yesMakeOwner": "Yes, change the owner",
+      "madeOwner": "{{name}} is now the owner"
+    },
     "ownShare": "Your share of a household expense",
     "expense": {
       "title": "Household expense",
@@ -87,8 +108,8 @@
       "equalBetween": "Equally between {{names}}",
       "only": "Only {{names}}",
       "loadFailed": "We could not load the usual split. Check your connection and try again.",
-      "someoneJoined": "Someone has just joined. Check the split and save it again.",
-      "reset": "Your usual split is equal again because someone joined.",
+      "membersChanged": "The members have just changed. Check the split and save it again.",
+      "reset": "Your usual split is equal again because someone joined or left.",
       "set": "Set the usual split",
       "keepEqual": "Keep equal"
     },
@@ -439,7 +460,13 @@
         "description_too_long": "The note can have up to 200 characters.",
         "kind_missing": "Choose expense or income.",
         "category_archived": "This category was removed. Choose another one.",
-        "not_found": "This entry no longer exists. It may have been deleted somewhere else."
+        "not_found": "This entry no longer exists. It may have been deleted somewhere else.",
+        "locked": "This can no longer be changed or deleted, because someone in it is no longer in the household.",
+        "payer_not_member": "Whoever paid is no longer in the household. Choose someone else.",
+        "split_not_member": "Someone in the split is no longer in the household. Check the split."
+      },
+      "member": {
+        "not_settled": "There is still something to settle. Settle up first."
       },
       "shared_account": {
         "not_settled": "You cannot turn off the shared account while something is left to settle. Settle up first.",
@@ -448,18 +475,24 @@
       "transfer": {
         "date_out_of_range": "Choose a date between 1900 and 2999.",
         "not_found": "This transfer no longer exists. It may have been deleted somewhere else.",
-        "not_member": "One of these people is no longer in the household."
+        "not_member": "One of these people is no longer in the household.",
+        "locked": "This can no longer be changed or deleted, because someone in it is no longer in the household."
       }
     },
     "identity": {
       "space": {
-        "owner_only": "Only an owner of the space can change this."
+        "owner_only": "Only an owner of the space can change this.",
+        "not_found": "You are no longer in this household."
       },
       "household": {
         "display_name_missing": "Type your name.",
         "display_name_too_long": "Your name can have up to 50 characters.",
         "name_missing": "Type a name for the household.",
-        "name_too_long": "The name can have up to 50 characters."
+        "name_too_long": "The name can have up to 50 characters.",
+        "last_member": "You cannot leave yet, because you are the only member.",
+        "member_not_found": "This person is no longer in the household.",
+        "owner_cannot_leave": "The owner cannot leave while there are other members. Make someone else the owner first.",
+        "owner_missing": "Choose the new owner."
       },
       "invitation": {
         "already_member": "You are already in this household.",

@@ -43,6 +43,7 @@ const expense = (split: object) => ({
   payerId: 'user-id',
   paidFromSharedAccount: false,
   addedBy: 'user-id',
+  locked: false,
   split,
 });
 const BY_PERCENTAGES = expense({
@@ -387,13 +388,13 @@ describe('Other splits', () => {
     await saves(true);
   });
 
-  it('say when someone joined while the usual one was set', async () => {
+  it('say when the members changed while the usual one was set', async () => {
     await start(SIXTY_FORTY);
     await openUsualSplit(SIXTY_FORTY);
     saveButton().click();
     (await request('PUT', `${URL}/usual-split`)).flush(RESET);
 
-    await app.sheetShows('Someone has just joined. Check the split and save it again.');
+    await app.sheetShows('The members have just changed. Check the split and save it again.');
     await answer('/members', [ANA, BRUNO, CARLA]);
     await vi.waitFor(() =>
       expect(typed()).toEqual(['Share of Ana 60', 'Share of Bruno 40', 'Share of Carla ']),

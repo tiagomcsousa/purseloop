@@ -1,10 +1,15 @@
 <ng-container *transloco="let t; prefix: 'household'">
   <div class="pl-hero">
-    <pl-sheet-header [title]="t('members')" />
+    <pl-sheet-header #header [title]="t('members')" />
   </div>
   <div class="content">
     <section>
-      <pl-member-list />
+      <pl-member-list [actions]="store.isOwner() ? ownerActions : undefined" />
+      <ng-template #ownerActions let-member>
+        @if (!member.isMe) {
+          <pl-member-actions class="for-owner" [member]="member" (changed)="header.focusTitle()" />
+        }
+      </ng-template>
       <pl-load-state [resource]="store.members" [failure]="t('membersFailed')" />
     </section>
 
@@ -79,6 +84,12 @@
       } @else {
         <pl-load-state [resource]="invitations" [failure]="t('invite.loadFailed')" />
       }
+    }
+
+    @if (me(); as me) {
+      <section class="leaving">
+        <pl-member-actions [member]="me" />
+      </section>
     }
   </div>
 </ng-container>

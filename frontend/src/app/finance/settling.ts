@@ -18,6 +18,8 @@ export interface TransferDetails extends TransferFields {
 export interface Transfer extends TransferDetails {
   id: string;
   addedBy: string;
+  /** Someone in it is no longer in the household, so nobody can change or delete it. */
+  locked: boolean;
 }
 
 export interface Position {

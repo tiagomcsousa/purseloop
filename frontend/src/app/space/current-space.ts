@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Space } from './me';
+import { Me, Space } from './me';
 import { MeStore } from './me-store';
 import { Section } from './section';
 
@@ -51,6 +51,18 @@ export class CurrentSpace {
     this.add(
       await firstValueFrom(this.http.post<Space>('/api/invitations/join', { secret, displayName })),
     );
+  }
+
+  /** Keeps what is known if it fails, or if the user changed something in the meantime. */
+  async reload(): Promise<void> {
+    const before = this.me.value();
+    const me = await firstValueFrom(this.http.get<Me>('/api/me')).catch(() => undefined);
+    if (me && this.me.value() === before) this.me.set(me);
+  }
+
+  /** For a space that the user has just left. */
+  remove(spaceId: string): void {
+    this.updateSpaces((spaces) => spaces.filter(({ id }) => id !== spaceId));
   }
 
   private add(added: Space): void {

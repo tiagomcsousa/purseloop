@@ -39,6 +39,8 @@ export interface Entry extends EntryFields {
   payerId: string | null;
   paidFromSharedAccount: boolean;
   addedBy: string | null;
+  /** Someone in it is no longer in the household, so nobody can change or delete it. */
+  locked: boolean;
   split: { method: SplitMethod; shares: Share[] } | null;
 }
 

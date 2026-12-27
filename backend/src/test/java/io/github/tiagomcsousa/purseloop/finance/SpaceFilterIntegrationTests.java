@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
@@ -29,9 +28,6 @@ class SpaceFilterIntegrationTests {
 
     @Autowired
     TestApi api;
-
-    @Autowired
-    JdbcClient jdbc;
 
     private TestApi.Person ana;
     private TestApi.Person bruno;
@@ -82,12 +78,23 @@ class SpaceFilterIntegrationTests {
     @Test
     void ownSharesHaveNoAccessToTheExpenseOnceTheUserHasLeft() {
         var expense = shareOneExpense();
-        for (var table : List.of("household_member", "membership")) {
-            jdbc.sql("delete from " + table + " where user_id = :user and space_id <> :personal")
-                    .param("user", UUID.fromString(bruno.id()))
-                    .param("personal", UUID.fromString(bruno.spaceId()))
-                    .update();
-        }
+        var household = "/api/spaces/"
+                + json(bruno.get("/api/me")).get("spaces").get(1).get("id").asString();
+        var settled = Map.of(
+                "saveId",
+                UUID.randomUUID(),
+                "fromId",
+                bruno.id(),
+                "toId",
+                ana.id(),
+                "amount",
+                "3",
+                "currency",
+                "EUR",
+                "date",
+                "2026-12-19");
+        assertThat(bruno.post(household + "/transfers", settled)).hasStatus(201);
+        assertThat(bruno.delete(household + "/members/" + bruno.id())).hasStatus(204);
 
         assertThat(strings(json(bruno.get("/test/shares")))).containsExactly(expense + " 3.00");
         assertThat(json(bruno.get("/test/entries"))).isEmpty();

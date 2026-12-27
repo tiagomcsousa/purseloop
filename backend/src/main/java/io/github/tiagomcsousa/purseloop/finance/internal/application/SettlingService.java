@@ -38,7 +38,7 @@ public class SettlingService {
 
     public List<Positions> positions(UUID spaceId) {
         // In one transaction, so that all totals are from the same moment.
-        return transactions.execute(() -> positionsOf(spaceId, members(spaceId)));
+        return transactions.execute(() -> positionsOf(spaceId, inHousehold(households.memberIds(spaceId))));
     }
 
     List<Positions> positionsOf(UUID spaceId, List<UUID> members) {
@@ -52,7 +52,7 @@ public class SettlingService {
 
     public Transfer add(UUID spaceId, UUID userId, SaveId saveId, TransferDetails details) {
         return transactions.executeFindOrCreate(() -> {
-            var members = members(spaceId);
+            var members = inHousehold(households.memberIdsForChange(spaceId, userId));
             var saved = transfers.findBySaveIdAndSpaceId(saveId.value(), spaceId);
             if (saved.isPresent()) {
                 // The user may have corrected something before trying again.
@@ -64,17 +64,20 @@ public class SettlingService {
         });
     }
 
-    public Transfer change(UUID spaceId, UUID id, TransferDetails details) {
+    public Transfer change(UUID spaceId, UUID userId, UUID id, TransferDetails details) {
         return transactions.execute(() -> {
+            var members = households.memberIdsForChange(spaceId, userId);
             var transfer = find(spaceId, id);
-            change(transfer, details, members(spaceId));
+            change(transfer, details, members);
             return transfer;
         });
     }
 
-    public void delete(UUID spaceId, UUID id) {
+    public void delete(UUID spaceId, UUID userId, UUID id) {
         transactions.execute(() -> {
+            var members = households.memberIdsForChange(spaceId, userId);
             var transfer = find(spaceId, id);
+            transfer.requireUnlocked(members);
             if (transfer.usesSharedAccount()) sharedAccounts.use(spaceId);
             transfers.delete(transfer);
             return transfer;
@@ -82,6 +85,7 @@ public class SettlingService {
     }
 
     private void change(Transfer transfer, TransferDetails details, List<UUID> members) {
+        transfer.requireUnlocked(members);
         if (transfer.usesSharedAccount() || details.usesSharedAccount()) {
             sharedAccounts.use(transfer.spaceId());
         }
@@ -94,8 +98,7 @@ public class SettlingService {
                 .orElseThrow(() -> new NotFoundException("finance.transfer.not_found"));
     }
 
-    private List<UUID> members(UUID spaceId) {
-        var members = households.memberIds(spaceId);
+    private static List<UUID> inHousehold(List<UUID> members) {
         if (members.isEmpty()) {
             throw new NotFoundException("finance.transfer.not_in_household");
         }

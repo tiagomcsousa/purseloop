@@ -58,6 +58,27 @@
       "noKeep": "Manter",
       "loadFailed": "Não foi possível carregar os links. Verifique a ligação e tente novamente."
     },
+    "leaving": {
+      "leave": "Sair da casa",
+      "confirmLeave": "Sair de “{{household}}”? As suas partes continuam no seu espaço pessoal, e o seu nome continua nas despesas antigas da casa. Para voltar, precisa de um novo convite.",
+      "yesLeave": "Sim, sair",
+      "left": "Saiu de “{{household}}”",
+      "removedByOther": "Já não faz parte de “{{household}}”",
+      "onlyMember": "Ainda não pode sair, porque não há mais ninguém na casa.",
+      "ownerFirst": "Passe primeiro a responsabilidade da casa a outra pessoa.",
+      "settleFirst": "Pode sair quando todas as contas estiverem acertadas.",
+      "remove": "Remover",
+      "removeName": "Remover {{name}}",
+      "confirmRemove": "Remover {{name}}? As despesas antigas continuam na casa, com este nome. Para voltar, esta pessoa precisa de um novo convite.",
+      "yesRemove": "Sim, remover",
+      "removed": "{{name}} já não faz parte da casa",
+      "settleFirstName": "Só é possível remover {{name}} quando todas as contas estiverem acertadas.",
+      "makeOwner": "Tornar responsável",
+      "makeOwnerName": "Tornar {{name}} responsável pela casa",
+      "confirmMakeOwner": "Tornar {{name}} responsável pela casa? Continua a fazer parte da casa, mas deixa de poder convidar ou remover pessoas e alterar as definições da casa.",
+      "yesMakeOwner": "Sim, mudar",
+      "madeOwner": "{{name}} é agora responsável pela casa"
+    },
     "ownShare": "A sua parte de uma despesa da casa",
     "expense": {
       "title": "Despesa da casa",
@@ -87,8 +108,8 @@
       "equalBetween": "Em partes iguais entre {{names}}",
       "only": "Só {{names}}",
       "loadFailed": "Não foi possível carregar a divisão habitual. Verifique a ligação e tente novamente.",
-      "someoneJoined": "Alguém acabou de entrar. Verifique a divisão e guarde novamente.",
-      "reset": "A divisão habitual voltou a ser igual porque alguém entrou.",
+      "membersChanged": "Os membros acabaram de mudar. Verifique a divisão e guarde novamente.",
+      "reset": "A divisão habitual voltou a ser igual porque alguém entrou ou saiu.",
       "set": "Definir a divisão habitual",
       "keepEqual": "Manter igual"
     },
@@ -439,7 +460,13 @@
         "description_too_long": "A nota pode ter até 200 caracteres.",
         "kind_missing": "Escolha despesa ou receita.",
         "category_archived": "Esta categoria foi removida. Escolha outra.",
-        "not_found": "Este registo já não existe. Pode ter sido eliminado noutro lugar."
+        "not_found": "Este registo já não existe. Pode ter sido eliminado noutro lugar.",
+        "locked": "Já não é possível alterar nem eliminar este registo, porque inclui alguém que já não faz parte da casa.",
+        "payer_not_member": "Quem pagou já não faz parte da casa. Escolha outra pessoa.",
+        "split_not_member": "Alguém nesta divisão já não faz parte da casa. Verifique a divisão."
+      },
+      "member": {
+        "not_settled": "Ainda há contas por acertar. Acerte-as primeiro."
       },
       "shared_account": {
         "not_settled": "Não é possível desligar a conta conjunta enquanto houver contas por acertar. Acerte-as primeiro.",
@@ -448,18 +475,24 @@
       "transfer": {
         "date_out_of_range": "Escolha uma data entre 1900 e 2999.",
         "not_found": "Esta transferência já não existe. Pode ter sido eliminada noutro lugar.",
-        "not_member": "Uma destas pessoas já não faz parte da casa."
+        "not_member": "Uma destas pessoas já não faz parte da casa.",
+        "locked": "Já não é possível alterar nem eliminar este registo, porque inclui alguém que já não faz parte da casa."
       }
     },
     "identity": {
       "space": {
-        "owner_only": "Só um proprietário do espaço pode alterar isto."
+        "owner_only": "Só um proprietário do espaço pode alterar isto.",
+        "not_found": "Já não faz parte desta casa."
       },
       "household": {
         "display_name_missing": "Escreva o seu nome.",
         "display_name_too_long": "O seu nome pode ter até 50 caracteres.",
         "name_missing": "Escreva um nome para a casa.",
-        "name_too_long": "O nome pode ter até 50 caracteres."
+        "name_too_long": "O nome pode ter até 50 caracteres.",
+        "last_member": "Ainda não pode sair, porque não há mais ninguém na casa.",
+        "member_not_found": "Esta pessoa já não faz parte da casa.",
+        "owner_cannot_leave": "Quem é responsável pela casa não pode sair enquanto houver outros membros. Passe primeiro a responsabilidade a outra pessoa.",
+        "owner_missing": "Escolha a nova pessoa responsável pela casa."
       },
       "invitation": {
         "already_member": "Já faz parte desta casa.",

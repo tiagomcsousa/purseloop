@@ -38,6 +38,10 @@ _Avoid_: username, nickname
 A user's place in a space, with a role: owner or member.
 _Avoid_: participation, access
 
+**Former member**:
+Someone who left a household or was removed from it. The expenses and transfers that involve them are locked.
+_Avoid_: ex-member, deleted user
+
 **Entry**:
 An expense or an income recorded in a space, with an amount, a currency, a date and a category.
 _Avoid_: transaction, movement, record

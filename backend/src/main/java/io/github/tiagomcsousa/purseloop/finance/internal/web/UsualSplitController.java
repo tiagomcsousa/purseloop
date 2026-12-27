@@ -3,6 +3,7 @@ package io.github.tiagomcsousa.purseloop.finance.internal.web;
 import io.github.tiagomcsousa.purseloop.finance.internal.application.CurrentUsualSplit;
 import io.github.tiagomcsousa.purseloop.finance.internal.application.UsualSplitService;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.SplitMethod;
+import io.github.tiagomcsousa.purseloop.identity.CurrentUser;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -18,9 +19,11 @@ import org.springframework.web.bind.annotation.RestController;
 class UsualSplitController {
 
     private final UsualSplitService usualSplitService;
+    private final CurrentUser currentUser;
 
-    UsualSplitController(UsualSplitService usualSplitService) {
+    UsualSplitController(UsualSplitService usualSplitService, CurrentUser currentUser) {
         this.usualSplitService = usualSplitService;
+        this.currentUser = currentUser;
     }
 
     @GetMapping
@@ -32,6 +35,7 @@ class UsualSplitController {
     UsualSplitResponse set(@PathVariable UUID spaceId, @RequestBody UsualSplitRequest request) {
         return UsualSplitResponse.from(usualSplitService.set(
                 spaceId,
+                currentUser.id(),
                 new SplitRequest(request.method(), request.memberIds(), request.shares()).toSplit(),
                 request.householdMemberIds() == null ? Set.of() : request.householdMemberIds()));
     }

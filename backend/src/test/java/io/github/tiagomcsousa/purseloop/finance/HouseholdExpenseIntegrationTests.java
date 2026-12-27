@@ -26,7 +26,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import tools.jackson.databind.JsonNode;
 
@@ -36,9 +35,6 @@ class HouseholdExpenseIntegrationTests {
 
     @Autowired
     TestApi api;
-
-    @Autowired
-    JdbcClient jdbc;
 
     private TestApi.Person ana;
     private TestApi.Person bruno;
@@ -338,9 +334,9 @@ class HouseholdExpenseIntegrationTests {
 
     @Test
     void aFormerMemberCanNeitherSeeNorChangeAnything() {
-        var added = json(add(ana, Map.of()));
+        var added = json(add(ana, Map.of("split", equally(ana, carla))));
 
-        remove(bruno);
+        leave(bruno);
 
         assertNoAccess(bruno, added);
         assertProblem(add(ana, Map.of("payerId", bruno.id())), 400, "finance.entry.payer_not_member");
@@ -449,14 +445,8 @@ class HouseholdExpenseIntegrationTests {
         assertProblem(person.delete(elsewhere), 404, "finance.entry.not_found");
     }
 
-    /** Leaving is not possible yet. */
-    private void remove(TestApi.Person member) {
-        for (var table : List.of("household_member", "membership")) {
-            jdbc.sql("delete from " + table + " where user_id = :user and space_id = :space")
-                    .param("user", UUID.fromString(member.id()))
-                    .param("space", UUID.fromString(household))
-                    .update();
-        }
+    private void leave(TestApi.Person member) {
+        assertThat(member.delete(space("/members/" + member.id()))).hasStatus(204);
     }
 
     private void join(TestApi.Person person, String displayName) {

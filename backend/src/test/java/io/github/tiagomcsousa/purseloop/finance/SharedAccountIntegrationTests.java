@@ -18,7 +18,6 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import tools.jackson.databind.JsonNode;
 
@@ -29,9 +28,6 @@ class SharedAccountIntegrationTests {
 
     @Autowired
     TestApi api;
-
-    @Autowired
-    JdbcClient jdbc;
 
     private TestApi.Person ana;
     private TestApi.Person bruno;
@@ -124,7 +120,7 @@ class SharedAccountIntegrationTests {
     @Test
     void othersHaveNoAccess() {
         turn(ana, true);
-        remove(bruno);
+        leave(bruno);
 
         for (var person : List.of(api.signUp("stranger"), bruno)) {
             assertProblem(person.get(space("/shared-account")), 404, "identity.space.not_found");
@@ -491,14 +487,8 @@ class SharedAccountIntegrationTests {
         }
     }
 
-    /** Leaving is not possible yet. */
-    private void remove(TestApi.Person person) {
-        for (var table : List.of("household_member", "membership")) {
-            jdbc.sql("delete from " + table + " where user_id = :user and space_id = :space")
-                    .param("user", UUID.fromString(person.id()))
-                    .param("space", UUID.fromString(household))
-                    .update();
-        }
+    private void leave(TestApi.Person person) {
+        assertThat(person.delete(space("/members/" + person.id()))).hasStatus(204);
     }
 
     private void join(TestApi.Person person, String displayName) {

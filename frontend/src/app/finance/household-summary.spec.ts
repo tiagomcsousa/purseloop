@@ -53,6 +53,7 @@ const DINNER = {
   payerId: 'bruno-id',
   paidFromSharedAccount: false,
   addedBy: 'bruno-id',
+  locked: false,
   split: {
     method: 'EQUAL',
     shares: [

@@ -25,6 +25,7 @@ const entry = (id: string, date: string) => ({
   payerId: null,
   paidFromSharedAccount: false,
   addedBy: null,
+  locked: false,
   split: null,
 });
 const spent = (amount: string) => ({

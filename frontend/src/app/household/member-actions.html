@@ -1,0 +1,33 @@
+<ng-container *transloco="let t; prefix: 'household.leaving'">
+  @if (asking(); as action) {
+    @let key = action === 'leave' ? 'Leave' : action === 'remove' ? 'Remove' : 'MakeOwner';
+    <pl-confirmation
+      [question]="t('confirm' + key, names())"
+      [action]="t('yes' + key)"
+      [busy]="busy()"
+      (confirmed)="confirm(action)"
+      (cancelled)="keep()"
+    />
+  } @else {
+    <div class="actions">
+      @for (action of actions(); track action) {
+        <button
+          type="button"
+          [class.danger]="action !== 'makeOwner'"
+          [attr.aria-label]="action === 'leave' ? null : t(action + 'Name', names())"
+          (click)="ask(action)"
+        >
+          {{ t(action) }}
+        </button>
+      }
+    </div>
+    @if (isUnsettled()) {
+      <pl-unsettled
+        [reason]="t(member().isMe ? 'settleFirst' : 'settleFirstName', names())"
+        [memberId]="member().userId"
+      />
+    } @else if (failure(); as failure) {
+      <p role="alert" *transloco="let root">{{ root(failure) }}</p>
+    }
+  }
+</ng-container>

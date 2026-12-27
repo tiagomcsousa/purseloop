@@ -10,6 +10,12 @@ export interface Member {
   role: Space['role'];
 }
 
+/** Not offered for anything new, but old expenses still say who paid. */
+export interface FormerMember {
+  userId: string;
+  displayName: string;
+}
+
 export interface Invitation {
   id: string;
   createdAt: string;
@@ -25,6 +31,7 @@ export class HouseholdStore {
   private readonly householdId = computed(() => this.currentSpace.household()?.id);
 
   readonly members = httpResource<Member[]>(() => this.url('/members'));
+  readonly formerMembers = httpResource<FormerMember[]>(() => this.url('/former-members'));
   /** The user is known before the others are loaded, and a new name is seen at once. */
   readonly shownMembers = computed(() => {
     const household = this.currentSpace.household();
@@ -42,8 +49,24 @@ export class HouseholdStore {
     () => this.isOwner() && this.members.hasValue() && this.members.value().length === 1,
   );
 
+  /** Also of someone who left. */
   nameOf(userId: string): string | undefined {
-    return this.shownMembers().find((member) => member.userId === userId)?.displayName;
+    const former = this.formerMembers.hasValue() ? this.formerMembers.value() : [];
+    return [...this.shownMembers(), ...former].find((each) => each.userId === userId)?.displayName;
+  }
+
+  /** Someone may have joined or left. Does nothing during the first load. */
+  reload(): void {
+    this.members.reload();
+    this.formerMembers.reload();
+  }
+
+  async loadLatestMembers(): Promise<Member[]> {
+    const url = this.url('/members')!;
+    const latest = await firstValueFrom(this.http.get<Member[]>(url));
+    if (url === this.url('/members')) this.members.set(latest);
+    this.formerMembers.reload();
+    return latest;
   }
 
   url(path: string): string | undefined {

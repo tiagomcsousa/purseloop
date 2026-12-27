@@ -34,6 +34,7 @@ const RENT = {
   payerId: null,
   paidFromSharedAccount: true,
   addedBy: 'bruno-id',
+  locked: false,
   split: {
     method: 'EQUAL',
     shares: [
@@ -55,6 +56,7 @@ const transfer = (id: string, fromId: string | null, toId: string | null) => ({
   currency: 'EUR',
   date: '2026-12-19',
   addedBy: 'bruno-id',
+  locked: false,
 });
 const suggestion = (fromId: string | null, toId: string | null, amount: string) => ({
   ...sides(fromId, toId),

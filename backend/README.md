@@ -49,7 +49,7 @@ Each direct subpackage of the base package is a module ([ADR-0012](../docs/adr/0
 
 | Module | Contents |
 |---|---|
-| `identity` | Users, sign-in identities, spaces and memberships, households with their members and invitations, and the API's security. Other modules use `CurrentUser` to get the user's ID and the spaces they can access, `Households` to get the members of a household and to refuse anyone but its owner, and `SpaceOwned` or, for a user's own shares, `UserOwned` as the base class of their entities. |
+| `identity` | Users, sign-in identities, spaces and memberships, households with their members and invitations, and the API's security. Other modules use `CurrentUser` to get the user's ID and the spaces they can access, `Households` to get the members of a household and to refuse anyone but its owner, `HouseholdDeparture` to refuse that a member leaves ([ADR-0019](../docs/adr/0019-checking-that-a-member-is-settled-before-they-leave.md)), and `SpaceOwned` or, for a user's own shares, `UserOwned` as the base class of their entities. |
 | `finance` | Categories and entries of a space. The starter categories are created the first time they are needed. A household only has expenses, each with a payer and a split, and remembers its usual split and whether it has a shared account. Its expenses and transfers give each member's position, which is calculated and never stored ([ADR-0017](../docs/adr/0017-one-position-per-household-member.md)). The personal list and summary also read the user's shares of household expenses ([ADR-0018](../docs/adr/0018-household-shares-in-personal-summaries.md)). |
 | `shared` | `RetryingTransactions`, which every write goes through ([ADR-0013](../docs/adr/0013-persistence-with-jpa-on-aurora-dsql.md)), `Money` ([ADR-0005](../docs/adr/0005-money-and-time-representation.md)), `Text`, which cleans what a user typed, and the exceptions that become 400 and 404 answers with a code |
 
@@ -57,7 +57,7 @@ Each direct subpackage of the base package is a module ([ADR-0012](../docs/adr/0
 
 Every entity owned by a space extends `SpaceOwned` ([ADR-0003](../docs/adr/0003-tenancy-personal-space-and-groups.md)). Hibernate then limits every query and every load by ID to the current user's spaces. **Native SQL is not filtered**, so do not use it for these tables. `OwnShare`, below, is the only exception.
 
-`HouseholdMember` is an exception, like `Membership`: it decides which household a user is in, so its queries are limited to the user's ID instead. The list of members is limited to the space in the URL.
+`HouseholdMember` is an exception, like `Membership`: it decides which household a user is in, so its queries are limited to the user's ID instead. The list of members is limited to the space in the URL. So are the names of former members (`former_member`), which belong to the household's `Space`. Only current members can read them.
 
 `Invitation` is another one: whoever opens the link is not in the household yet. It is found by the hash of its secret, or by the space in the URL for the owner.
 
@@ -80,6 +80,9 @@ Every endpoint except the health check needs an access token. Errors are Problem
 | `PUT /api/spaces/{spaceId}/name` | Renames a household. Only for its owner. |
 | `PUT /api/spaces/{spaceId}/display-name` | Changes the name that the members of a household see for the user |
 | `GET /api/spaces/{spaceId}/members` | Returns the `userId`, `displayName` and `role` of each member of a household, in the order they joined |
+| `GET /api/spaces/{spaceId}/former-members` | Returns the `userId` and `displayName` of everyone who left the household, for old expenses. Someone who joins again is no longer in it. |
+| `DELETE /api/spaces/{spaceId}/members/{userId}` | Leaves the household, or removes another member, see below. Only the owner can remove others. |
+| `PUT /api/spaces/{spaceId}/owner` | Makes the member with this `userId` the owner instead. Only for the owner. |
 | `GET /api/spaces/{spaceId}/invitations` | Returns the invitations that can still be used, without their secrets. Only for the owner. |
 | `POST /api/spaces/{spaceId}/invitations` | Creates an invitation that works once and for 7 days. Its `secret` is only in this answer. Only for the owner. |
 | `DELETE /api/spaces/{spaceId}/invitations/{id}` | Cancels an invitation. Only for the owner. |
@@ -116,7 +119,13 @@ Every endpoint except the health check needs an access token. Errors are Problem
 
 Whoever has zero is left out. The answer also has `addedBy`, and `split.shares` with the `amount` of each member, and their `percentage` if the split has them. The backend calculates equal shares and percentages: they are rounded down, and what is left over goes to the payer, or to the member in the split who joined first. The payer and everyone in the split must be members. Incomes and income categories are refused. In a personal space, `payerId`, `split` and `addedBy` are `null`, and `paidFromSharedAccount` is `false`.
 
-**The usual split** is sent like the split of an entry, but not by exact amounts. It also needs `householdMemberIds`: every member the user saw, in the split or not. It only counts while the household has exactly these members. After someone joins, the answer is an equal split with `wasReset: true`, until a member sets it again. This way `identity` does not have to tell `finance` who joined, and someone who joins at the same moment is never left out unnoticed.
+**Leaving a household** needs a position of zero in every currency. There is always exactly one owner, so they first make someone else the owner. The only member cannot leave yet. A former member keeps their shares in the personal space. If the household later renames a category it created, they see its new name.
+
+An expense or a transfer is `locked` while its payer, one of its sides or someone with a share is no longer a member. It cannot be changed or deleted, so that their position stays at zero. Who added it does not matter. It unlocks when they join again.
+
+Every departure, and every change to an expense, a transfer or the usual split of a household, also updates the row of its `Space`. Write such changes only with the members from `Households.memberIdsForChange`, which does this and refuses a user who has just left. Otherwise someone could leave while an expense is recorded for them.
+
+**The usual split** is sent like the split of an entry, but not by exact amounts. It also needs `householdMemberIds`: every member the user saw, in the split or not. It only counts while the household has exactly these members. After someone joins or leaves, the answer is an equal split with `wasReset: true`, until a member sets it again. Leaving also resets it for good, so that it does not come back when someone joins and then leaves. This way `identity` does not have to tell `finance` who joined, and someone who joins at the same moment is never left out unnoticed.
 
 **The shared account** can be the payer of an expense or one side of a transfer. The flag `paidFromSharedAccount`, `fromSharedAccount` or `toSharedAccount` then takes the place of the person's ID, which is `null` in answers. An ID and its flag together are refused, and so is a missing ID without the flag. The account never has a share, so it has no position: what was added to it, minus what was taken out and paid from it, is the sum of all positions.
 
@@ -135,11 +144,17 @@ A `saveId` is a UUID that the client makes once per form. Sending it again chang
 | 400 | `finance.entry.*`, `finance.category.*`, `finance.transfer.*`, `finance.shared_account.*`, `finance.usual_split.exact_amounts`, `finance.period.invalid`, `finance.save_id.invalid`, `identity.household.name_*`, `identity.household.display_name_*`, `money.*` | The request breaks a rule, for example `finance.entry.amount_not_positive` |
 | 400 | `finance.shared_account.off` | The shared account is off, so nothing that uses it, or used it, can be saved or deleted |
 | 400 | `finance.shared_account.not_settled` | The shared account cannot be turned off, because something is left to settle |
+| 400 | `finance.member.not_settled` | The member cannot leave or be removed, because they have something to settle |
+| 400 | `finance.entry.locked`, `finance.transfer.locked` | It involves a former member, so it cannot be changed or deleted |
+| 400 | `identity.household.owner_cannot_leave` | The owner must first make someone else the owner |
+| 400 | `identity.household.last_member` | The only member cannot leave yet |
+| 400 | `identity.household.owner_missing` | A change of owner needs a `userId` |
 | 401 | `identity.token.invalid` | The token is missing, expired or not meant for this API |
 | 403 | `identity.user.not_provisioned` | The token is valid, but `GET /api/me` has not been called yet |
 | 403 | `identity.space.owner_only` | Only an owner of the space can do this |
 | 404 | `identity.space.not_found` | The space does not exist, or the user cannot access it |
 | 404 | `identity.household.not_found` | The space is not a household |
+| 404 | `identity.household.member_not_found` | The household has no such member |
 | 404 | `identity.invitation.not_found` | There is no such invitation |
 | 404 | `finance.usual_split.not_in_household` | The space is not a household, so it has no usual split |
 | 404 | `finance.shared_account.not_in_household` | The space is not a household, so it has no shared account |
@@ -166,9 +181,11 @@ Tests of the API use `@IntegrationTest` and `TestApi`, which signs up users and 
 - `SettlingIntegrationTests`: positions, suggested transfers, transfers and their place in the list, also saved and deleted in parallel, and who has access.
 - `SharedAccountIntegrationTests`: turning the shared account on and off, also while something is recorded with it, its expenses and transfers, what they do to the positions and suggested transfers, and who has access.
 - `PersonalShareIntegrationTests`: shares and own transfers in the personal list and summary, joined categories, pages, and what former members and others can see.
-- `UsualSplitIntegrationTests`: the usual split, also set in parallel, going back to equal when someone joins, and who can use it.
+- `UsualSplitIntegrationTests`: the usual split, also set in parallel, going back to equal when someone joins or leaves, and who can use it.
+- `DepartureIntegrationTests`: that nobody leaves with something to settle, also while something is recorded, changed or deleted, what is locked afterwards, and joining again.
 - `SpaceFilterIntegrationTests`: the space filter and the rule for own shares, each on its own, through test-only endpoints that check neither the space nor the user.
 - `HouseholdIntegrationTests`: creating and changing a household, also in parallel, who can see and change it, and that its names are never logged.
+- `MembershipIntegrationTests`: leaving, removing a member and changing the owner, also two at once, who can do what, and the names of former members.
 - `InvitationIntegrationTests`: inviting, joining and listing the members, two people or two links at once, who can do what, and that secrets are neither stored nor logged.
 - `SpaceSettingsIntegrationTests`: the default currency of a space.
 - `KeycloakTokenTests`: tokens from a real Keycloak running the committed realm. Its copy of the realm also allows password sign-in, which the committed file does not.

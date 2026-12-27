@@ -59,25 +59,26 @@ class EntryController {
 
     @GetMapping("/{id}")
     EntryResponse get(@PathVariable UUID spaceId, @PathVariable UUID id) {
-        return EntryResponse.from(entryService.get(spaceId, id));
+        var entry = entryService.get(spaceId, id);
+        return EntryResponse.from(entry, entryService.isLocked(entry));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     EntryResponse add(@PathVariable UUID spaceId, @RequestBody EntryRequest request) {
-        return EntryResponse.from(
+        return EntryResponse.unlocked(
                 entryService.add(spaceId, currentUser.id(), SaveId.parse(request.saveId()), request.toDetails()));
     }
 
     @PutMapping("/{id}")
     EntryResponse change(@PathVariable UUID spaceId, @PathVariable UUID id, @RequestBody EntryRequest request) {
-        return EntryResponse.from(entryService.change(spaceId, id, request.toDetails()));
+        return EntryResponse.unlocked(entryService.change(spaceId, currentUser.id(), id, request.toDetails()));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable UUID spaceId, @PathVariable UUID id) {
-        entryService.delete(spaceId, id);
+        entryService.delete(spaceId, currentUser.id(), id);
     }
 
     /** The save ID is only for a new entry. A change already names its entry. */
@@ -137,9 +138,15 @@ class EntryController {
             UUID payerId,
             boolean paidFromSharedAccount,
             UUID addedBy,
-            SplitResponse split) {
+            SplitResponse split,
+            boolean locked) {
 
-        static EntryResponse from(Entry entry) {
+        /** One that was just saved, which nobody can do with a locked one. */
+        static EntryResponse unlocked(Entry entry) {
+            return from(entry, false);
+        }
+
+        static EntryResponse from(Entry entry, boolean locked) {
             return new EntryResponse(
                     entry.id(),
                     entry.kind(),
@@ -152,7 +159,8 @@ class EntryController {
                     entry.payerId(),
                     entry.isPaidFromSharedAccount(),
                     entry.addedBy(),
-                    entry.splitMethod() == null ? null : SplitResponse.from(entry));
+                    entry.splitMethod() == null ? null : SplitResponse.from(entry),
+                    locked);
         }
     }
 
@@ -191,8 +199,12 @@ class EntryController {
 
         static EntryPageResponse from(EntryPage page) {
             return new EntryPageResponse(
-                    page.entries().stream().map(EntryResponse::from).toList(),
-                    page.transfers().stream().map(TransferResponse::from).toList(),
+                    page.entries().stream()
+                            .map(entry -> EntryResponse.from(entry, entry.isLocked(page.members())))
+                            .toList(),
+                    page.transfers().stream()
+                            .map(transfer -> TransferResponse.from(transfer, transfer.isLocked(page.members())))
+                            .toList(),
                     page.shares().stream().map(OwnShareResponse::from).toList(),
                     page.nextCursor() == null ? null : page.nextCursor().toString());
         }

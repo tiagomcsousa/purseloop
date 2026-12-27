@@ -35,6 +35,7 @@ const DINNER = {
   payerId: 'user-id',
   paidFromSharedAccount: false,
   addedBy: 'user-id',
+  locked: false,
   split: {
     method: 'EQUAL',
     shares: [{ memberId: 'bruno-id', amount: '10.00', percentage: null }],
@@ -50,6 +51,7 @@ const transfer = (id: string, fromId: string, toId: string, date = '2026-12-19')
   currency: 'EUR',
   date,
   addedBy: 'carla-id',
+  locked: false,
 });
 const suggestion = (fromId: string, toId: string, amount: string) => ({
   fromId,

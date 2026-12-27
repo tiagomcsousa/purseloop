@@ -16,7 +16,6 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 
 @IntegrationTest
@@ -26,9 +25,6 @@ class PersonalShareIntegrationTests {
 
     @Autowired
     TestApi api;
-
-    @Autowired
-    JdbcClient jdbc;
 
     private TestApi.Person ana;
     private TestApi.Person bruno;
@@ -129,14 +125,14 @@ class PersonalShareIntegrationTests {
 
     @Test
     void aFormerMemberKeepsTheirSharesButCannotOpenTheExpenseOrSeeTransfers() {
-        var expense = share(Map.of("amount", "10"), ana, bruno);
+        var expense = share(Map.of("amount", "40"), ana, bruno);
         transfer(bruno, ana, DAY);
         assertThat(transfers(bruno)).hasSize(1);
 
-        removeBruno();
+        assertThat(bruno.delete(space("/members/" + bruno.id()))).hasStatus(204);
 
-        assertThat(amounts(shares(bruno))).containsExactly("5.00");
-        assertThat(spent(bruno, "2026-12")).isEqualTo(Map.of("EUR", "5.00"));
+        assertThat(amounts(shares(bruno))).containsExactly("20.00");
+        assertThat(spent(bruno, "2026-12")).isEqualTo(Map.of("EUR", "20.00"));
         assertThat(transfers(bruno)).isEmpty();
         assertProblem(bruno.get(uri(expense)), 404, "identity.space.not_found");
         var elsewhere = bruno.space("/entries/" + expense.get("id").asString());
@@ -349,16 +345,6 @@ class PersonalShareIntegrationTests {
         assertProblem(bruno.get(space("/entries/" + id)), 404, "finance.entry.not_found");
         assertProblem(bruno.get(ana.space("/entries/" + id)), 404, "identity.space.not_found");
         assertProblem(bruno.get(ana.space("/entries")), 404, "identity.space.not_found");
-    }
-
-    /** Leaving is not possible yet. */
-    private void removeBruno() {
-        for (var table : List.of("household_member", "membership")) {
-            jdbc.sql("delete from " + table + " where user_id = :user and space_id = :space")
-                    .param("user", UUID.fromString(bruno.id()))
-                    .param("space", UUID.fromString(household))
-                    .update();
-        }
     }
 
     private TestApi.Person join(String name) {

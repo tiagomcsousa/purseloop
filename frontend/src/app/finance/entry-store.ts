@@ -13,6 +13,8 @@ interface LaterPages extends EntryPage {
   failed: boolean;
 }
 
+const OUTDATED = ['errors.finance.entry.not_found', 'errors.finance.entry.locked'];
+
 /** The entries of the selected period in the space on screen, page by page, and every change to them. */
 @Injectable({ providedIn: 'root' })
 export class EntryStore {
@@ -106,22 +108,22 @@ export class EntryStore {
 
   /** The URL has the space of the entry, because a household expense can be open in the personal space. */
   async update(url: string, details: EntryDetails): Promise<Entry> {
-    const entry = await this.reloadIfGone(firstValueFrom(this.http.put<Entry>(url, details)));
+    const entry = await this.reloadIfOutdated(firstValueFrom(this.http.put<Entry>(url, details)));
     this.changed();
     return entry;
   }
 
   async remove(url: string): Promise<void> {
-    await this.reloadIfGone(firstValueFrom(this.http.delete(url)));
+    await this.reloadIfOutdated(firstValueFrom(this.http.delete(url)));
     this.changed();
   }
 
-  /** The entry may have been deleted on another device. */
-  private async reloadIfGone<T>(request: Promise<T>): Promise<T> {
+  /** The entry may have been deleted on another device, or someone in it may have left. */
+  private async reloadIfOutdated<T>(request: Promise<T>): Promise<T> {
     try {
       return await request;
     } catch (error) {
-      if (errorKey(error) === 'errors.finance.entry.not_found') this.changed();
+      if (OUTDATED.includes(errorKey(error))) this.changed();
       throw error;
     }
   }

@@ -1,8 +1,17 @@
-import { afterRenderEffect, Component, computed, ElementRef, inject } from '@angular/core';
+import {
+  afterRenderEffect,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  untracked,
+} from '@angular/core';
 import { IonButton, IonIcon, IonSpinner } from '@ionic/angular';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { close, home } from 'ionicons/icons';
 import { HouseholdStore } from '../household/household-store';
+import { Membership } from '../household/membership';
 import { LanguageService } from '../language/language-service';
 import { CurrentSpace } from '../space/current-space';
 import { LoadState } from '../ui/load-state';
@@ -42,8 +51,9 @@ import { TransferRow } from './transfer-row';
 export class EntryList {
   protected readonly store = inject(EntryStore);
   protected readonly period = inject(SelectedPeriod);
-  private readonly household = inject(CurrentSpace).household;
-  private readonly members = inject(HouseholdStore).members;
+  private readonly currentSpace = inject(CurrentSpace);
+  private readonly household = inject(HouseholdStore);
+  private readonly membership = inject(Membership);
   private readonly currentDate = inject(CurrentDate).value;
   private readonly categories = inject(CategoryStore).resource;
   private readonly summary = inject(SummaryStore);
@@ -80,10 +90,15 @@ export class EntryList {
   private readonly forms = inject(EntryForms);
   private readonly sheets = inject(Sheets);
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
-  /** Under a sheet that is already open, the list replaces the button that opened it. */
-  private openedIndex: number | null = this.sheets.isOpen() ? 0 : null;
+  private openedIndex: number | null = null;
+  private readonly spaceId = computed(() => this.currentSpace.shown()?.id);
 
   constructor() {
+    effect(() => {
+      this.spaceId();
+      // Under a sheet that is already open, the list replaces the button that opened it.
+      if (untracked(this.sheets.isOpen)) this.openedIndex = 0;
+    });
     afterRenderEffect(() => {
       if (this.sheets.isOpen() || this.store.firstPage.isLoading() || !this.ready()) return;
       const index = this.openedIndex;
@@ -93,12 +108,13 @@ export class EntryList {
     });
   }
 
-  /** Someone may have joined, or changed what the household has and so the user's shares and transfers. */
+  /** Someone may have joined or left, or changed what the household has and so the user's shares and transfers. */
   protected reloadWhenVisible(): void {
-    if (document.visibilityState !== 'visible' || !this.household()) return;
+    if (document.visibilityState !== 'visible' || !this.currentSpace.household()) return;
     this.store.refresh();
     this.categories.reload();
-    this.members.reload();
+    this.household.reload();
+    void this.membership.check();
   }
 
   protected open(row: Row): void {

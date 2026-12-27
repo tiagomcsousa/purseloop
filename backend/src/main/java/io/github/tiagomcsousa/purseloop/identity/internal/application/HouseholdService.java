@@ -2,6 +2,7 @@ package io.github.tiagomcsousa.purseloop.identity.internal.application;
 
 import io.github.tiagomcsousa.purseloop.identity.Households;
 import io.github.tiagomcsousa.purseloop.identity.internal.domain.DisplayName;
+import io.github.tiagomcsousa.purseloop.identity.internal.domain.FormerMemberView;
 import io.github.tiagomcsousa.purseloop.identity.internal.domain.HouseholdMember;
 import io.github.tiagomcsousa.purseloop.identity.internal.domain.HouseholdMemberRepository;
 import io.github.tiagomcsousa.purseloop.identity.internal.domain.HouseholdName;
@@ -15,6 +16,7 @@ import io.github.tiagomcsousa.purseloop.shared.RetryingTransactions;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -76,6 +78,23 @@ public class HouseholdService implements Households {
     @Transactional(readOnly = true)
     public List<UUID> memberIds(UUID spaceId) {
         return members.findMembersOf(spaceId).stream().map(MemberView::userId).toList();
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<UUID> memberIdsForChange(UUID spaceId, UUID userId) {
+        var household = spaces.findById(spaceId).filter(Space::isHousehold);
+        if (household.isEmpty()) {
+            return List.of();
+        }
+        household.get().pinMembers();
+        household.get().requireMember(userId);
+        return memberIds(spaceId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<FormerMemberView> formerMembers(UUID spaceId) {
+        return find(spaceId).formerMembers();
     }
 
     @Override
