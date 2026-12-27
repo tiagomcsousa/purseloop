@@ -50,6 +50,8 @@ describe('The members of a household', () => {
     (await to('GET', INVITATIONS)).flush(open);
     (await app.call(MEMBERS)).flush([ANA]);
     await app.sheetShows('Create a link');
+    // The sheet takes the focus once it is open, which could take it from the next step.
+    await vi.waitFor(() => expect(app.sheet()!.contains(document.activeElement)).toBe(true));
   }
 
   async function createLink(): Promise<void> {

@@ -78,7 +78,7 @@ describe('An invitation', () => {
     await app.toasts('You joined “Home”');
     (await app.call('/api/spaces/household-id/members')).flush(MEMBERS);
     await app.answerHousehold();
-    await app.shows('There are no expenses yet.');
+    await app.shows('Nothing here yet.');
     expect(app.address()).toBe('/');
     expect(sessionStorage.length).toBe(0);
   });
@@ -139,7 +139,7 @@ describe('An invitation', () => {
     await app.shows('You are already in this household.');
     app.click('Open the household');
     await app.answerHousehold();
-    await app.shows('There are no expenses yet.');
+    await app.shows('Nothing here yet.');
   });
 
   it('leads to a household that was joined on another device', async () => {
@@ -151,7 +151,7 @@ describe('An invitation', () => {
 
     (await app.call('/api/me')).flush({ ...ME, spaces: [...ME.spaces, HOUSEHOLD] });
     await app.answerHousehold();
-    await app.shows('There are no expenses yet.');
+    await app.shows('Nothing here yet.');
   });
 
   it('says so when someone else was faster', async () => {
@@ -179,7 +179,7 @@ describe('An invitation', () => {
     app.click('Join');
     (await joining()).flush(HOUSEHOLD);
     await app.answerHousehold();
-    await app.shows('There are no expenses yet.');
+    await app.shows('Nothing here yet.');
   });
 
   it('is replaced when another link is opened in the same tab', async () => {

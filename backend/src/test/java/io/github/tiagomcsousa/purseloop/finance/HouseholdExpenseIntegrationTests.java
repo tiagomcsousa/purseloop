@@ -3,6 +3,7 @@ package io.github.tiagomcsousa.purseloop.finance;
 import static io.github.tiagomcsousa.purseloop.TestApi.assertProblem;
 import static io.github.tiagomcsousa.purseloop.TestApi.json;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import io.github.tiagomcsousa.purseloop.IntegrationTest;
 import io.github.tiagomcsousa.purseloop.TestApi;
@@ -301,6 +302,53 @@ class HouseholdExpenseIntegrationTests {
     }
 
     @Test
+    void theSummaryCountsFullAmountsForEachCurrency() {
+        var bills = category(ana, "BILLS");
+        add(ana, Map.of("amount", "10"));
+        add(bruno, Map.of("amount", "20.50", "payerId", carla.id(), "split", equally(bruno, carla)));
+        add(carla, Map.of("amount", "100", "categoryId", bills, "date", "2026-11-30"));
+        add(carla, Map.of("amount", "7", "currency", "GBP"));
+
+        assertThat(spentIn(ana, "2026-12")).isEqualTo(Map.of("EUR", "30.50", "GBP", "7.00"));
+        assertThat(spentIn(bruno, "2026")).isEqualTo(Map.of("EUR", "130.50", "GBP", "7.00"));
+        assertThat(json(ana.get(space("/summary?period=2026")))
+                        .get("categories")
+                        .valueStream())
+                .extracting(
+                        total -> total.get("categoryId").asString(),
+                        total -> total.get("currency").asString(),
+                        total -> total.get("amount").asString())
+                .containsExactly(
+                        tuple(bills, "EUR", "100.00"),
+                        tuple(groceries, "EUR", "30.50"),
+                        tuple(groceries, "GBP", "7.00"));
+    }
+
+    @Test
+    void theListCanBeLimitedToAPeriodAndACategory() {
+        var bills = category(ana, "BILLS");
+        add(ana, Map.of());
+        add(ana, Map.of("categoryId", bills, "date", "2026-11-30"));
+        var wanted = json(add(ana, Map.of("categoryId", bills)));
+
+        var found = json(bruno.get(space("/entries?period=2026-12&categoryId=" + bills)));
+
+        assertThat(found.get("entries")).containsExactly(wanted);
+    }
+
+    @Test
+    void personalAndHouseholdSummariesStayApart() {
+        add(ana, Map.of("amount", "10"));
+        var personal = expense(Map.of("amount", "3", "categoryId", ana.category("EXPENSE", "GROCERIES")), ana);
+        personal.remove("split");
+        personal.remove("payerId");
+        assertThat(ana.post(ana.space("/entries"), personal)).hasStatus(201);
+
+        assertThat(spentIn(ana, "2026-12")).isEqualTo(Map.of("EUR", "10.00"));
+        assertThat(spent(json(ana.get(ana.space("/summary?period=2026-12"))))).isEqualTo(Map.of("EUR", "3.00"));
+    }
+
+    @Test
     void nothingPrivateIsLogged(CapturedOutput output) {
         add(ana, Map.of("counterparty", "Secret Shop", "description", "Secret gift", "amount", "987.65"));
         add(ana, Map.of("counterparty", "Secret Shop", "amount", "987.65", "split", equally()));
@@ -400,6 +448,18 @@ class HouseholdExpenseIntegrationTests {
 
     private static BigDecimal sumOfShares(JsonNode expense) {
         return shares(expense).values().stream().map(BigDecimal::new).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private Map<String, String> spentIn(TestApi.Person member, String period) {
+        return spent(json(member.get(space("/summary?period=" + period))));
+    }
+
+    private static Map<String, String> spent(JsonNode summary) {
+        return summary.get("totals")
+                .valueStream()
+                .collect(Collectors.toMap(
+                        total -> total.get("currency").asString(),
+                        total -> total.get("spent").asString()));
     }
 
     private List<JsonNode> expenses(TestApi.Person member) {

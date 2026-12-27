@@ -53,6 +53,8 @@ describe('The default currency', () => {
   async function openSettings(): Promise<void> {
     app.click('Settings');
     await app.sheetShows('Default currency');
+    // The sheet takes the focus once it is open, which could take it from the next step.
+    await vi.waitFor(() => expect(app.sheet()!.contains(document.activeElement)).toBe(true));
   }
 
   async function closeSheet(): Promise<void> {

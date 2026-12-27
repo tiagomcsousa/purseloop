@@ -102,6 +102,10 @@ test('entries and a household with two members reach the database', async ({ bro
   const expense = page.locator('pl-entry-row');
   await expect(expense).toHaveCount(1);
   await expect(expense).toContainText('Paid by Bruno · your share €5.00');
+  await expect(summary).toContainText('Spent together €10.01');
+  await summary.getByRole('button', { name: 'Bills, €10.01, 100%' }).click();
+  await expect(page.getByRole('button', { name: 'Clear filter: Bills' })).toBeVisible();
+  await expect(expense).toHaveCount(1);
   await expense.click();
   await expect(form.getByText('Added by Ana')).toBeVisible();
   expect(errors).toEqual([]);

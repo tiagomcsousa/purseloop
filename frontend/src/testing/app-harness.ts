@@ -132,10 +132,21 @@ export class AppHarness {
     return vi.waitFor(() => this.http.expectOne(url), { timeout: 4000 });
   }
 
-  /** Answers what the household side loads for its list. */
-  async answerHousehold(entries: object[] = [], categories: object[] = []): Promise<void> {
-    (await this.call('/api/spaces/household-id/entries')).flush({ entries, nextCursor: null });
-    (await this.call('/api/spaces/household-id/categories')).flush(categories);
+  /** Answers what the household side loads for its month and its list, whatever the period. */
+  async answerHousehold(
+    entries: object[] = [],
+    categories: object[] = [],
+    summary: object = { totals: [], categories: [] },
+  ): Promise<void> {
+    const answer = async (path: string, body: object) =>
+      (
+        await vi.waitFor(() =>
+          this.http.expectOne(({ url }) => url === `/api/spaces/household-id/${path}`),
+        )
+      ).flush(body);
+    await answer('entries', { entries, nextCursor: null });
+    await answer('categories', categories);
+    await answer('summary', summary);
   }
 
   /** What the address bar shows, with the part after `#`. */
