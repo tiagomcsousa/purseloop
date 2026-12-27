@@ -15,6 +15,9 @@ const SHOP = {
   categoryId: 'c1',
   counterparty: 'Mercado Azul',
   description: 'Weekly shopping',
+  payerId: null,
+  addedBy: null,
+  split: null,
 };
 const ENTRIES = '/api/spaces/space-id/entries';
 

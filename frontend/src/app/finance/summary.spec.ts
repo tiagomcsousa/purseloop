@@ -41,6 +41,9 @@ const ENTRY = {
   categoryId: 'food',
   counterparty: 'Mercado Azul',
   description: null,
+  payerId: null,
+  addedBy: null,
+  split: null,
 };
 
 describe('Summary', () => {

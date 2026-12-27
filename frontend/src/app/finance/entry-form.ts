@@ -15,6 +15,7 @@ import {
 import { IonIcon } from '@ionic/angular';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { createOutline } from 'ionicons/icons';
+import { HouseholdStore } from '../household/household-store';
 import { LanguageService } from '../language/language-service';
 import { CurrentSpace } from '../space/current-space';
 import { Confirmation } from '../ui/confirmation';
@@ -35,6 +36,7 @@ import { Entry, EntryDetails } from './entry';
 import { EntryStore } from './entry-store';
 import { errorKey } from './error-message';
 import { SelectedPeriod } from './selected-period';
+import { SplitFields } from './split-fields';
 
 @Component({
   imports: [
@@ -46,6 +48,7 @@ import { SelectedPeriod } from './selected-period';
     DayCalendar,
     IonIcon,
     SheetHeader,
+    SplitFields,
     TranslocoDirective,
   ],
   selector: 'pl-entry-form',
@@ -68,7 +71,8 @@ export class EntryForm {
     const entry = this.entry();
     return entry ? amountToType(entry.amount, untracked(this.locale)) : '';
   });
-  private readonly initialCurrency = inject(CurrentSpace).defaultCurrency();
+  private readonly currentSpace = inject(CurrentSpace);
+  private readonly initialCurrency = this.currentSpace.defaultCurrency();
   protected readonly currency = linkedSignal(() => this.entry()?.currency ?? this.initialCurrency);
   protected readonly counterparty = linkedSignal(() => this.entry()?.counterparty ?? '');
   protected readonly suggestedCategory = computed(() => {
@@ -82,6 +86,28 @@ export class EntryForm {
   protected readonly categoryName = categoryName;
   protected readonly date = linkedSignal(() => this.entry()?.date ?? today());
   protected readonly description = linkedSignal(() => this.entry()?.description ?? '');
+
+  private readonly household = inject(HouseholdStore);
+  protected readonly isHousehold = this.currentSpace.isHousehold();
+  protected readonly payerId = linkedSignal(
+    () => this.entry()?.payerId ?? untracked(this.currentSpace.myId),
+  );
+  /** Only what the user changed, so that members who are loaded again do not undo it. */
+  protected readonly toggled = signal<ReadonlySet<string>>(new Set());
+  protected readonly memberIds = computed(() => {
+    const shares = this.entry()?.split?.shares;
+    return this.household
+      .shownMembers()
+      .map(({ userId }) => userId)
+      .filter((id) => {
+        const startsIn = !shares || shares.some(({ memberId }) => memberId === id);
+        return startsIn !== this.toggled().has(id);
+      });
+  });
+  protected readonly addedBy = computed(() => {
+    const id = this.entry()?.addedBy;
+    return id ? this.household.nameOf(id) : undefined;
+  });
 
   protected readonly choosingDate = signal(false);
   protected readonly confirming = signal(false);
@@ -101,7 +127,9 @@ export class EntryForm {
   private open = true;
   private readonly saveId = crypto.randomUUID();
 
-  private readonly parsedAmount = computed(() => parseAmount(this.amount(), this.currency()).value);
+  protected readonly parsedAmount = computed(
+    () => parseAmount(this.amount(), this.currency()).value,
+  );
   protected readonly amountToSave = computed(() => {
     const amount = this.parsedAmount();
     return amount ? formatAmount(amount, this.currency(), this.locale()) : '';
@@ -110,7 +138,8 @@ export class EntryForm {
   protected readonly details = computed<EntryDetails | null>(() => {
     const amount = this.parsedAmount();
     const categoryId = this.categoryId();
-    if (!amount || !categoryId) return null;
+    const payerAndSplit = this.payerAndSplit();
+    if (!amount || !categoryId || !payerAndSplit) return null;
     return {
       kind: this.kind(),
       amount,
@@ -119,11 +148,20 @@ export class EntryForm {
       categoryId,
       counterparty: this.counterparty() || null,
       description: this.description() || null,
+      ...payerAndSplit,
     };
+  });
+  /** Waits for the current members, because someone it does not know would lose their share. */
+  private readonly payerAndSplit = computed<Pick<EntryDetails, 'payerId' | 'split'> | null>(() => {
+    if (!this.isHousehold) return {};
+    const { members } = this.household;
+    if (!members.hasValue() || members.isLoading() || !this.memberIds().length) return null;
+    return { payerId: this.payerId(), split: { method: 'EQUAL', memberIds: this.memberIds() } };
   });
 
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.open = false));
+    if (this.isHousehold) this.household.members.reload();
   }
 
   protected chooseKind(kind: EntryKind): void {
@@ -183,7 +221,8 @@ export class EntryForm {
 
   /** Names the month when the entry is not in the period on screen. */
   private describe(here: string, elsewhere: string, { kind, date }: Entry): string {
-    if (this.period.includes(date)) return this.transloco.translate(`entries.${here}.${kind}`);
+    if (this.isHousehold || this.period.includes(date))
+      return this.transloco.translate(`entries.${here}.${kind}`);
     const month = formatMonth(date.slice(0, 7), this.locale());
     return this.transloco.translate(`entries.${elsewhere}.${kind}`, { month });
   }

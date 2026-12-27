@@ -1,5 +1,6 @@
 package io.github.tiagomcsousa.purseloop.identity.internal.application;
 
+import io.github.tiagomcsousa.purseloop.identity.Households;
 import io.github.tiagomcsousa.purseloop.identity.internal.domain.DisplayName;
 import io.github.tiagomcsousa.purseloop.identity.internal.domain.HouseholdMember;
 import io.github.tiagomcsousa.purseloop.identity.internal.domain.HouseholdMemberRepository;
@@ -17,7 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class HouseholdService {
+public class HouseholdService implements Households {
 
     private final SpaceRepository spaces;
     private final HouseholdMemberRepository members;
@@ -69,6 +70,12 @@ public class HouseholdService {
             throw new HouseholdNotFoundException();
         }
         return found;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> memberIds(UUID spaceId) {
+        return members.findMembersOf(spaceId).stream().map(MemberView::userId).toList();
     }
 
     SpaceAccess accessOf(UUID userId) {

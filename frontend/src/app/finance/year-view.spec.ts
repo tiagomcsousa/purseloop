@@ -22,6 +22,9 @@ const entry = (id: string, date: string) => ({
   categoryId: 'food',
   counterparty: `Shop ${id}`,
   description: null,
+  payerId: null,
+  addedBy: null,
+  split: null,
 });
 const spent = (amount: string) => ({
   totals: [{ currency: 'EUR', spent: amount, earned: '0.00' }],

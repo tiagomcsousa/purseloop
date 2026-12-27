@@ -56,6 +56,16 @@
       "yesCancel": "Cancelar o link",
       "noKeep": "Manter",
       "loadFailed": "Não foi possível carregar os links. Verifique a ligação e tente novamente."
+    },
+    "expense": {
+      "title": "Despesa da casa",
+      "paidBy": "Pago por",
+      "split": "Dividir em partes iguais entre",
+      "chooseSomeone": "Escolha pelo menos uma pessoa.",
+      "paidByName": "Pago por {{name}}",
+      "yourShare": "a sua parte {{amount}}",
+      "noShare": "sem parte para si",
+      "addedBy": "Adicionado por {{name}}"
     }
   },
   "invitation": {

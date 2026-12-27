@@ -26,10 +26,15 @@
       </section>
     } @empty {
       <p class="empty" tabindex="-1">
-        {{
-          period.isYear() ? t('entries.emptyYear', { year: period.title() }) : t('entries.empty')
-        }}
+        @if (isHousehold()) {
+          {{ t('household.empty') }}
+        } @else if (period.isYear()) {
+          {{ t('entries.emptyYear', { year: period.title() }) }}
+        } @else {
+          {{ t('entries.empty') }}
+        }
       </p>
+      <ng-content />
     }
 
     @if (store.loadingMore()) {

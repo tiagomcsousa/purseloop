@@ -52,7 +52,30 @@ const entry = (id: string, kind: string, amount: string, categoryId: string, sho
   categoryId,
   counterparty: shop,
   description: null,
+  payerId: null as string | null,
+  addedBy: null as string | null,
+  split: null as object | null,
 });
+const shared = (id: string, amount: string, categoryId: string, shop: string, payerId: string) => ({
+  ...entry(id, 'EXPENSE', amount, categoryId, shop),
+  payerId,
+  addedBy: 'user',
+});
+const equally = (user: string, bruno: string) => ({
+  method: 'EQUAL',
+  shares: [
+    { memberId: 'user', amount: user },
+    { memberId: 'bruno', amount: bruno },
+  ],
+});
+const HOUSEHOLD_EXPENSES = [
+  { ...shared('h1', '82.45', 'food', 'Supermarket', 'bruno'), split: equally('41.22', '41.23') },
+  { ...shared('h2', '750.00', 'home', 'Rent', 'user'), split: equally('375.00', '375.00') },
+  {
+    ...shared('h3', '12.00', 'leisure', 'Cinema', 'bruno'),
+    split: { method: 'EQUAL', shares: [{ memberId: 'bruno', amount: '12.00' }] },
+  },
+];
 
 const PERSONAL = {
   id: 'space',
@@ -121,6 +144,13 @@ export async function useExampleApi(page: Page): Promise<{ alone: boolean }> {
       return route.request().method() === 'POST'
         ? route.fulfill({ json: { ...created, secret: 'ExAmPlE'.repeat(6) + 'x' } })
         : route.fulfill({ json: [invitation('old', 3), created] });
+    }
+    if (pathname === '/api/spaces/household/categories') {
+      return route.fulfill({ json: CATEGORIES.filter(({ kind }) => kind === 'EXPENSE') });
+    }
+    if (pathname === '/api/spaces/household/entries') {
+      const entries = options.alone ? [] : HOUSEHOLD_EXPENSES;
+      return route.fulfill({ json: { entries, nextCursor: null } });
     }
     const answer = ANSWERS.find(([path]) => path.test(pathname));
     if (route.request().method() !== 'GET' || !answer) return route.abort();

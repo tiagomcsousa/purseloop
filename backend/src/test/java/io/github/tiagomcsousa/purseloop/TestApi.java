@@ -27,7 +27,10 @@ public class TestApi {
     public Person signUp(String name) {
         var subject = name + "-" + UUID.randomUUID();
         var me = json(send(subject, HttpMethod.GET, "/api/me", null));
-        return new Person(subject, me.get("spaces").get(0).get("id").asString());
+        return new Person(
+                subject,
+                me.get("id").asString(),
+                me.get("spaces").get(0).get("id").asString());
     }
 
     public static JsonNode json(MvcTestResult response) {
@@ -55,11 +58,17 @@ public class TestApi {
     public class Person {
 
         private final String subject;
+        private final String id;
         private final String spaceId;
 
-        private Person(String subject, String spaceId) {
+        private Person(String subject, String id, String spaceId) {
             this.subject = subject;
+            this.id = id;
             this.spaceId = spaceId;
+        }
+
+        public String id() {
+            return id;
         }
 
         public String spaceId() {

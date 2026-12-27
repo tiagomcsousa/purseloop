@@ -17,6 +17,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class RetryingTransactions {
 
     private static final String SERIALIZATION_FAILURE = "40001";
+    // Only on PostgreSQL: Aurora DSQL has no locks to wait for.
+    private static final String DEADLOCK = "40P01";
     private static final String UNIQUE_VIOLATION = "23505";
 
     private static final int MAX_ATTEMPTS = 5;
@@ -29,11 +31,11 @@ public class RetryingTransactions {
     }
 
     public <T> T execute(Supplier<T> work) {
-        return run(work, Set.of(SERIALIZATION_FAILURE));
+        return run(work, Set.of(SERIALIZATION_FAILURE, DEADLOCK));
     }
 
     public <T> T executeFindOrCreate(Supplier<T> work) {
-        return run(work, Set.of(SERIALIZATION_FAILURE, UNIQUE_VIOLATION));
+        return run(work, Set.of(SERIALIZATION_FAILURE, DEADLOCK, UNIQUE_VIOLATION));
     }
 
     private <T> T run(Supplier<T> work, Set<String> retryableStates) {

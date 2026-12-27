@@ -80,6 +80,7 @@ describe('The household', () => {
     call.flush(HOUSEHOLD);
     await app.toasts('Household created');
     await vi.waitFor(() => expect(app.sheet()).toBeNull());
+    await app.answerHousehold();
     await app.shows('There are no expenses yet.');
     expect(app.text(app.page.querySelector('pl-household-members'))).toContain('Ana Test');
   });
@@ -95,6 +96,7 @@ describe('The household', () => {
     app.clickInSheet('Criar casa');
 
     (await creation()).flush({ ...HOUSEHOLD, name: 'Casa' });
+    await app.answerHousehold();
     await app.shows('Ainda não há despesas.');
     expect(app.text(app.page.querySelector('pl-household-members'))).toContain('Eu');
   });
@@ -107,6 +109,7 @@ describe('The household', () => {
     (await creation()).flush(HOUSEHOLD);
 
     await vi.waitFor(() => expect(app.sheet()).toBeNull());
+    await app.answerHousehold();
     await vi.waitFor(() =>
       expect(document.activeElement?.textContent).toContain('There are no expenses yet.'),
     );
@@ -150,6 +153,7 @@ describe('The household', () => {
     expect(app.field('Name of the household').value).toBe('Beach house');
     app.clickInSheet('Create a household');
     (await creation()).flush({ ...HOUSEHOLD, name: 'Beach house' });
+    await app.answerHousehold();
     await app.shows('There are no expenses yet.');
   });
 

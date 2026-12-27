@@ -7,6 +7,8 @@ import io.github.tiagomcsousa.purseloop.finance.internal.domain.CategoryReposito
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryKind;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.SaveId;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.StarterCategory;
+import io.github.tiagomcsousa.purseloop.identity.Households;
+import io.github.tiagomcsousa.purseloop.shared.BrokenRuleException;
 import io.github.tiagomcsousa.purseloop.shared.NotFoundException;
 import io.github.tiagomcsousa.purseloop.shared.RetryingTransactions;
 import java.util.Comparator;
@@ -23,10 +25,12 @@ public class CategoryService {
             .thenComparing(Category::id);
 
     private final CategoryRepository categories;
+    private final Households households;
     private final RetryingTransactions transactions;
 
-    CategoryService(CategoryRepository categories, RetryingTransactions transactions) {
+    CategoryService(CategoryRepository categories, Households households, RetryingTransactions transactions) {
         this.categories = categories;
+        this.households = households;
         this.transactions = transactions;
     }
 
@@ -38,6 +42,8 @@ public class CategoryService {
 
     public Category create(
             UUID spaceId, SaveId saveId, EntryKind kind, String name, CategoryIcon icon, CategoryColour colour) {
+        BrokenRuleException.require(
+                kind != EntryKind.INCOME || !households.isHousehold(spaceId), "finance.category.household_income");
         // A space counts as new while it has no categories, so the starter set must exist first.
         list(spaceId);
         return transactions.executeFindOrCreate(() -> {
@@ -76,7 +82,13 @@ public class CategoryService {
     private List<Category> createStarters(UUID spaceId) {
         return transactions.executeFindOrCreate(() -> {
             var existing = categories.findBySpaceId(spaceId);
-            return existing.isEmpty() ? categories.saveAll(Category.startersFor(spaceId)) : existing;
+            if (!existing.isEmpty()) {
+                return existing;
+            }
+            return categories.saveAll(
+                    households.isHousehold(spaceId)
+                            ? Category.startersForHousehold(spaceId)
+                            : Category.startersFor(spaceId));
         });
     }
 }

@@ -87,5 +87,22 @@ test('entries and a household with two members reach the database', async ({ bro
   await page.reload();
   await page.getByRole('button', { name: 'Household' }).click();
   await expect(page.locator('pl-household-members')).toContainText('Bruno');
+
+  await page.locator('pl-round-button').getByRole('button', { name: 'Expense' }).click();
+  const form = page.locator('pl-entry-form');
+  await form.getByLabel('Amount', { exact: true }).fill('10.01');
+  await form.getByRole('button', { name: 'Bills' }).click();
+  await form.getByRole('group', { name: 'Paid by' }).getByRole('button', { name: 'Bruno' }).click();
+  const split = form.getByRole('group', { name: 'Split equally' });
+  await expect(split.getByRole('checkbox', { name: 'Bruno' })).toContainText('€5.01');
+  await form.getByRole('button', { name: 'Add €' }).click();
+  await expect(form).toBeHidden();
+  await page.reload();
+  await page.getByRole('button', { name: 'Household' }).click();
+  const expense = page.locator('pl-entry-row');
+  await expect(expense).toHaveCount(1);
+  await expect(expense).toContainText('Paid by Bruno · your share €5.00');
+  await expense.click();
+  await expect(form.getByText('Added by Ana')).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -49,8 +49,8 @@ Each direct subpackage of the base package is a module ([ADR-0012](../docs/adr/0
 
 | Module | Contents |
 |---|---|
-| `identity` | Users, sign-in identities, spaces and memberships, households with their members and invitations, and the API's security. Other modules use `CurrentUser` to get the user's ID and the spaces they can access, and `SpaceOwned` as the base class of their entities. |
-| `finance` | Categories and entries of a space. The starter categories are created the first time they are needed. |
+| `identity` | Users, sign-in identities, spaces and memberships, households with their members and invitations, and the API's security. Other modules use `CurrentUser` to get the user's ID and the spaces they can access, `Households` to get the members of a household, and `SpaceOwned` as the base class of their entities. |
+| `finance` | Categories and entries of a space. The starter categories are created the first time they are needed. A household only has expenses, each with a payer and a split. |
 | `shared` | `RetryingTransactions`, which every write goes through ([ADR-0013](../docs/adr/0013-persistence-with-jpa-on-aurora-dsql.md)), `Money` ([ADR-0005](../docs/adr/0005-money-and-time-representation.md)), `Text`, which cleans what a user typed, and the exceptions that become 400 and 404 answers with a code |
 
 ### Space isolation
@@ -60,6 +60,8 @@ Every entity owned by a space extends `SpaceOwned` ([ADR-0003](../docs/adr/0003-
 `HouseholdMember` is an exception, like `Membership`: it decides which household a user is in, so its queries are limited to the user's ID instead. The list of members is limited to the space in the URL.
 
 `Invitation` is another one: whoever opens the link is not in the household yet. It is found by the hash of its secret, or by the space in the URL for the owner.
+
+The shares of a household expense (`entry_share`) are only read through their entry, which is filtered.
 
 URLs of space data start with `/api/spaces/{spaceId}`. A space the user cannot access gives the same 404 as one that does not exist. A user can have several spaces, so queries also use the space from the URL.
 
@@ -90,6 +92,8 @@ Every endpoint except the health check needs an access token. Errors are Problem
 | `PUT /api/spaces/{spaceId}/entries/{id}` | Changes an entry. All fields are replaced, and the last change wins. |
 | `DELETE /api/spaces/{spaceId}/entries/{id}` | Deletes an entry for good |
 | `GET /api/spaces/{spaceId}/counterparties` | Returns the 500 most recent counterparties for each kind, with the category last used ([ADR-0015](../docs/adr/0015-category-suggestions-in-the-browser.md)) |
+
+**In a household,** an entry also needs a `payerId` and a `split`, such as `{"method": "EQUAL", "memberIds": [...]}`. The answer has them too, with the `amount` of each member's share in `split.shares`, and `addedBy`. The backend calculates the shares: they are rounded down, and what is left over goes to the payer, or to the member in the split who joined first. The payer and everyone in the split must be members. Incomes and income categories are refused. In a personal space, `payerId`, `split` and `addedBy` are `null`.
 
 Amounts are decimal strings, so JavaScript never rounds them. A `period` is a month (`2026-12`) or a year (`2026`).
 
@@ -122,6 +126,7 @@ Tests of the API use `@IntegrationTest` and `TestApi`, which signs up users and 
 - `ApplicationIntegrationTests`: starts the whole app against `postgres:16` in Testcontainers and checks health and Flyway. It adds a test-only migration from `src/test/resources/db/testmigration`.
 - `IdentityIntegrationTests`: sign-in, space isolation and token checks, with tokens signed by a small test issuer.
 - `CategoryIntegrationTests`, `CounterpartyIntegrationTests`, `EntryIntegrationTests` and `SummaryIntegrationTests`: the API of the `finance` module.
+- `HouseholdExpenseIntegrationTests`: household expenses and their shares, also changed in parallel, the household's categories, and that former members and other users have no access.
 - `SpaceFilterIntegrationTests`: the space filter on its own, through test-only endpoints that do not check the space.
 - `HouseholdIntegrationTests`: creating and changing a household, also in parallel, who can see and change it, and that its names are never logged.
 - `InvitationIntegrationTests`: inviting, joining and listing the members, two people or two links at once, who can do what, and that secrets are neither stored nor logged.

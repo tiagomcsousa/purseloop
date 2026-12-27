@@ -3,6 +3,7 @@ import { IonButton, IonIcon, IonSpinner } from '@ionic/angular';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { close } from 'ionicons/icons';
 import { LanguageService } from '../language/language-service';
+import { CurrentSpace } from '../space/current-space';
 import { LoadState } from '../ui/load-state';
 import { Sheets } from '../ui/sheets';
 import { Visibility } from '../ui/visibility';
@@ -22,10 +23,12 @@ import { SelectedPeriod } from './selected-period';
   selector: 'pl-entry-list',
   templateUrl: './entry-list.html',
   styleUrl: './entry-list.scss',
+  host: { '(document:visibilitychange)': 'reloadWhenVisible()' },
 })
 export class EntryList {
   protected readonly store = inject(EntryStore);
   protected readonly period = inject(SelectedPeriod);
+  protected readonly isHousehold = inject(CurrentSpace).isHousehold;
   private readonly currentDate = inject(CurrentDate).value;
   private readonly categoryStore = inject(CategoryStore);
   private readonly categories = this.categoryStore.resource;
@@ -58,16 +61,24 @@ export class EntryList {
   private readonly forms = inject(EntryForms);
   private readonly sheets = inject(Sheets);
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
-  private openedIndex: number | null = null;
+  /** Under a sheet that is already open, the list replaces the button that opened it. */
+  private openedIndex: number | null = this.sheets.isOpen() ? 0 : null;
 
   constructor() {
     afterRenderEffect(() => {
-      if (this.sheets.isOpen() || this.store.firstPage.isLoading()) return;
+      if (this.sheets.isOpen() || this.store.firstPage.isLoading() || !this.ready()) return;
       const index = this.openedIndex;
       this.openedIndex = null;
       // The row that had the focus is gone when its entry was deleted or moved.
       if (index !== null && document.activeElement === document.body) this.focusNear(index);
     });
+  }
+
+  /** Other members can change what the household has. */
+  protected reloadWhenVisible(): void {
+    if (document.visibilityState !== 'visible' || !this.isHousehold()) return;
+    this.store.firstPage.reload();
+    this.categories.reload();
   }
 
   protected open(entry: Entry): void {

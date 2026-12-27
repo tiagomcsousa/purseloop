@@ -132,6 +132,12 @@ export class AppHarness {
     return vi.waitFor(() => this.http.expectOne(url), { timeout: 4000 });
   }
 
+  /** Answers what the household side loads for its list. */
+  async answerHousehold(entries: object[] = [], categories: object[] = []): Promise<void> {
+    (await this.call('/api/spaces/household-id/entries')).flush({ entries, nextCursor: null });
+    (await this.call('/api/spaces/household-id/categories')).flush(categories);
+  }
+
   /** What the address bar shows, with the part after `#`. */
   address(): string {
     return TestBed.inject(Location).path(true) || '/';

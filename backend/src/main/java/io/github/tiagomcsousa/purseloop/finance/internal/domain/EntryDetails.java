@@ -6,8 +6,16 @@ import io.github.tiagomcsousa.purseloop.shared.Money;
 import java.time.LocalDate;
 import java.util.UUID;
 
+/** Only household expenses have a payer and a split. */
 public record EntryDetails(
-        EntryKind kind, Money money, LocalDate date, UUID categoryId, String counterparty, String description) {
+        EntryKind kind,
+        Money money,
+        LocalDate date,
+        UUID categoryId,
+        String counterparty,
+        String description,
+        UUID payerId,
+        Split split) {
 
     static final int FIRST_YEAR = 1900;
     static final int LAST_YEAR = 2999;

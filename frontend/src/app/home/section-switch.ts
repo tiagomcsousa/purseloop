@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { CategoryFilter } from '../finance/category-filter';
-import { Section } from './section';
+import { Section } from '../space/section';
 
 @Component({
   imports: [TranslocoDirective],

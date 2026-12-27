@@ -1,13 +1,15 @@
 <form *transloco="let t" (submit)="$event.preventDefault(); save()">
   <div class="pl-hero">
-    <pl-sheet-header>
-      <div class="kinds" role="group" [attr.aria-label]="t('entries.kindOfEntry')">
-        @for (each of kinds; track each) {
-          <button type="button" [attr.aria-pressed]="kind() === each" (click)="chooseKind(each)">
-            {{ t('entries.kind.' + each) }}
-          </button>
-        }
-      </div>
+    <pl-sheet-header [title]="isHousehold ? t('household.expense.title') : ''">
+      @if (!isHousehold) {
+        <div class="kinds" role="group" [attr.aria-label]="t('entries.kindOfEntry')">
+          @for (each of kinds; track each) {
+            <button type="button" [attr.aria-pressed]="kind() === each" (click)="chooseKind(each)">
+              {{ t('entries.kind.' + each) }}
+            </button>
+          }
+        </div>
+      }
     </pl-sheet-header>
     <pl-amount-field
       [class.pl-focus-first]="!entry()"
@@ -40,6 +42,15 @@
           {{ t('entries.suggestedCategory', { name: categoryName(category, t) }) }}
         }
       </p>
+      @if (isHousehold) {
+        <pl-split-fields
+          [amount]="parsedAmount()"
+          [currency]="currency()"
+          [(payerId)]="payerId"
+          [memberIds]="memberIds()"
+          [(toggled)]="toggled"
+        />
+      }
       <pl-date-field [(date)]="date" (otherChosen)="choosingDate.set(true)" />
       <div class="pl-icon-field">
         <ion-icon aria-hidden="true" [icon]="noteIcon" />
@@ -54,6 +65,9 @@
         />
       </div>
 
+      @if (addedBy(); as name) {
+        <p class="added-by">{{ t('household.expense.addedBy', { name }) }}</p>
+      }
       @if (failure(); as failure) {
         <p class="failure" role="alert">{{ t(failure) }}</p>
       }

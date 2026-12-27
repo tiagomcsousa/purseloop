@@ -8,10 +8,15 @@ import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryKind;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryPage;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.Period;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.SaveId;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.Split;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.SplitMethod;
+import io.github.tiagomcsousa.purseloop.identity.CurrentUser;
 import io.github.tiagomcsousa.purseloop.shared.Money;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -30,9 +35,11 @@ import org.springframework.web.bind.annotation.RestController;
 class EntryController {
 
     private final EntryService entryService;
+    private final CurrentUser currentUser;
 
-    EntryController(EntryService entryService) {
+    EntryController(EntryService entryService, CurrentUser currentUser) {
         this.entryService = entryService;
+        this.currentUser = currentUser;
     }
 
     @GetMapping
@@ -53,7 +60,8 @@ class EntryController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     EntryResponse add(@PathVariable UUID spaceId, @RequestBody EntryRequest request) {
-        return EntryResponse.from(entryService.add(spaceId, SaveId.parse(request.saveId()), request.toDetails()));
+        return EntryResponse.from(
+                entryService.add(spaceId, currentUser.id(), SaveId.parse(request.saveId()), request.toDetails()));
     }
 
     @PutMapping("/{id}")
@@ -76,12 +84,44 @@ class EntryController {
             LocalDate date,
             UUID categoryId,
             String counterparty,
-            String description) {
+            String description,
+            UUID payerId,
+            SplitRequest split) {
 
         EntryDetails toDetails() {
-            return new EntryDetails(kind, Money.of(amount, currency), date, categoryId, counterparty, description);
+            return new EntryDetails(
+                    kind,
+                    Money.of(amount, currency),
+                    date,
+                    categoryId,
+                    counterparty,
+                    description,
+                    payerId,
+                    split == null ? null : split.toSplit());
         }
     }
+
+    record SplitRequest(SplitMethod method, Set<UUID> memberIds) {
+
+        Split toSplit() {
+            return new Split(method, memberIds == null ? Set.of() : memberIds);
+        }
+    }
+
+    record SplitResponse(SplitMethod method, List<ShareResponse> shares) {
+
+        static SplitResponse from(Entry entry) {
+            return new SplitResponse(
+                    entry.splitMethod(),
+                    entry.shares().entrySet().stream()
+                            .sorted(Map.Entry.comparingByKey())
+                            .map(share -> new ShareResponse(
+                                    share.getKey(), share.getValue().amount().toPlainString()))
+                            .toList());
+        }
+    }
+
+    record ShareResponse(UUID memberId, String amount) {}
 
     record EntryResponse(
             UUID id,
@@ -91,7 +131,10 @@ class EntryController {
             LocalDate date,
             UUID categoryId,
             String counterparty,
-            String description) {
+            String description,
+            UUID payerId,
+            UUID addedBy,
+            SplitResponse split) {
 
         static EntryResponse from(Entry entry) {
             return new EntryResponse(
@@ -102,7 +145,10 @@ class EntryController {
                     entry.date(),
                     entry.categoryId(),
                     entry.counterparty(),
-                    entry.description());
+                    entry.description(),
+                    entry.payerId(),
+                    entry.addedBy(),
+                    entry.splitMethod() == null ? null : SplitResponse.from(entry));
         }
     }
 

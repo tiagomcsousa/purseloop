@@ -87,6 +87,13 @@ public class Category extends SpaceOwned {
         return archivedAt != null;
     }
 
+    /** A household records no incomes. */
+    public static List<Category> startersForHousehold(UUID spaceId) {
+        return startersFor(spaceId).stream()
+                .filter(category -> category.kind == EXPENSE)
+                .toList();
+    }
+
     public static List<Category> startersFor(UUID spaceId) {
         return List.of(
                 new Category(spaceId, EXPENSE, StarterCategory.HOUSING, CategoryIcon.HOME, CategoryColour.BLUE),
