@@ -141,6 +141,17 @@ describe('Household expenses', () => {
     );
   });
 
+  it.each(['{{x}}', '{{name}}', '{{ name }} & co'])(
+    'show a member called %s as they typed it',
+    async (displayName) => {
+      await start([DINNER], [ANA, CARLA, { ...BRUNO, displayName }]);
+
+      expect(app.text(app.page.querySelector('pl-entry-row'))).toContain(
+        `Paid by ${displayName} · your share €5.00`,
+      );
+    },
+  );
+
   it('start with the user as the payer, everyone in the split and the default currency', async () => {
     await start();
     await openForm();

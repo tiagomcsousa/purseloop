@@ -110,6 +110,7 @@ Texts live in `src/i18n/en.json` and `src/i18n/pt.json` ([ADR-0006](../docs/adr/
 ```
 
 - The app starts in the saved language, otherwise in the browser's. Any `pt-*` is Portuguese, and anything that is not Portuguese or English is English.
+- Values such as names are put into a text once and never searched for placeholders (`SinglePassTranspiler`), because users type them. So a translation cannot contain the key of another one.
 - Transloco changes texts only. To format numbers, currencies and dates, pass the `locale()` signal from `LanguageService` to the Angular pipe. Otherwise the value stays in the `en` format.
 
 ## Ionic
