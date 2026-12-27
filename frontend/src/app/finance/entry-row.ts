@@ -55,14 +55,14 @@ export class EntryRow {
     const name = category ? categoryName(category, t) : '';
     return {
       title: counterparty ?? name,
-      details: (split ? this.payment(t) : [counterparty && name, description])
+      details: (split ? this.payerAndShare(t) : [counterparty && name, description])
         .filter(Boolean)
         .join(' · '),
     };
   }
 
   /** Who paid is left out until the member is known, because they may have joined a moment ago. */
-  private payment(t: Translate): (string | undefined)[] {
+  private payerAndShare(t: Translate): (string | undefined)[] {
     const { payerId, split, currency } = this.entry();
     const name = this.household.nameOf(payerId!);
     const mine = split!.shares.find(({ memberId }) => memberId === this.currentSpace.myId());

@@ -11,7 +11,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** How a household expense is divided, and between whom. */
 public record Split(SplitMethod method, Set<UUID> memberIds) {
 
     public Split {

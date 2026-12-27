@@ -8,7 +8,6 @@ import { Avatar } from '../ui/avatar';
 import { LoadState } from '../ui/load-state';
 import { formatAmount, splitEqually } from './amount';
 
-/** Who paid a household expense, and between whom it is split. */
 @Component({
   imports: [Avatar, IonIcon, LoadState, TranslocoDirective],
   selector: 'pl-split-fields',

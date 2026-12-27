@@ -138,8 +138,8 @@ export class EntryForm {
   protected readonly details = computed<EntryDetails | null>(() => {
     const amount = this.parsedAmount();
     const categoryId = this.categoryId();
-    const payment = this.payment();
-    if (!amount || !categoryId || !payment) return null;
+    const payerAndSplit = this.payerAndSplit();
+    if (!amount || !categoryId || !payerAndSplit) return null;
     return {
       kind: this.kind(),
       amount,
@@ -148,11 +148,11 @@ export class EntryForm {
       categoryId,
       counterparty: this.counterparty() || null,
       description: this.description() || null,
-      ...payment,
+      ...payerAndSplit,
     };
   });
   /** Waits for the current members, because someone it does not know would lose their share. */
-  private readonly payment = computed<Pick<EntryDetails, 'payerId' | 'split'> | null>(() => {
+  private readonly payerAndSplit = computed<Pick<EntryDetails, 'payerId' | 'split'> | null>(() => {
     if (!this.isHousehold) return {};
     const { members } = this.household;
     if (!members.hasValue() || members.isLoading() || !this.memberIds().length) return null;

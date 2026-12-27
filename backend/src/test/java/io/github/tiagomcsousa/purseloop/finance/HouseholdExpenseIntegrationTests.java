@@ -165,6 +165,29 @@ class HouseholdExpenseIntegrationTests {
     }
 
     @Test
+    void changingAnExpenseWhileItIsDeletedNeverFails() throws Exception {
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            for (int i = 0; i < 40; i++) {
+                var added = json(add(ana, Map.of("amount", "10")));
+                var change = expense(Map.of("amount", "20"), ana);
+                var start = new CyclicBarrier(2);
+                var changed = executor.submit(() -> {
+                    start.await();
+                    return ana.put(uri(added), change);
+                });
+                var deleted = executor.submit(() -> {
+                    start.await();
+                    return bruno.delete(uri(added));
+                });
+
+                assertThat(deleted.get()).hasStatus(204);
+                assertThat(changed.get().getResponse().getStatus()).isIn(200, 404);
+            }
+        }
+        assertThat(expenses(ana)).isEmpty();
+    }
+
+    @Test
     void anExpenseNeedsAPayerAndASplitBetweenMembers() {
         var stranger = api.signUp("stranger");
 
@@ -293,6 +316,14 @@ class HouseholdExpenseIntegrationTests {
         assertProblem(person.post(space("/entries"), body), 404, "identity.space.not_found");
         assertProblem(person.put(uri(expense), body), 404, "identity.space.not_found");
         assertProblem(person.delete(uri(expense)), 404, "identity.space.not_found");
+        assertProblem(person.get(space("/summary?period=2026-12")), 404, "identity.space.not_found");
+        assertProblem(
+                person.post(space("/categories"), newCategory("EXPENSE", "Pets")), 404, "identity.space.not_found");
+        assertProblem(
+                person.put(space("/categories/" + groceries), newCategory("EXPENSE", "Pets")),
+                404,
+                "identity.space.not_found");
+        assertProblem(person.delete(space("/categories/" + groceries)), 404, "identity.space.not_found");
         var elsewhere = person.space("/entries/" + expense.get("id").asString());
         assertProblem(person.delete(elsewhere), 404, "finance.entry.not_found");
     }
