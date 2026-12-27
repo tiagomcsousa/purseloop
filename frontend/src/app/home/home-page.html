@@ -4,6 +4,7 @@
   @if (currentSpace.shown()) {
     <main>
       @if (currentSpace.isHousehold()) {
+        <pl-usual-split-notice />
         <div class="month">
           <pl-period-picker [inCard]="true" />
           <pl-summary />

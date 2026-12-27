@@ -64,8 +64,8 @@ const shared = (id: string, amount: string, categoryId: string, shop: string, pa
 const equally = (user: string, bruno: string) => ({
   method: 'EQUAL',
   shares: [
-    { memberId: 'user', amount: user },
-    { memberId: 'bruno', amount: bruno },
+    { memberId: 'user', amount: user, percentage: null },
+    { memberId: 'bruno', amount: bruno, percentage: null },
   ],
 });
 const HOUSEHOLD_EXPENSES = [
@@ -73,7 +73,7 @@ const HOUSEHOLD_EXPENSES = [
   { ...shared('h2', '750.00', 'home', 'Rent', 'user'), split: equally('375.00', '375.00') },
   {
     ...shared('h3', '12.00', 'leisure', 'Cinema', 'bruno'),
-    split: { method: 'EQUAL', shares: [{ memberId: 'bruno', amount: '12.00' }] },
+    split: { method: 'EQUAL', shares: [{ memberId: 'bruno', amount: '12.00', percentage: null }] },
   },
 ];
 
@@ -119,6 +119,10 @@ const MEMBERS = [
   { userId: 'user', displayName: 'Ana', role: 'OWNER' },
   { userId: 'bruno', displayName: 'Bruno', role: 'MEMBER' },
 ];
+const USUAL_SPLIT = {
+  method: 'EQUAL',
+  shares: MEMBERS.map(({ userId }) => ({ memberId: userId, percentage: null })),
+};
 export const INVITATION_LINK = '/invitation#example';
 export const USED_LINK = '/invitation#used';
 
@@ -140,8 +144,8 @@ const ANSWERS: [RegExp, unknown][] = [
 ];
 
 /** Made-up answers, so that the pictures are always the same and nothing is stored. */
-export async function useExampleApi(page: Page): Promise<{ alone: boolean }> {
-  const options = { alone: true };
+export async function useExampleApi(page: Page): Promise<{ alone: boolean; wasReset: boolean }> {
+  const options = { alone: true, wasReset: false };
   await page.route('**/api/**', async (route) => {
     const { pathname } = new URL(route.request().url());
     if (pathname === '/api/households') return route.fulfill({ json: HOUSEHOLD });
@@ -158,6 +162,9 @@ export async function useExampleApi(page: Page): Promise<{ alone: boolean }> {
       return route.request().method() === 'POST'
         ? route.fulfill({ json: { ...created, secret: 'ExAmPlE'.repeat(6) + 'x' } })
         : route.fulfill({ json: [invitation('old', 3), created] });
+    }
+    if (pathname === '/api/spaces/household/usual-split') {
+      return route.fulfill({ json: { ...USUAL_SPLIT, wasReset: options.wasReset } });
     }
     if (pathname === '/api/spaces/household/categories') {
       return route.fulfill({ json: CATEGORIES.filter(({ kind }) => kind === 'EXPENSE') });

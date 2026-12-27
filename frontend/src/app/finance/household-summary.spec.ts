@@ -193,7 +193,7 @@ describe('Household summary', () => {
     app.page.querySelector<HTMLElement>('pl-entry-row button')!.click();
     await app.sheetShows('Household expense');
     (await app.call(`${URL}/members`)).flush(MEMBERS);
-    await app.sheetShows('Split equally');
+    await app.sheetShows('Equally');
     app.type('Amount', '80');
     const save = app.sheet()!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     await vi.waitFor(() => expect(save.disabled).toBe(false));

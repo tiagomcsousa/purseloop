@@ -43,13 +43,7 @@
         }
       </p>
       @if (isHousehold) {
-        <pl-split-fields
-          [amount]="parsedAmount()"
-          [currency]="currency()"
-          [(payerId)]="payerId"
-          [memberIds]="memberIds()"
-          [(toggled)]="toggled"
-        />
+        <pl-split-fields [draft]="split" [currency]="currency()" [(payerId)]="payerId" />
       }
       <pl-date-field [(date)]="date" (otherChosen)="choosingDate.set(true)" />
       <div class="pl-icon-field">

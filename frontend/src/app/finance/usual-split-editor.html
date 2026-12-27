@@ -1,0 +1,20 @@
+<form *transloco="let t" (submit)="$event.preventDefault(); submit()">
+  <pl-sheet-header
+    [title]="t('household.usualSplit.title')"
+    [canGoBack]="inSettings()"
+    (back)="closed.emit()"
+  />
+  <p>{{ t('household.usualSplit.hint') }}</p>
+  <pl-load-state [resource]="household.members" [failure]="t('household.membersFailed')" />
+  @if (household.members.hasValue()) {
+    @if (draft.ready()) {
+      <pl-split-editor [draft]="draft" />
+    } @else {
+      <pl-load-state [resource]="store.resource" [failure]="t('household.usualSplit.loadFailed')" />
+    }
+  }
+  @if (failure(); as failure) {
+    <p class="failure" role="alert">{{ t(failure) }}</p>
+  }
+  <button type="submit" [disabled]="!canSave()">{{ t('settings.save') }}</button>
+</form>

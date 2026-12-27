@@ -1,0 +1,60 @@
+<ng-container *transloco="let t">
+  <div class="methods" role="group" [attr.aria-label]="t('household.split.title')">
+    @for (method of methods(); track method) {
+      <button
+        type="button"
+        [attr.aria-pressed]="draft().method() === method"
+        (click)="draft().choose(method)"
+      >
+        {{ t('household.split.methods.' + method) }}
+      </button>
+    }
+  </div>
+  @for (member of household.shownMembers(); track member.userId) {
+    @if (draft().method() === 'EQUAL') {
+      <button
+        type="button"
+        class="person"
+        role="checkbox"
+        [attr.aria-checked]="isIn(member.userId)"
+        (click)="draft().toggle(member.userId)"
+      >
+        <pl-avatar [name]="member.displayName" />
+        <span>{{ member.displayName }}</span>
+        @if (currency()) {
+          <b>{{ shareOf(member.userId) }}</b>
+        }
+        <i><ion-icon aria-hidden="true" [icon]="tick" /></i>
+      </button>
+    } @else {
+      <label class="person">
+        <pl-avatar [name]="member.displayName" />
+        <span>{{ member.displayName }}</span>
+        @if (currency() && draft().method() === 'PERCENTAGE') {
+          <small>{{ shareOf(member.userId) }}</small>
+        }
+        <input
+          #field
+          inputmode="decimal"
+          autocomplete="off"
+          aria-describedby="pl-split-message"
+          [attr.aria-label]="t('household.split.shareOf', { name: member.displayName })"
+          [value]="draft().fields().get(member.userId) ?? ''"
+          (input)="draft().type(member.userId, field.value)"
+        />
+        <em aria-hidden="true">{{ unit() }}</em>
+      </label>
+    }
+  }
+  <p id="pl-split-message" class="message" role="status">
+    @if (draft().method() === 'EQUAL') {
+      @if (!draft().equalMemberIds().length) {
+        {{ t('household.split.chooseSomeone') }}
+      }
+    } @else if (draft().error(); as error) {
+      {{ t(error) }}
+    } @else if (left(); as left) {
+      {{ t('household.split.' + left.key, { amount: left.amount }) }}
+    }
+  </p>
+</ng-container>

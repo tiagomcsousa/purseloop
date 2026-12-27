@@ -50,7 +50,7 @@ Each direct subpackage of the base package is a module ([ADR-0012](../docs/adr/0
 | Module | Contents |
 |---|---|
 | `identity` | Users, sign-in identities, spaces and memberships, households with their members and invitations, and the API's security. Other modules use `CurrentUser` to get the user's ID and the spaces they can access, `Households` to get the members of a household, and `SpaceOwned` as the base class of their entities. |
-| `finance` | Categories and entries of a space. The starter categories are created the first time they are needed. A household only has expenses, each with a payer and a split. |
+| `finance` | Categories and entries of a space. The starter categories are created the first time they are needed. A household only has expenses, each with a payer and a split, and remembers its usual split. |
 | `shared` | `RetryingTransactions`, which every write goes through ([ADR-0013](../docs/adr/0013-persistence-with-jpa-on-aurora-dsql.md)), `Money` ([ADR-0005](../docs/adr/0005-money-and-time-representation.md)), `Text`, which cleans what a user typed, and the exceptions that become 400 and 404 answers with a code |
 
 ### Space isolation
@@ -61,7 +61,7 @@ Every entity owned by a space extends `SpaceOwned` ([ADR-0003](../docs/adr/0003-
 
 `Invitation` is another one: whoever opens the link is not in the household yet. It is found by the hash of its secret, or by the space in the URL for the owner.
 
-The shares of a household expense (`entry_share`) are only read through their entry, which is filtered.
+The shares of a household expense (`entry_share`) are only read through their entry, and the members of a usual split (`usual_split_member`) through that split. Both are filtered.
 
 URLs of space data start with `/api/spaces/{spaceId}`. A space the user cannot access gives the same 404 as one that does not exist. A user can have several spaces, so queries also use the space from the URL.
 
@@ -91,9 +91,21 @@ Every endpoint except the health check needs an access token. Errors are Problem
 | `POST /api/spaces/{spaceId}/entries` | Adds an entry. Needs a `saveId`, see below. |
 | `PUT /api/spaces/{spaceId}/entries/{id}` | Changes an entry. All fields are replaced, and the last change wins. |
 | `DELETE /api/spaces/{spaceId}/entries/{id}` | Deletes an entry for good |
+| `GET /api/spaces/{spaceId}/usual-split` | Returns the split that new expenses of a household start with, see below |
+| `PUT /api/spaces/{spaceId}/usual-split` | Sets it. For any member. The last change wins. |
 | `GET /api/spaces/{spaceId}/counterparties` | Returns the 500 most recent counterparties for each kind, with the category last used ([ADR-0015](../docs/adr/0015-category-suggestions-in-the-browser.md)) |
 
-**In a household,** an entry also needs a `payerId` and a `split`, such as `{"method": "EQUAL", "memberIds": [...]}`. The answer has them too, with the `amount` of each member's share in `split.shares`, and `addedBy`. The backend calculates the shares: they are rounded down, and what is left over goes to the payer, or to the member in the split who joined first. The payer and everyone in the split must be members. Incomes and income categories are refused. In a personal space, `payerId`, `split` and `addedBy` are `null`.
+**In a household,** an entry also needs a `payerId` and a `split`:
+
+| Method | Sent as |
+|---|---|
+| `EQUAL` | `{"method": "EQUAL", "memberIds": [...]}` |
+| `EXACT` | `{"method": "EXACT", "shares": [{"memberId": ..., "amount": "7.50"}, ...]}`, adding up to the amount of the entry |
+| `PERCENTAGE` | `{"method": "PERCENTAGE", "shares": [{"memberId": ..., "percentage": "60"}, ...]}`, adding up to 100, with up to two decimals |
+
+Whoever has zero is left out. The answer also has `addedBy`, and `split.shares` with the `amount` of each member, and their `percentage` if the split has them. The backend calculates equal shares and percentages: they are rounded down, and what is left over goes to the payer, or to the member in the split who joined first. The payer and everyone in the split must be members. Incomes and income categories are refused. In a personal space, `payerId`, `split` and `addedBy` are `null`.
+
+**The usual split** is sent like the split of an entry, but not by exact amounts. It also needs `householdMemberIds`: every member the user saw, in the split or not. It only counts while the household has exactly these members. After someone joins, the answer is an equal split with `wasReset: true`, until a member sets it again. This way `identity` does not have to tell `finance` who joined, and someone who joins at the same moment is never left out unnoticed.
 
 Amounts are decimal strings, so JavaScript never rounds them. A `period` is a month (`2026-12`) or a year (`2026`).
 
@@ -101,13 +113,14 @@ A `saveId` is a UUID that the client makes once per form. Sending it again chang
 
 | Status | Code | Meaning |
 |---|---|---|
-| 400 | `finance.entry.*`, `finance.category.*`, `finance.period.invalid`, `finance.save_id.invalid`, `identity.household.name_*`, `identity.household.display_name_*`, `money.*` | The request breaks a rule, for example `finance.entry.amount_not_positive` |
+| 400 | `finance.entry.*`, `finance.category.*`, `finance.usual_split.exact_amounts`, `finance.period.invalid`, `finance.save_id.invalid`, `identity.household.name_*`, `identity.household.display_name_*`, `money.*` | The request breaks a rule, for example `finance.entry.amount_not_positive` |
 | 401 | `identity.token.invalid` | The token is missing, expired or not meant for this API |
 | 403 | `identity.user.not_provisioned` | The token is valid, but `GET /api/me` has not been called yet |
 | 403 | `identity.space.owner_only` | Only an owner of the space can do this |
 | 404 | `identity.space.not_found` | The space does not exist, or the user cannot access it |
 | 404 | `identity.household.not_found` | The space is not a household |
 | 404 | `identity.invitation.not_found` | There is no such invitation |
+| 404 | `finance.usual_split.not_in_household` | The space is not a household, so it has no usual split |
 | 404 | `finance.category.not_found`, `finance.entry.not_found` | The space has no such category or entry |
 | 409 | `identity.invitation.already_member`, `identity.invitation.other_household` | The user is already in this household, or in another one |
 | 410 | `identity.invitation.used`, `identity.invitation.cancelled`, `identity.invitation.expired` | The invitation no longer works |
@@ -127,6 +140,7 @@ Tests of the API use `@IntegrationTest` and `TestApi`, which signs up users and 
 - `IdentityIntegrationTests`: sign-in, space isolation and token checks, with tokens signed by a small test issuer.
 - `CategoryIntegrationTests`, `CounterpartyIntegrationTests`, `EntryIntegrationTests` and `SummaryIntegrationTests`: the API of the `finance` module.
 - `HouseholdExpenseIntegrationTests`: household expenses and their shares, also changed in parallel, the household's categories and summary, and that former members and other users have no access.
+- `UsualSplitIntegrationTests`: the usual split, also set in parallel, going back to equal when someone joins, and who can use it.
 - `SpaceFilterIntegrationTests`: the space filter on its own, through test-only endpoints that do not check the space.
 - `HouseholdIntegrationTests`: creating and changing a household, also in parallel, who can see and change it, and that its names are never logged.
 - `InvitationIntegrationTests`: inviting, joining and listing the members, two people or two links at once, who can do what, and that secrets are neither stored nor logged.

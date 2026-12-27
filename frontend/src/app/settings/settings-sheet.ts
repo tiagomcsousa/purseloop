@@ -10,10 +10,14 @@ import {
   lockClosed,
   logOutOutline,
   person,
+  pieChart,
 } from 'ionicons/icons';
 import { AuthService } from '../auth/auth-service';
 import { currencyName, currencyOptions } from '../finance/currency';
 import { errorKey } from '../finance/error-message';
+import { UsualSplitEditor } from '../finance/usual-split-editor';
+import { UsualSplitStore } from '../finance/usual-split-store';
+import { HouseholdStore } from '../household/household-store';
 import { LANGUAGE_NAMES, LANGUAGES } from '../language/language';
 import { LanguageService } from '../language/language-service';
 import { CurrentSpace } from '../space/current-space';
@@ -24,7 +28,7 @@ import { Space } from '../space/me';
 import { CurrencyList } from './currency-list';
 import { NameEditor } from './name-editor';
 
-type Setting = 'currency' | 'name' | 'displayName';
+type Setting = 'currency' | 'name' | 'displayName' | 'usualSplit';
 
 @Component({
   imports: [
@@ -35,6 +39,7 @@ type Setting = 'currency' | 'name' | 'displayName';
     NgTemplateOutlet,
     SheetHeader,
     TranslocoDirective,
+    UsualSplitEditor,
   ],
   selector: 'pl-settings-sheet',
   templateUrl: './settings-sheet.html',
@@ -47,6 +52,8 @@ export class SettingsSheet {
   protected readonly languageCodes = LANGUAGES;
   protected readonly languageNames = LANGUAGE_NAMES;
   protected readonly space = inject(CurrentSpace);
+  protected readonly members = inject(HouseholdStore);
+  protected readonly usualSplit = inject(UsualSplitStore);
   /** The setting whose editor takes the place of the list. */
   protected readonly editing = signal<{ what: Setting; spaceId: string } | null>(null);
   protected readonly editedSpace = computed(() => this.find(this.editing()?.spaceId));
@@ -66,6 +73,7 @@ export class SettingsSheet {
     currency: cash,
     name: home,
     displayName: person,
+    usualSplit: pieChart,
   };
   protected readonly openIcon = chevronForward;
   protected readonly languageIcon = globe;
@@ -78,6 +86,10 @@ export class SettingsSheet {
 
   protected icon(what: Setting): string {
     return this.icons[what];
+  }
+
+  protected isForEveryMember(what: Setting): boolean {
+    return what === 'displayName' || what === 'usualSplit';
   }
 
   protected currencyOf(space: Space): string {

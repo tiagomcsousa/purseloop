@@ -22,7 +22,7 @@ const category = (id: string, starterKey: string) => ({
 });
 const CATEGORIES = [category('food', 'GROCERIES'), category('bills', 'BILLS')];
 const URL = '/api/spaces/household-id';
-const share = (memberId: string, amount: string) => ({ memberId, amount });
+const share = (memberId: string, amount: string) => ({ memberId, amount, percentage: null });
 const DINNER = {
   id: 'e1',
   kind: 'EXPENSE',
@@ -69,6 +69,15 @@ describe('Household expenses', () => {
     });
   }
 
+  async function answerUsualSplit(members: { userId: string }[]): Promise<void> {
+    const shares = members.map(({ userId }) => ({ memberId: userId, percentage: null }));
+    await vi.waitFor(() => {
+      const calls = app.http.match(`${URL}/usual-split`).filter(({ cancelled }) => !cancelled);
+      expect(calls).not.toEqual([]);
+      calls.forEach((call) => call.flush({ method: 'EQUAL', shares, wasReset: false }));
+    });
+  }
+
   async function start(entries: object[] = [], members = [ANA, BRUNO, CARLA]): Promise<void> {
     app.oidc.session = { access: 'access-1', refresh: 'refresh-1' };
     await app.start();
@@ -92,14 +101,15 @@ describe('Household expenses', () => {
     app.click('Expense');
     await app.sheetShows('Household expense');
     await answerMembers(members);
-    await app.sheetShows('Split equally');
+    await answerUsualSplit(members);
+    await app.sheetShows('Equally');
   }
 
   async function openDinner(members = [ANA, BRUNO, CARLA]): Promise<void> {
     app.page.querySelector<HTMLElement>('pl-entry-row button')!.click();
     await app.sheetShows('Household expense');
     await answerMembers(members);
-    await app.sheetShows('Split equally');
+    await app.sheetShows('Equally');
   }
 
   beforeEach(() => {
@@ -264,6 +274,7 @@ describe('Household expenses', () => {
     expect(saveButton().disabled).toBe(true);
     app.clickInSheet('Try again');
     await answerMembers([ANA, BRUNO, CARLA]);
+    await answerUsualSplit([ANA, BRUNO, CARLA]);
     await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
   });
 

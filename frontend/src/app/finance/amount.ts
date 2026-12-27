@@ -9,6 +9,13 @@ const GROUPED_BY_COMMAS = /^(\d{1,3}(?:,\d{3})+)\.(\d*)$/;
 
 /** Amounts stay text from here to the API, because JavaScript numbers would round them (ADR-0005). */
 export function parseAmount(text: string, currency: string): ParsedAmount {
+  const { value, error } = parseDecimal(text, decimalsOf(currency));
+  if (error !== undefined) return { error };
+  return isZero(value) ? { error: 'errors.finance.entry.amount_not_positive' } : { value };
+}
+
+/** Like an amount, but it can be zero. */
+export function parseDecimal(text: string, maxDecimals: number): ParsedAmount {
   const typed = text.replace(/\s/g, '');
   const match = PLAIN.exec(typed) ?? GROUPED_BY_POINTS.exec(typed) ?? GROUPED_BY_COMMAS.exec(typed);
   if (!match || !/\d/.test(typed)) return { error: 'errors.amountInvalid' };
@@ -16,11 +23,12 @@ export function parseAmount(text: string, currency: string): ParsedAmount {
   const whole = match[1].replace(/[.,]/g, '').replace(/^0+(?=\d)/, '') || '0';
   const decimals = match[2] ?? '';
   if (whole.length > MAX_INTEGER_DIGITS) return { error: 'errors.money.amount.too_large' };
-  if (decimals.length > decimalsOf(currency)) {
-    return { error: 'errors.money.amount.too_many_decimals' };
-  }
-  const value = decimals ? `${whole}.${decimals}` : whole;
-  return /[1-9]/.test(value) ? { value } : { error: 'errors.finance.entry.amount_not_positive' };
+  if (decimals.length > maxDecimals) return { error: 'errors.money.amount.too_many_decimals' };
+  return { value: decimals ? `${whole}.${decimals}` : whole };
+}
+
+export function isZero(value: string): boolean {
+  return !/[1-9]/.test(value);
 }
 
 /** The amount as the user would type it: exact, without a symbol. */
@@ -48,7 +56,7 @@ export function formatSigned(value: string, currency: string, locale: string): s
 
 export function signOf(value: string): '−' | '+' | '' {
   if (value.startsWith('-')) return '−';
-  return /[1-9]/.test(value) ? '+' : '';
+  return isZero(value) ? '' : '+';
 }
 
 /** Splits a formatted amount, so that its decimals and symbol can be shown smaller. */
@@ -70,6 +78,11 @@ export function amountParts(
     }));
 }
 
+/** As it is next to an amount in this language. */
+export function currencySymbolIn(currency: string, locale: string): string {
+  return amountParts('0', currency, locale).find(({ isSymbol }) => isSymbol)?.text ?? '';
+}
+
 /** Exact, for decimal strings without a sign. */
 export function subtract(from: string, value: string): string {
   const decimals = mostDecimals([from, value]);
@@ -85,17 +98,34 @@ export function sum(values: string[]): string {
   );
 }
 
-/** As the backend does it: rounded down to the currency's smallest unit, and one share also gets the rest. */
-export function splitEqually(
+/**
+ * As the backend does it: rounded down to the currency's smallest unit, and one share also gets the rest. The weights
+ * are how much of the whole each share is, for example 60 of 100.
+ */
+export function splitByWeight(
   value: string,
   currency: string,
-  count: number,
-): { share: string; withRest: string } {
+  weights: ReadonlyMap<string, string>,
+  whole: string,
+  takesRest?: string,
+): Map<string, string> {
   const decimals = decimalsOf(currency);
   const total = scale(value, decimals);
-  const share = total / BigInt(count);
-  const rest = total - share * BigInt(count);
-  return { share: unscale(share, decimals), withRest: unscale(share + rest, decimals) };
+  const weightDecimals = mostDecimals([whole, ...weights.values()]);
+  const shares = Array.from(weights, ([id, weight]): [string, bigint] => [
+    id,
+    (total * scale(weight, weightDecimals)) / scale(whole, weightDecimals),
+  ]);
+  const rest = shares.reduce((left, [, share]) => left - share, total);
+  return new Map(
+    shares.map(([id, share]) => [id, unscale(id === takesRest ? share + rest : share, decimals)]),
+  );
+}
+
+/** With all the decimals of its currency, for example 7.50. */
+export function withAllDecimals(value: string, currency: string): string {
+  const decimals = decimalsOf(currency);
+  return unscale(scale(value, decimals), decimals);
 }
 
 function mostDecimals(values: string[]): number {
@@ -122,7 +152,14 @@ export function formatShare(share: number, locale: string): string {
   return percent.format(share);
 }
 
-function decimalsOf(currency: string): number {
+export function decimalsOf(currency: string): number {
   return new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
     .maximumFractionDigits!;
+}
+
+/** A percentage from the API, for example 33.33. */
+export function formatPercentage(value: string, locale: string): string {
+  return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2 }).format(
+    Number(value) / 100,
+  );
 }

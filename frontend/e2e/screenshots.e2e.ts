@@ -120,8 +120,16 @@ test('every screen fits and has no errors', async ({ page }, { project }) => {
   await take('household-expense-form');
   await form.getByRole('checkbox', { name: 'Ana' }).click();
   await form.getByRole('checkbox', { name: 'Bruno' }).click();
-  await form.getByRole('alert').scrollIntoViewIfNeeded();
+  await form.getByText('Choose at least one person.').scrollIntoViewIfNeeded();
   await take('household-expense-nobody');
+  await form.getByRole('button', { name: 'Percentages' }).click();
+  await form.getByLabel('Share of Ana').fill('60');
+  await take('household-expense-percentages');
+  await form.getByRole('button', { name: 'Amounts' }).click();
+  await expect(form.getByLabel('Share of Ana')).toHaveValue('6.01');
+  await form.getByLabel('Share of Ana').fill('12');
+  await form.getByText('too much').scrollIntoViewIfNeeded();
+  await take('household-expense-too-much');
   await close(form);
   await page.locator('pl-entry-row').first().click();
   await form.getByText('Added by Ana').scrollIntoViewIfNeeded();
@@ -134,6 +142,20 @@ test('every screen fits and has no errors', async ({ page }, { project }) => {
   await take('settings-household');
   await settings.getByRole('button', { name: 'Your name' }).click();
   await take('settings-name');
+  await settings.getByRole('button', { name: 'Back' }).click();
+  await settings.getByRole('button', { name: 'Usual split' }).click();
+  await settings.getByRole('button', { name: 'Percentages' }).click();
+  await take('settings-usual-split');
+  await close(settings);
+  await section.getByRole('button', { name: 'Personal' }).click();
+  example.wasReset = true;
+  await section.getByRole('button', { name: 'Household' }).click();
+  await expect(page.locator('pl-usual-split-notice')).toContainText('equal again');
+  await take('household-usual-split-reset');
+  await page.getByRole('button', { name: 'Set the usual split' }).click();
+  await expect(page.locator('pl-usual-split-editor')).toBeVisible();
+  await take('usual-split-sheet');
+  await close(page.locator('pl-usual-split-editor'));
 
   await page.goto(INVITATION_LINK);
   await page.getByLabel('Your name').fill('Bruno');

@@ -203,6 +203,76 @@ class HouseholdExpenseIntegrationTests {
     }
 
     @Test
+    void anExpenseCanBeSplitByExactAmounts() {
+        var added = json(add(ana, Map.of("amount", "10", "split", byAmounts(ana, "2.5", bruno, "7.50", carla, "0"))));
+
+        assertThat(added.get("split").get("method").asString()).isEqualTo("EXACT");
+        assertThat(shares(added)).isEqualTo(Map.of(ana.id(), "2.50", bruno.id(), "7.50"));
+        assertThat(percentages(added)).isEmpty();
+        assertThat(expenses(bruno)).containsExactly(added);
+    }
+
+    @Test
+    void anExpenseCanBeSplitByPercentagesAndKeepsThem() {
+        var added =
+                json(add(ana, Map.of("amount", "10", "split", byPercentages(ana, "60", bruno, "40.0", carla, "0"))));
+
+        assertThat(added.get("split").get("method").asString()).isEqualTo("PERCENTAGE");
+        assertThat(shares(added)).isEqualTo(Map.of(ana.id(), "6.00", bruno.id(), "4.00"));
+        assertThat(percentages(added)).isEqualTo(Map.of(ana.id(), "60", bruno.id(), "40"));
+        assertThat(expenses(bruno)).containsExactly(added);
+
+        var changed = json(bruno.put(
+                uri(added), expense(Map.of("amount", "25", "split", byPercentages(ana, "60", bruno, "40")), ana)));
+
+        assertThat(shares(changed)).isEqualTo(Map.of(ana.id(), "15.00", bruno.id(), "10.00"));
+        assertThat(percentages(changed)).isEqualTo(percentages(added));
+
+        var equal = json(bruno.put(uri(added), expense(Map.of("amount", "9"), ana)));
+
+        assertThat(percentages(equal)).isEmpty();
+        assertThat(expenses(ana)).containsExactly(equal);
+    }
+
+    @Test
+    void whatPercentagesLeaveOverGoesToThePayerOrToWhoeverJoinedFirst() {
+        var thirds = byPercentages(carla, "33.34", bruno, "33.33", ana, "33.33");
+        var payerHasShare = json(add(ana, Map.of("amount", "10", "payerId", bruno.id(), "split", thirds)));
+        var payerHasNone = json(add(
+                ana, Map.of("amount", "0.05", "payerId", ana.id(), "split", byPercentages(carla, "50", bruno, "50"))));
+
+        assertThat(shares(payerHasShare)).isEqualTo(Map.of(ana.id(), "3.33", bruno.id(), "3.34", carla.id(), "3.33"));
+        assertThat(shares(payerHasNone)).isEqualTo(Map.of(bruno.id(), "0.03", carla.id(), "0.02"));
+    }
+
+    @Test
+    void aSplitMustAddUpAndOnlyHaveValidShares() {
+        var stranger = api.signUp("stranger");
+        var twice = Map.of(
+                "method",
+                "EXACT",
+                "shares",
+                List.of(Map.of("memberId", ana.id(), "amount", "5"), Map.of("memberId", ana.id(), "amount", "5")));
+
+        assertRefused(byAmounts(ana, "5", bruno, "4.99"), "finance.entry.split_not_adding_up");
+        assertRefused(byAmounts(ana, "5", bruno, "5.01"), "finance.entry.split_not_adding_up");
+        assertRefused(byPercentages(ana, "60", bruno, "39.99"), "finance.entry.split_not_adding_up");
+        assertRefused(byPercentages(ana, "60", bruno, "41"), "finance.entry.split_not_adding_up");
+        assertRefused(byAmounts(ana, "11", bruno, "-1"), "finance.entry.split_share_invalid");
+        assertRefused(byPercentages(ana, "101", bruno, "-1"), "finance.entry.split_share_invalid");
+        assertRefused(byPercentages(ana, "33.333", bruno, "66.667"), "finance.entry.split_share_invalid");
+        assertRefused(byPercentages(ana, "1e999999999", bruno, "1"), "finance.entry.split_share_invalid");
+        assertRefused(byAmounts(ana, "1e999999999", bruno, "1"), "money.amount.too_large");
+        assertRefused(byAmounts(ana, "4.995", bruno, "5.005"), "money.amount.too_many_decimals");
+        assertRefused(twice, "finance.entry.split_share_invalid");
+        assertRefused(byAmounts(ana, "0", bruno, "0"), "finance.entry.split_empty");
+        assertRefused(Map.of("method", "PERCENTAGE"), "finance.entry.split_empty");
+        assertRefused(byAmounts(ana, "5", stranger, "5"), "finance.entry.split_not_member");
+        assertRefused(byPercentages(ana, "50", stranger, "50"), "finance.entry.split_not_member");
+        assertThat(expenses(ana)).isEmpty();
+    }
+
+    @Test
     void aPersonalSpaceHasNoSplits() {
         var body = expense(Map.of("categoryId", ana.category("EXPENSE", "GROCERIES")), ana);
 
@@ -433,6 +503,39 @@ class HouseholdExpenseIntegrationTests {
                 Arrays.stream(people).map(TestApi.Person::id).toList());
     }
 
+    private static Map<String, Object> byAmounts(TestApi.Person one, String first, TestApi.Person two, String second) {
+        return split("EXACT", "amount", Map.of(one, first, two, second));
+    }
+
+    private static Map<String, Object> byAmounts(
+            TestApi.Person one, String first, TestApi.Person two, String second, TestApi.Person three, String third) {
+        return split("EXACT", "amount", Map.of(one, first, two, second, three, third));
+    }
+
+    private static Map<String, Object> byPercentages(
+            TestApi.Person one, String first, TestApi.Person two, String second) {
+        return split("PERCENTAGE", "percentage", Map.of(one, first, two, second));
+    }
+
+    private static Map<String, Object> byPercentages(
+            TestApi.Person one, String first, TestApi.Person two, String second, TestApi.Person three, String third) {
+        return split("PERCENTAGE", "percentage", Map.of(one, first, two, second, three, third));
+    }
+
+    private static Map<String, Object> split(String method, String field, Map<TestApi.Person, String> values) {
+        return Map.of(
+                "method",
+                method,
+                "shares",
+                values.entrySet().stream()
+                        .map(share -> Map.of("memberId", share.getKey().id(), field, share.getValue()))
+                        .toList());
+    }
+
+    private void assertRefused(Map<String, Object> split, String code) {
+        assertProblem(add(ana, Map.of("amount", "10", "split", split)), 400, code);
+    }
+
     private static Map<String, Object> newCategory(String kind, String name) {
         return Map.of("saveId", UUID.randomUUID(), "kind", kind, "name", name, "icon", "HOME", "colour", "RED");
     }
@@ -444,6 +547,16 @@ class HouseholdExpenseIntegrationTests {
                 .collect(Collectors.toMap(
                         share -> share.get("memberId").asString(),
                         share -> share.get("amount").asString()));
+    }
+
+    private static Map<String, String> percentages(JsonNode expense) {
+        return expense.get("split")
+                .get("shares")
+                .valueStream()
+                .filter(share -> !share.get("percentage").isNull())
+                .collect(Collectors.toMap(
+                        share -> share.get("memberId").asString(),
+                        share -> share.get("percentage").asString()));
     }
 
     private static BigDecimal sumOfShares(JsonNode expense) {

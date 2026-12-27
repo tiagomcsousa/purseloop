@@ -17,6 +17,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.MapKeyColumn;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -109,8 +110,10 @@ public class Entry extends SpaceOwned {
         changeDetails(details, category);
         this.payerId = details.payerId();
         this.splitMethod = details.split().method();
+        var percentages = details.split().percentages();
         shares.keySet().retainAll(newShares.keySet());
-        newShares.forEach((member, amount) -> shares.put(member, new EntryShare(spaceId(), amount)));
+        newShares.forEach(
+                (member, amount) -> shares.put(member, new EntryShare(spaceId(), amount, percentages.get(member))));
     }
 
     private void changeDetails(EntryDetails details, Category category) {
@@ -176,5 +179,13 @@ public class Entry extends SpaceOwned {
         return shares.entrySet().stream()
                 .collect(Collectors.toUnmodifiableMap(
                         Map.Entry::getKey, share -> new Money(share.getValue().amount(), money.currency())));
+    }
+
+    /** Empty unless the split is by percentages. */
+    public Map<UUID, BigDecimal> percentages() {
+        return shares.entrySet().stream()
+                .filter(share -> share.getValue().percentage() != null)
+                .collect(Collectors.toUnmodifiableMap(
+                        Map.Entry::getKey, share -> share.getValue().percentage()));
     }
 }

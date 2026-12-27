@@ -14,7 +14,7 @@ Each step is one pull request and works from the database to the screen. The pro
 | 4 ✅ | **Invite and join** with a link, and see the members | 3 |
 | 5 ✅ | **Household expenses:** add, change and delete, split equally, with the household's own categories | 4 |
 | 6 ✅ | **Household summary:** the month or year with the donut, and filtering by category | 5 |
-| 7 | **Other splits:** exact amounts, percentages and the usual split | 5 |
+| 7 ✅ | **Other splits:** exact amounts, percentages and the usual split | 5 |
 | 8 | **To settle:** what each member still has to pay, and transfers between members | 5 |
 | 9 | **Shared account:** expenses paid from it, and transfers to and from it | 8 |
 | 10 | **Shares in the personal space:** in the list and in the summary | 8 |
@@ -42,7 +42,7 @@ Steps 3 to 14 are the tickets [#53](https://github.com/tiagomcsousa/purseloop/is
 - **A household expense has one payer:** a member, or the shared account.
 - **Three ways to split:** equally (the default), by exact amounts or by percentages. Members can be left out.
 - **Shares always add up to the expense.** Shares are rounded down to the cent, and what is left over goes to the payer, or to the member in the split who joined first if the payer has no share. €10 between three is €3.34 for the payer and €3.33 for each of the others.
-- **The household remembers its usual split,** such as 60/40. Any member can change it. It only fills in new expenses, and goes back to equal, with a notice, when someone joins or leaves.
+- **The household remembers its usual split,** such as 60/40. Any member can change it. It only fills in new expenses, and goes back to equal, with a notice, when someone joins or leaves. The notice stays for everyone until any member sets the usual split or keeps it equal. It has no exact amounts, because there is no total yet.
 - **An expense keeps how it was split,** not only the shares. Otherwise a 60/40 split would open again as two amounts.
 - **The household has its own categories,** starting with the built-in expense categories. Any member can change them. It records no incomes.
 
@@ -106,6 +106,7 @@ This is the result of a design round with prototypes, which are not published.
 - **Two members act at the same time.** Adding an expense for someone who is leaving must fail or make the leaving fail. Aurora DSQL only detects conflicts between writes to the same rows, so both must touch a common one.
 - **Joining twice at once** must not put a user in two households, or let two people use one link.
 - **The invitation link is a secret.** Only a hash of it is stored, and it is never logged or sent in the path or query of a request. Neither are display names.
+- **The usual split must stay equal** after someone joins and then leaves. It remembers the members it was set for and only counts while they are the same, so without a rule in step 12 the old one would come back.
 - **`finance` still depends on `identity`,** never the other way round. Members and invitations belong to `identity`, and `identity` cannot ask `finance` whether something is left to settle. Step 12 settles how leaving checks it.
 - **A built-in category the household renamed** needs a rule for the name it has in the personal summary. Step 10 settles it.
 - **The access token has no name.** The browser prefills the display name from the ID token, where it may be missing.
