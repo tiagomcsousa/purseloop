@@ -53,7 +53,11 @@ describe('Category suggestions', () => {
   async function openForm(button = 'Expense'): Promise<void> {
     await app.startSignedIn();
     (await app.call('/api/spaces/space-id/categories')).flush(CATEGORIES);
-    (await app.call(`${ENTRIES}?period=2026-12`)).flush({ entries: [], nextCursor: null });
+    (await app.call(`${ENTRIES}?period=2026-12`)).flush({
+      entries: [],
+      transfers: [],
+      nextCursor: null,
+    });
     app.click(button);
     await app.sheetShows(button === 'Expense' ? 'Groceries' : 'Salary');
   }

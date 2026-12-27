@@ -9,11 +9,14 @@ import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryPage;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryRepository;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.Period;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.SaveId;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.TransferRepository;
 import io.github.tiagomcsousa.purseloop.identity.Households;
 import io.github.tiagomcsousa.purseloop.shared.BrokenRuleException;
 import io.github.tiagomcsousa.purseloop.shared.NotFoundException;
 import io.github.tiagomcsousa.purseloop.shared.RetryingTransactions;
+import java.util.List;
 import java.util.UUID;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -22,16 +25,19 @@ public class EntryService {
     private static final int LARGEST_PAGE = 500;
 
     private final EntryRepository entries;
+    private final TransferRepository transfers;
     private final CategoryRepository categories;
     private final Households households;
     private final RetryingTransactions transactions;
 
     EntryService(
             EntryRepository entries,
+            TransferRepository transfers,
             CategoryRepository categories,
             Households households,
             RetryingTransactions transactions) {
         this.entries = entries;
+        this.transfers = transfers;
         this.categories = categories;
         this.households = households;
         this.transactions = transactions;
@@ -41,7 +47,16 @@ public class EntryService {
         if (size < 1 || size > LARGEST_PAGE) {
             throw new BrokenRuleException("finance.entry.page_size_invalid");
         }
-        return entries.findPage(spaceId, period, categoryId, cursor, size);
+        var after = cursor == null ? EntryCursor.startOf(period) : cursor;
+        var limit = Limit.of(size + 1);
+        return EntryPage.firstOf(
+                entries.findAfter(
+                        spaceId, period.firstDay(), period.lastDay(), categoryId, after.date(), after.id(), limit),
+                categoryId != null
+                        ? List.of()
+                        : transfers.findAfter(
+                                spaceId, period.firstDay(), period.lastDay(), after.date(), after.id(), limit),
+                size);
     }
 
     public Entry add(UUID spaceId, UUID userId, SaveId saveId, EntryDetails details) {

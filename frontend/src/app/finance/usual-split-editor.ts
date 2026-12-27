@@ -17,6 +17,7 @@ import { SheetHeader } from '../ui/sheet-header';
 import { Sheets } from '../ui/sheets';
 import { Toasts } from '../ui/toasts';
 import { errorKey } from './error-message';
+import { keepFirst } from './keep-first';
 import { SplitDraft } from './split-draft';
 import { SplitEditor } from './split-editor';
 import { UsualSplitStore } from './usual-split-store';
@@ -37,7 +38,7 @@ export class UsualSplitEditor {
   protected readonly store = inject(UsualSplitStore);
   protected readonly draft = new SplitDraft({
     members: this.household.shownMembers,
-    start: this.store.keepFirst(),
+    start: keepFirst(this.store.resource, this.store.value),
     locale: inject(LanguageService).locale,
   });
   protected readonly saving = signal(false);

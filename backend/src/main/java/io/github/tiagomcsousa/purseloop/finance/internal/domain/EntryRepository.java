@@ -19,17 +19,6 @@ public interface EntryRepository extends Repository<Entry, UUID> {
     Optional<Entry> findBySaveIdAndSpaceId(UUID saveId, UUID spaceId);
 
     /** Newest first. IDs are UUIDv7, so they follow the order of creation. */
-    default EntryPage findPage(UUID spaceId, Period period, UUID categoryId, EntryCursor cursor, int size) {
-        var after = cursor == null ? EntryCursor.startOf(period) : cursor;
-        var found = findAfter(
-                spaceId, period.firstDay(), period.lastDay(), categoryId, after.date(), after.id(), Limit.of(size + 1));
-        if (found.size() <= size) {
-            return new EntryPage(found, null);
-        }
-        var page = found.subList(0, size);
-        return new EntryPage(page, EntryCursor.at(page.getLast()));
-    }
-
     @Query("""
             select e from Entry e
             where e.spaceId = :spaceId and e.date between :firstDay and :lastDay
@@ -54,6 +43,24 @@ public interface EntryRepository extends Repository<Entry, UUID> {
             group by e.kind, e.categoryId, e.money.currency
             """)
     List<CategoryTotal> totalsByCategory(UUID spaceId, LocalDate firstDay, LocalDate lastDay);
+
+    @Query("""
+            select new io.github.tiagomcsousa.purseloop.finance.internal.domain.MemberTotal(
+                e.payerId, e.money.currency, sum(e.money.amount))
+            from Entry e
+            where e.spaceId = :spaceId and e.payerId is not null
+            group by e.payerId, e.money.currency
+            """)
+    List<MemberTotal> totalsPaid(UUID spaceId);
+
+    @Query("""
+            select new io.github.tiagomcsousa.purseloop.finance.internal.domain.MemberTotal(
+                key(s), e.money.currency, sum(s.amount))
+            from Entry e join e.shares s
+            where e.spaceId = :spaceId
+            group by key(s), e.money.currency
+            """)
+    List<MemberTotal> totalsOfShares(UUID spaceId);
 
     /** The latest entry of each counterparty, most recently added first. */
     @Query("""

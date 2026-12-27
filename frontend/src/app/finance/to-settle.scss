@@ -1,0 +1,45 @@
+:host {
+  --ion-color-primary: #fff;
+
+  display: block;
+}
+
+section {
+  container-type: inline-size;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 118px;
+  margin-bottom: 14px;
+  text-align: center;
+}
+
+p {
+  max-width: 100%;
+  margin: 0;
+  font-size: 16px;
+  color: #ffffffd9;
+  overflow-wrap: anywhere;
+}
+
+/* Shrinks with the number of characters, so that any amount fits on a phone. */
+strong {
+  font-size: min(50px, 165cqw / var(--length));
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.also {
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.done {
+  font-size: 30px;
+}
+
+ion-icon {
+  font-size: 56px;
+  color: var(--pl-color-income);
+}

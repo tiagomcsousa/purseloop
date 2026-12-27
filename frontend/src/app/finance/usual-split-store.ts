@@ -1,5 +1,5 @@
 import { HttpClient, httpResource } from '@angular/common/http';
-import { computed, inject, Injectable, linkedSignal, Signal } from '@angular/core';
+import { computed, inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { HouseholdStore } from '../household/household-store';
 import { LanguageService } from '../language/language-service';
@@ -21,14 +21,6 @@ export class UsualSplitStore {
   private readonly locale = inject(LanguageService).locale;
   readonly resource = httpResource<UsualSplit>(() => this.household.url('/usual-split'));
   readonly value = computed(() => (this.resource.hasValue() ? this.resource.value() : undefined));
-
-  /** The first one loaded from now on, so that a later one does not replace what the user is editing. */
-  keepFirst(): Signal<UsualSplit | undefined> {
-    return linkedSignal<UsualSplit | undefined, UsualSplit | undefined>({
-      source: () => (this.resource.isLoading() ? undefined : this.value()),
-      computation: (loaded, previous) => previous?.value ?? loaded,
-    }).asReadonly();
-  }
 
   async loadLatest(): Promise<UsualSplit> {
     const latest = await firstValueFrom(

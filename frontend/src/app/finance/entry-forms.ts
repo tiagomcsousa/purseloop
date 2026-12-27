@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { Sheets } from '../ui/sheets';
 import { EntryKind } from './category';
 import { Entry } from './entry';
+import { Transfer } from './settling';
 
 @Injectable({ providedIn: 'root' })
 export class EntryForms {
@@ -12,6 +13,14 @@ export class EntryForms {
       inputs: { entry },
       sidePanel: true,
     });
+  }
+
+  settle(transfer?: Transfer): void {
+    void this.sheets.open(
+      transfer ? 'household.transfer.title' : 'household.settling.settleUp',
+      () => import('./settle-sheet').then((m) => m.SettleSheet),
+      { inputs: { transfer }, sidePanel: true },
+    );
   }
 
   add(startKind: EntryKind): void {

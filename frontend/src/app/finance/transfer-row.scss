@@ -1,0 +1,18 @@
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  border: 2px dashed var(--pl-color-line);
+  border-radius: 15px;
+  font-size: 20px;
+  color: var(--pl-color-muted);
+}
+
+strong,
+.amount {
+  font-weight: 500;
+  color: var(--pl-color-muted);
+}

@@ -77,6 +77,30 @@ const HOUSEHOLD_EXPENSES = [
   },
 ];
 
+const TRANSFERS = [
+  {
+    id: 'h0',
+    fromId: 'bruno',
+    toId: 'user',
+    amount: '300.00',
+    currency: 'EUR',
+    date: new Date().toISOString().slice(0, 10),
+    addedBy: 'bruno',
+  },
+];
+const positions = (currency: string, user: string, bruno: string, suggested: object) => ({
+  currency,
+  positions: [
+    { memberId: 'user', amount: user },
+    { memberId: 'bruno', amount: bruno },
+  ],
+  suggestedTransfers: [suggested],
+});
+const TO_SETTLE = [
+  positions('EUR', '33.78', '-33.78', { fromId: 'bruno', toId: 'user', amount: '33.78' }),
+  positions('GBP', '-12.00', '12.00', { fromId: 'user', toId: 'bruno', amount: '12.00' }),
+];
+
 const HOUSEHOLD_SUMMARY = {
   totals: [
     { currency: 'EUR', spent: '960.35', earned: '0.00' },
@@ -138,6 +162,7 @@ const ANSWERS: [RegExp, unknown][] = [
         entry('e1', 'EXPENSE', '58.95', 'food', 'Supermarket'),
         entry('e2', 'INCOME', '1950.00', 'salary', 'Work'),
       ],
+      transfers: [],
       nextCursor: null,
     },
   ],
@@ -171,7 +196,11 @@ export async function useExampleApi(page: Page): Promise<{ alone: boolean; wasRe
     }
     if (pathname === '/api/spaces/household/entries') {
       const entries = options.alone ? [] : HOUSEHOLD_EXPENSES;
-      return route.fulfill({ json: { entries, nextCursor: null } });
+      const transfers = options.alone ? [] : TRANSFERS;
+      return route.fulfill({ json: { entries, transfers, nextCursor: null } });
+    }
+    if (pathname === '/api/spaces/household/positions') {
+      return route.fulfill({ json: options.alone ? [] : TO_SETTLE });
     }
     if (pathname === '/api/spaces/household/summary') {
       const nothing = { totals: [], categories: [] };

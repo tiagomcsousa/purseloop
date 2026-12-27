@@ -1,4 +1,5 @@
 import { EntryKind } from './category';
+import { Transfer } from './settling';
 
 interface EntryFields {
   kind: EntryKind;
@@ -39,7 +40,9 @@ export interface Entry extends EntryFields {
   split: { method: SplitMethod; shares: Share[] } | null;
 }
 
+/** Transfers share the order and the pages of the entries, newest first. */
 export interface EntryPage {
   entries: Entry[];
+  transfers: Transfer[];
   nextCursor: string | null;
 }

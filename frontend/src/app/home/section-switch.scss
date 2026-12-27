@@ -29,3 +29,13 @@ button {
   color: #123440;
   background: #fff;
 }
+
+i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-left: 4px;
+  border-radius: 50%;
+  vertical-align: middle;
+  background: var(--pl-color-accent);
+}

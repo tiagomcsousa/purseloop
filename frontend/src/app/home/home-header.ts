@@ -1,11 +1,20 @@
-import { Component, inject, output } from '@angular/core';
+import { Component, computed, inject, output } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { add, arrowDown, downloadOutline, pricetags, settingsOutline } from 'ionicons/icons';
+import {
+  add,
+  arrowDown,
+  downloadOutline,
+  pricetags,
+  settingsOutline,
+  swapHorizontal,
+} from 'ionicons/icons';
 import { EntryForms } from '../finance/entry-forms';
 import { PeriodPicker } from '../finance/period-picker';
+import { SettlingStore } from '../finance/settling-store';
 import { Summary } from '../finance/summary';
-import { HouseholdMembers } from '../household/household-members';
+import { ToSettle } from '../finance/to-settle';
+import { HouseholdStore } from '../household/household-store';
 import { CurrentSpace } from '../space/current-space';
 import { RoundButton } from '../ui/round-button';
 import { Sheets } from '../ui/sheets';
@@ -14,12 +23,12 @@ import { SectionSwitch } from './section-switch';
 
 @Component({
   imports: [
-    HouseholdMembers,
     IonIcon,
     PeriodPicker,
     RoundButton,
     SectionSwitch,
     Summary,
+    ToSettle,
     TranslocoDirective,
     Visibility,
   ],
@@ -35,10 +44,15 @@ export class HomeHeader {
   protected readonly household = this.currentSpace.household;
   protected readonly isHousehold = this.currentSpace.isHousehold;
   protected readonly shown = this.currentSpace.shown;
+  protected readonly settling = inject(SettlingStore);
+  private readonly members = inject(HouseholdStore).shownMembers;
+  /** A transfer needs two people. */
+  protected readonly canSettle = computed(() => this.isHousehold() && this.members().length > 1);
   protected readonly settingsIcon = settingsOutline;
   protected readonly expenseIcon = add;
   protected readonly incomeIcon = arrowDown;
   protected readonly categoriesIcon = pricetags;
+  protected readonly settleIcon = swapHorizontal;
   protected readonly exportIcon = downloadOutline;
   private readonly sheets = inject(Sheets);
 

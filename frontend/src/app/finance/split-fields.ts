@@ -1,14 +1,14 @@
 import { Component, inject, input, model } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { HouseholdStore } from '../household/household-store';
-import { Avatar } from '../ui/avatar';
 import { LoadState } from '../ui/load-state';
+import { MemberPicker } from './member-picker';
 import { SplitDraft } from './split-draft';
 import { SplitEditor } from './split-editor';
 import { UsualSplitStore } from './usual-split-store';
 
 @Component({
-  imports: [Avatar, LoadState, SplitEditor, TranslocoDirective],
+  imports: [LoadState, MemberPicker, SplitEditor, TranslocoDirective],
   selector: 'pl-split-fields',
   templateUrl: './split-fields.html',
   styleUrl: './split-fields.scss',

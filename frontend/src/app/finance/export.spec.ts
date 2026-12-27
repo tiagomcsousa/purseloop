@@ -52,7 +52,7 @@ describe('Export', () => {
     entries: object[],
     nextCursor: string | null = null,
   ): Promise<void> {
-    (await app.call(`${ENTRIES}?${query}`)).flush({ entries, nextCursor });
+    (await app.call(`${ENTRIES}?${query}`)).flush({ entries, transfers: [], nextCursor });
   }
 
   async function open(label = 'Export'): Promise<void> {

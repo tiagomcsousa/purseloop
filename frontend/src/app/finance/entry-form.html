@@ -62,19 +62,19 @@
       @if (addedBy(); as name) {
         <p class="added-by">{{ t('household.expense.addedBy', { name }) }}</p>
       }
-      @if (failure(); as failure) {
+      @if (saving.failure(); as failure) {
         <p class="failure" role="alert">{{ t(failure) }}</p>
       }
-      @if (confirming()) {
+      @if (saving.confirming()) {
         <pl-confirmation
           [question]="t('entries.confirmDelete')"
           [action]="t('entries.yesDelete')"
-          [busy]="saving()"
+          [busy]="saving.busy()"
           (confirmed)="remove()"
           (cancelled)="keep()"
         />
       } @else {
-        <button class="save" type="submit" [disabled]="!details() || saving()">
+        <button class="save" type="submit" [disabled]="!details() || saving.busy()">
           {{ t(entry() ? 'entries.save' : 'entries.addAmount') }} {{ amountToSave() }}
         </button>
         @if (entry()) {
@@ -82,8 +82,8 @@
             #deleteButton
             class="delete"
             type="button"
-            [disabled]="saving()"
-            (click)="confirming.set(true)"
+            [disabled]="saving.busy()"
+            (click)="saving.confirming.set(true)"
           >
             {{ t('entries.delete') }}
           </button>

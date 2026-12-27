@@ -52,11 +52,11 @@ describe('Household expenses', () => {
       app.text(row).includes(name),
     )!;
   const payerButton = (name: string) =>
-    Array.from(app.sheet()!.querySelectorAll<HTMLElement>('.payers button')).find((button) =>
+    Array.from(app.sheet()!.querySelectorAll<HTMLElement>('.people button')).find((button) =>
       app.text(button).includes(name),
     )!;
   const payer = () =>
-    app.text(app.sheet()!.querySelector('.payers [aria-pressed="true"] span')).trim();
+    app.text(app.sheet()!.querySelector('.people [aria-pressed="true"] span')).trim();
   const request = (method: string, url: string) =>
     vi.waitFor(() => app.http.expectOne({ method, url }));
 
@@ -168,6 +168,7 @@ describe('Household expenses', () => {
     await app.toasts('Expense added');
     (await app.call(`${URL}/entries?period=2026-12`)).flush({
       entries: [DINNER],
+      transfers: [],
       nextCursor: null,
     });
     await app.shows('Mercado Azul');
@@ -239,7 +240,11 @@ describe('Household expenses', () => {
       status: 204,
       statusText: 'No Content',
     });
-    (await app.call(`${URL}/entries?period=2026-12`)).flush({ entries: [], nextCursor: null });
+    (await app.call(`${URL}/entries?period=2026-12`)).flush({
+      entries: [],
+      transfers: [],
+      nextCursor: null,
+    });
     await app.shows('Nothing here yet.');
   });
 
@@ -340,6 +345,7 @@ describe('Household expenses', () => {
 
     (await app.call('/api/spaces/space-id/entries?period=2026-12')).flush({
       entries: [{ ...DINNER, counterparty: 'Cinema', payerId: null, addedBy: null, split: null }],
+      transfers: [],
       nextCursor: null,
     });
     (await app.call('/api/spaces/space-id/categories')).flush(CATEGORIES);

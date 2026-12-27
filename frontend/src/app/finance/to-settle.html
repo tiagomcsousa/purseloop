@@ -1,0 +1,20 @@
+<ng-container *transloco="let t">
+  <section [attr.aria-label]="t('household.settling.title')">
+    <pl-load-state [resource]="store.resource" [failure]="t('household.settling.loadFailed')" />
+    @if (store.value()) {
+      @for (each of headlines(); track each.currency; let first = $first) {
+        @let amount = store.amountOf(each);
+        @if (first) {
+          <p>{{ store.describe(each, t) }}</p>
+          <strong [style.--length]="amount.length">{{ amount }}</strong>
+        } @else {
+          <p class="also">{{ store.describe(each, t) }} {{ amount }}</p>
+        }
+      } @empty {
+        <ion-icon aria-hidden="true" [icon]="doneIcon" />
+        <strong class="done">{{ t('household.settling.allSettled') }}</strong>
+      }
+    }
+  </section>
+  <pl-household-members [notes]="notes(t)" />
+</ng-container>

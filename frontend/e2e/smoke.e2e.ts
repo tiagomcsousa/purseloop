@@ -118,6 +118,30 @@ test('entries and a household with two members reach the database', async ({ bro
   await form.getByRole('button', { name: 'Close' }).click();
   await expect(form).toBeHidden();
 
+  const toSettle = page.locator('pl-to-settle');
+  await expect(toSettle).toContainText('You owe Bruno');
+  await expect(toSettle).toContainText('€6.00 to pay');
+  await page.locator('pl-round-button').getByRole('button', { name: 'Settle up' }).click();
+  const settling = page.locator('pl-settle-sheet');
+  await expect(settling.getByLabel('Amount', { exact: true })).toHaveValue('6.00');
+  await expect(settling.getByRole('status')).toContainText('All settled');
+  await settling.getByLabel('Amount', { exact: true }).fill('2');
+  await expect(settling.getByRole('status')).toContainText('You owe Bruno €4.00');
+  await settling.getByRole('button', { name: 'Record €' }).click();
+  await expect(settling).toBeHidden();
+  await expect(toSettle).toContainText('€4.00 to pay');
+  await page.reload();
+  await expect(page.getByLabel('Something is left to settle')).toBeVisible();
+  await page.getByRole('button', { name: 'Household' }).click();
+  const transfer = page.locator('pl-transfer-row');
+  await expect(transfer).toContainText('You paid Bruno');
+  await expect(summary).toContainText('Spent together €10.01');
+  await transfer.click();
+  await settling.getByLabel('Amount', { exact: true }).fill('6');
+  await settling.getByRole('button', { name: 'Save €' }).click();
+  await expect(settling).toBeHidden();
+  await expect(toSettle).toContainText('All settled');
+
   await page.getByRole('button', { name: 'Settings' }).click();
   const settings = page.locator('pl-settings-sheet');
   await settings.getByRole('button', { name: 'Usual split' }).click();

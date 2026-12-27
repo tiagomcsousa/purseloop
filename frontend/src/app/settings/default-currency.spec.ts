@@ -45,7 +45,11 @@ describe('The default currency', () => {
     await app.start();
     (await app.call('/api/me')).flush({ ...ME, spaces: [{ ...ME.spaces[0], ...space }] });
     (await app.call(`${SPACE}/categories`)).flush(CATEGORIES);
-    (await app.call(`${SPACE}/entries?period=2026-12`)).flush({ entries: [], nextCursor: null });
+    (await app.call(`${SPACE}/entries?period=2026-12`)).flush({
+      entries: [],
+      transfers: [],
+      nextCursor: null,
+    });
     (await app.call(`${SPACE}/summary?period=2026-12`)).flush(SUMMARY);
     await app.shows('Nothing here yet.');
   }

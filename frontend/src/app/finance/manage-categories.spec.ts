@@ -298,6 +298,7 @@ describe('Managing categories', () => {
           split: null,
         },
       ],
+      transfers: [],
       nextCursor: null,
     });
     await app.shows('Pets');

@@ -89,7 +89,7 @@ export function subtract(from: string, value: string): string {
   return unscale(scale(from, decimals) - scale(value, decimals), decimals);
 }
 
-/** Exact, for decimal strings without a sign. */
+/** Exact, for decimal strings, also below zero. */
 export function sum(values: string[]): string {
   const decimals = mostDecimals(values);
   return unscale(

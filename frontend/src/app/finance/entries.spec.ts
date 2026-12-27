@@ -25,7 +25,11 @@ describe('Entries', () => {
   let app: AppHarness;
 
   const list = (period: string) => app.call(`${ENTRIES}?period=${period}`);
-  const page = (entries: object[], nextCursor: string | null = null) => ({ entries, nextCursor });
+  const page = (entries: object[], nextCursor: string | null = null) => ({
+    entries,
+    transfers: [],
+    nextCursor,
+  });
   const saves = (http: HttpTestingController) =>
     http.match(({ method, url }) => method === 'POST' && url === ENTRIES);
   const save = () => vi.waitFor(() => app.http.expectOne({ method: 'POST', url: ENTRIES }));

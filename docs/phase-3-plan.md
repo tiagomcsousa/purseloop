@@ -15,7 +15,7 @@ Each step is one pull request and works from the database to the screen. The pro
 | 5 ✅ | **Household expenses:** add, change and delete, split equally, with the household's own categories | 4 |
 | 6 ✅ | **Household summary:** the month or year with the donut, and filtering by category | 5 |
 | 7 ✅ | **Other splits:** exact amounts, percentages and the usual split | 5 |
-| 8 | **To settle:** what each member still has to pay, and transfers between members | 5 |
+| 8 ✅ | **To settle:** what each member still has to pay, and transfers between members | 5 |
 | 9 | **Shared account:** expenses paid from it, and transfers to and from it | 8 |
 | 10 | **Shares in the personal space:** in the list and in the summary | 8 |
 | 11 | **Share with household:** the switch in the personal expense form, also for an expense already recorded | 7, 9, 10 |
@@ -65,9 +65,11 @@ Steps 3 to 14 are the tickets [#53](https://github.com/tiagomcsousa/purseloop/is
 | On screen | English | Portuguese |
 |---|---|---|
 | Section title | To settle | Por acertar |
-| Between members | Bruno owes you €25 | O Bruno deve-lhe 25 € |
+| Between members | Bruno owes you €25 | Bruno deve-lhe 25 € |
 | Button | Settle up | Acertar contas |
 | Nothing left | All settled | Contas acertadas |
+
+  In Portuguese, names have no article ("Bruno", not "O Bruno"), because the app does not know a member's gender.
 
 ### On screen
 

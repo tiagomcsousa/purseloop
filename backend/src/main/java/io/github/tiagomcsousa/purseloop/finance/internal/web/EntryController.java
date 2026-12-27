@@ -145,11 +145,12 @@ class EntryController {
         }
     }
 
-    record EntryPageResponse(List<EntryResponse> entries, String nextCursor) {
+    record EntryPageResponse(List<EntryResponse> entries, List<TransferResponse> transfers, String nextCursor) {
 
         static EntryPageResponse from(EntryPage page) {
             return new EntryPageResponse(
                     page.entries().stream().map(EntryResponse::from).toList(),
+                    page.transfers().stream().map(TransferResponse::from).toList(),
                     page.nextCursor() == null ? null : page.nextCursor().toString());
         }
     }

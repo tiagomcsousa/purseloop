@@ -13,7 +13,7 @@
   @if (space() && isHousehold()) {
     <h1>{{ t('household.title') }}</h1>
     @if (household()) {
-      <pl-household-members />
+      <pl-to-settle />
     }
   } @else if (space()) {
     <pl-period-picker />
@@ -24,6 +24,15 @@
       <pl-round-button class="main" [icon]="expenseIcon" (click)="forms.add('EXPENSE')">
         {{ t('entries.kind.EXPENSE') }}
       </pl-round-button>
+      @if (canSettle()) {
+        <pl-round-button
+          [class.settle]="settling.isUnsettled()"
+          [icon]="settleIcon"
+          (click)="forms.settle()"
+        >
+          {{ t('household.settling.settleUp') }}
+        </pl-round-button>
+      }
       @if (!isHousehold()) {
         <pl-round-button class="income" [icon]="incomeIcon" (click)="forms.add('INCOME')">
           {{ t('entries.kind.INCOME') }}

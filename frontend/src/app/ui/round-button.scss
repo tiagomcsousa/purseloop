@@ -49,3 +49,12 @@ button:hover span {
 :host(.main) button:hover span {
   background: #ffffffd9;
 }
+
+:host(.settle) span {
+  color: var(--pl-color-accent-text);
+  background: var(--pl-color-accent);
+}
+
+:host(.settle) button:hover span {
+  background: #ffc98c;
+}

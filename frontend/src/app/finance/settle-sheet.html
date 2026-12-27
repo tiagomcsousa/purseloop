@@ -1,0 +1,119 @@
+<form *transloco="let t" (submit)="$event.preventDefault(); save()">
+  <div class="pl-hero">
+    <pl-sheet-header
+      [title]="t(transfer() ? 'household.transfer.title' : 'household.settling.settleUp')"
+    />
+    @if (ready()) {
+      <pl-amount-field [(amount)]="amount" [(currency)]="currency" />
+      <div class="way">
+        <pl-avatar [name]="store.nameOf(fromId(), t)" />
+        <span>{{ store.nameOf(fromId(), t) }}</span>
+        <ion-icon role="img" [attr.aria-label]="t('household.transfer.pays')" [icon]="arrowIcon" />
+        <pl-avatar [name]="store.nameOf(toId(), t)" />
+        <span>{{ store.nameOf(toId(), t) }}</span>
+      </div>
+    }
+  </div>
+
+  @if (ready()) {
+    <div class="body" [class.choosing]="choosingDate()">
+      @if (choosingDate()) {
+        <pl-day-calendar
+          role="dialog"
+          [attr.aria-label]="t('entries.chooseDay')"
+          [date]="date()"
+          (picked)="closeCalendar($event)"
+          (cancelled)="closeCalendar()"
+        />
+      }
+      <div class="fields" [inert]="choosingDate()">
+        @if (!transfer() && suggested().length > 1) {
+          <div class="card" role="group" [attr.aria-label]="t('household.settling.suggested')">
+            <h3 aria-hidden="true">{{ t('household.settling.suggested') }}</h3>
+            @for (each of suggested(); track $index) {
+              <button
+                type="button"
+                class="suggestion"
+                [attr.aria-pressed]="
+                  each.fromId === fromId() && each.toId === toId() && each.currency === currency()
+                "
+                (click)="use(each)"
+              >
+                <span>
+                  {{
+                    t('household.transfer.fromTo', {
+                      from: store.nameOf(each.fromId, t),
+                      to: store.nameOf(each.toId, t),
+                    })
+                  }}
+                </span>
+                <b>{{ store.amountOf(each) }}</b>
+              </button>
+            }
+          </div>
+        }
+        <div class="card">
+          <pl-load-state [resource]="household.members" [failure]="t('household.membersFailed')" />
+          @if (household.members.hasValue()) {
+            <pl-member-picker
+              [label]="t('household.transfer.from')"
+              [chosen]="fromId()"
+              (chosenChange)="chooseFrom($event)"
+            />
+            <pl-member-picker
+              [label]="t('household.transfer.to')"
+              [without]="fromId()"
+              [(chosen)]="toId"
+            />
+          }
+        </div>
+        <pl-date-field [(date)]="date" (otherChosen)="choosingDate.set(true)" />
+        <div class="after" role="status">
+          @if (after(); as after) {
+            <p>{{ t('household.settling.after') }}</p>
+            @for (each of after; track each.currency) {
+              <strong>{{ store.describe(each, t) }} {{ store.amountOf(each) }}</strong>
+            } @empty {
+              <strong>{{ t('household.settling.allSettled') }}</strong>
+            }
+          }
+        </div>
+
+        @if (addedBy(); as name) {
+          <p class="added-by">{{ t('household.expense.addedBy', { name }) }}</p>
+        }
+        @if (saving.failure(); as failure) {
+          <p class="failure" role="alert">{{ t(failure) }}</p>
+        }
+        @if (saving.confirming()) {
+          <pl-confirmation
+            [question]="t('household.transfer.confirmDelete')"
+            [action]="t('entries.yesDelete')"
+            [busy]="saving.busy()"
+            (confirmed)="remove()"
+            (cancelled)="keep()"
+          />
+        } @else {
+          <button class="save" type="submit" [disabled]="!details() || saving.busy()">
+            {{ t(transfer() ? 'entries.save' : 'household.transfer.record') }} {{ amountToSave() }}
+          </button>
+          @if (transfer()) {
+            <button
+              #deleteButton
+              class="delete"
+              type="button"
+              [disabled]="saving.busy()"
+              (click)="saving.confirming.set(true)"
+            >
+              {{ t('entries.delete') }}
+            </button>
+          } @else {
+            <p class="note">{{ t('household.transfer.movesNoMoney') }}</p>
+          }
+        }
+      </div>
+    </div>
+  } @else {
+    <pl-load-state [resource]="store.resource" [failure]="t('household.settling.loadFailed')" />
+  }
+</form>
