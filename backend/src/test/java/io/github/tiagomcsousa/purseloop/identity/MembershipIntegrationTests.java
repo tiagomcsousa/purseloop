@@ -3,6 +3,7 @@ package io.github.tiagomcsousa.purseloop.identity;
 import static io.github.tiagomcsousa.purseloop.TestApi.assertProblem;
 import static io.github.tiagomcsousa.purseloop.TestApi.json;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import io.github.tiagomcsousa.purseloop.IntegrationTest;
 import io.github.tiagomcsousa.purseloop.TestApi;
@@ -13,12 +14,14 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.stream.Stream;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import tools.jackson.databind.JsonNode;
 
@@ -28,6 +31,12 @@ class MembershipIntegrationTests {
 
     @Autowired
     TestApi api;
+
+    @Autowired
+    DataSource dataSource;
+
+    @Autowired
+    JdbcClient jdbc;
 
     private TestApi.Person ana;
     private TestApi.Person bruno;
@@ -165,12 +174,81 @@ class MembershipIntegrationTests {
 
     @Test
     void anOldInvitationDoesNotLetAFormerMemberBackIn() {
-        var secret = invite(ana, household);
+        var used = invite(ana, household);
+        assertThat(joinWith(api.signUp("dora"), used, "Dora")).hasStatusOk();
+        var unused = invite(ana, household);
         leave(bruno);
-        json(joinWith(bruno, secret, "Bruno"));
-        leave(bruno);
+        assertProblem(joinWith(bruno, unused, "Bruno"), 410, "identity.invitation.cancelled");
+        assertProblem(joinWith(bruno, used, "Bruno"), 410, "identity.invitation.used");
 
-        assertProblem(joinWith(bruno, secret, "Bruno"), 410, "identity.invitation.used");
+        var next = invite(ana, household);
+        remove(ana, carla);
+        assertProblem(joinWith(carla, next, "Carla"), 410, "identity.invitation.cancelled");
+        assertThat(open(ana)).isEmpty();
+    }
+
+    @Test
+    void invitationsStayOpenWhenNobodyLeaves() {
+        var secret = invite(ana, household);
+
+        assertProblem(leave(ana), 400, "identity.household.owner_cannot_leave");
+        makeOwner(ana, bruno);
+
+        assertThat(open(bruno)).hasSize(1);
+        assertThat(joinWith(api.signUp("eva"), secret, "Eva")).hasStatusOk();
+    }
+
+    @Test
+    void aLinkCannotSlipPastADeparture() throws Exception {
+        var invitation = inviteWhile(() -> {
+            assertThat(makeOwner(ana, bruno)).hasStatus(204);
+            assertThat(leave(ana)).hasStatus(204);
+        });
+
+        assertProblem(invitation, 404, "identity.space.not_found");
+        assertThat(open(bruno)).isEmpty();
+    }
+
+    @Test
+    void aLinkCannotSlipPastAChangeOfOwner() throws Exception {
+        var invitation = inviteWhile(() -> assertThat(makeOwner(ana, bruno)).hasStatus(204));
+
+        assertProblem(invitation, 403, "identity.space.owner_only");
+        assertThat(open(bruno)).isEmpty();
+    }
+
+    /** The lock pauses the new link after it has read who the owner is. By chance, this hardly ever happens. */
+    private MvcTestResult inviteWhile(Runnable change) throws Exception {
+        try (var executor = Executors.newSingleThreadExecutor();
+                var lock = dataSource.getConnection()) {
+            lock.setAutoCommit(false);
+            lock.createStatement().execute("LOCK TABLE household_invitation IN EXCLUSIVE MODE");
+            var invitation = executor.submit(() -> ana.post(space("/invitations"), Map.of()));
+            awaitWaitingInvitation();
+            change.run();
+            lock.commit();
+            return invitation.get();
+        }
+    }
+
+    @Test
+    void someoneJoinsOrTheirLinkIsCancelledWhenAnotherLeavesAtTheSameTime() throws Exception {
+        for (int i = 0; i < 20; i++) {
+            var dora = api.signUp("dora");
+            var secret = invite(ana, household);
+
+            var results = atOnce(() -> joinWith(dora, secret, "Dora"), () -> leave(bruno));
+
+            assertThat(results.get(1)).hasStatus(204);
+            if (results.get(0).getResponse().getStatus() == 200) {
+                assertThat(names(ana)).contains("Dora");
+                remove(ana, dora);
+            } else {
+                assertProblem(results.get(0), 410, "identity.invitation.cancelled");
+                assertThat(names(ana)).doesNotContain("Dora");
+            }
+            join(ana, household, bruno, "Bruno");
+        }
     }
 
     @Test
@@ -291,6 +369,17 @@ class MembershipIntegrationTests {
                 .map(each -> each.get("userId").asString() + " "
                         + each.get("displayName").asString())
                 .toList();
+    }
+
+    private void awaitWaitingInvitation() {
+        await().until(() -> jdbc.sql("""
+                        select count(*) from pg_locks
+                        where relation = 'household_invitation'::regclass and not granted
+                        """).query(Integer.class).single() == 1);
+    }
+
+    private List<JsonNode> open(TestApi.Person owner) {
+        return json(owner.get(space("/invitations"))).valueStream().toList();
     }
 
     private static List<JsonNode> spaces(TestApi.Person person) {

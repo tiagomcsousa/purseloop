@@ -31,7 +31,7 @@ Steps 3 to 14 are the tickets [#53](https://github.com/tiagomcsousa/purseloop/is
 
 - **A household is a space** ([ADR-0003](adr/0003-tenancy-personal-space-and-groups.md)) with its own section on screen. Other kinds of group can reuse the same model later.
 - **One household per user** at a time.
-- **People join with a link** that the owner shares. It works once, expires after 7 days, and only the owner can see and cancel it. The person signs in, sees which household it is, and confirms. No email is sent, so no AWS email service is needed.
+- **People join with a link** that the owner shares. It works once, expires after 7 days, and only the owner can see and cancel it. Every open link is also cancelled when someone leaves, so that they need a new one to come back. The person signs in, sees which household it is, and confirms. No email is sent, so no AWS email service is needed.
 - **Members have a display name,** confirmed when they create or join a household and prefilled from the sign-in when it has a name. Only members of the household see it. It has at most 50 characters, like the name of the household.
 - **Creating a household again,** as its owner, updates its names instead of failing.
 - **There is exactly one owner.** Only the owner renames the household, changes its default currency, invites and removes people, and turns the shared account on or off. Any member can add, change and delete any expense or transfer, and each one shows who added it. If two members change the same one, the last change wins.

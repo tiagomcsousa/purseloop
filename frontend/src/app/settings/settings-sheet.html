@@ -1,4 +1,4 @@
-@switch (editing()?.what) {
+@switch (editedSpace() ? editing()?.what : null) {
   @case ('currency') {
     <pl-currency-list
       [codes]="currencies()"
@@ -48,7 +48,7 @@
               <small>{{ value }}</small>
             </span>
           </ng-template>
-          @if (space.role === 'OWNER' || isForEveryMember(what)) {
+          @if (isOwnerOf(space) || isForEveryMember(what)) {
             <button
               type="button"
               class="row"

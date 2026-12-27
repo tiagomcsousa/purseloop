@@ -88,6 +88,8 @@ export class Membership {
       this.household.loadLatestMembers().catch(() => undefined),
       this.currentSpace.reload(),
     ]);
+    // What is known would still have the old owner.
+    if (!members) this.household.reload();
     if (failure && !(members && isDone(members))) throw failure.error;
   }
 
@@ -101,11 +103,15 @@ export class Membership {
   }
 
   private async showPersonal({ id, name }: Space, message: string): Promise<void> {
+    const wasOnScreen = this.section.shown() === 'household';
     this.currentSpace.remove(id);
-    this.filter.clear();
-    this.section.shown.set('personal');
+    if (wasOnScreen) {
+      this.filter.clear();
+      this.section.shown.set('personal');
+    }
     this.entries.refresh();
-    await this.sheets.close();
+    // A personal entry that is not saved yet stays open.
+    if (wasOnScreen || this.sheets.isOfHousehold) await this.sheets.close();
     void this.toasts.show(
       this.transloco.translate(`household.leaving.${message}`, { household: name }),
     );

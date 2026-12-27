@@ -68,19 +68,25 @@ export class UsualSplitEditor {
       const members = this.household.shownMembers().map(({ userId }) => userId);
       const { wasReset } = await this.store.set(this.draft.details()!, members);
       if (wasReset) {
-        this.household.reload();
-        this.fail('household.usualSplit.membersChanged');
+        this.failBecauseMembersChanged();
       } else if (this.open) {
         this.close();
       }
     } catch (error) {
-      this.fail(errorKey(error));
+      const key = errorKey(error);
+      if (key === 'errors.finance.entry.split_not_member') this.failBecauseMembersChanged();
+      else this.fail(key);
     }
   }
 
   private close(): void {
     if (this.inSettings()) this.closed.emit();
     else void this.sheets.close();
+  }
+
+  private failBecauseMembersChanged(): void {
+    this.household.reload();
+    this.fail('household.usualSplit.membersChanged');
   }
 
   private fail(key: string): void {

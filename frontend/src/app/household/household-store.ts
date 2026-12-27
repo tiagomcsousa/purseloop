@@ -37,14 +37,17 @@ export class HouseholdStore {
     const household = this.currentSpace.household();
     const me = this.currentSpace.myId();
     if (!household) return [];
-    const own = { userId: me, displayName: household.displayName ?? '', role: household.role };
+    const displayName = household.displayName ?? '';
+    const own = { userId: me, displayName, role: household.role };
     const members = this.members.hasValue() ? this.members.value() : [own];
-    return members.map((member) => ({
-      ...(member.userId === me ? own : member),
-      isMe: member.userId === me,
-    }));
+    return members.map((member) =>
+      member.userId === me ? { ...member, displayName, isMe: true } : { ...member, isMe: false },
+    );
   });
-  readonly isOwner = computed(() => this.currentSpace.household()?.role === 'OWNER');
+  /** As the members say, so that the owner on screen and what the user can do always agree. */
+  readonly isOwner = computed(() =>
+    this.shownMembers().some(({ isMe, role }) => isMe && role === 'OWNER'),
+  );
   readonly ownerIsAlone = computed(
     () => this.isOwner() && this.members.hasValue() && this.members.value().length === 1,
   );

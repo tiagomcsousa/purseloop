@@ -28,12 +28,14 @@ Chosen option: **Option 1**, `HouseholdDeparture`.
 
 - `identity` calls every implementation before a membership ends, in the same transaction. An exception keeps the member in the household.
 - `finance` refuses while the member has something to settle. Otherwise it resets the usual split.
-- **The household's `Space` is the common row.** Leaving, removing a member and changing the owner write to it. So does every change to an expense, a transfer or the usual split of the household, through `Households.memberIdsForChange`. Of two changes at the same time, one is tried again and sees the result of the other.
+- `identity` also cancels the household's open invitations when someone leaves, because they may have one of the links.
+- **The household's `Space` is the common row.** Leaving, removing a member, changing the owner and making an invitation write to it. So does every change to an expense, a transfer or the usual split of the household, through `Households.memberIdsForChange`. Of two changes at the same time, one is tried again and sees the result of the other.
 
 ### Consequences
 
 - Good, because the compiler and Spring Modulith see the rule, and the dependency keeps its direction.
 - Good, because a later module can add its own check without a change in `identity`.
+- Bad, because an invitation meant for someone else is cancelled too, and the owner must make a new one.
 - Bad, because all changes in one household now conflict with each other, not only those that involve who leaves. They are tried again up to five times, which is enough for the few people of a household.
 
 ## Pros and cons of the options

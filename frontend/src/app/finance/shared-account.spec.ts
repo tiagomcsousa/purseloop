@@ -10,6 +10,10 @@ const HOUSEHOLD = {
 };
 const ANA = { userId: 'user-id', displayName: 'Ana', role: 'OWNER' };
 const BRUNO = { userId: 'bruno-id', displayName: 'Bruno', role: 'MEMBER' };
+const BRUNO_OWNS = [
+  { ...ANA, role: 'MEMBER' },
+  { ...BRUNO, role: 'OWNER' },
+];
 const CATEGORIES = [
   {
     id: 'home',
@@ -146,10 +150,10 @@ describe('Shared account', () => {
     );
   }
 
-  async function openForm(enabled: boolean): Promise<void> {
+  async function openForm(enabled: boolean, people = [ANA, BRUNO]): Promise<void> {
     app.click('Expense');
     await app.sheetShows('Household expense');
-    await answer('/members', [ANA, BRUNO]);
+    await answer('/members', people);
     await answer('/shared-account', { enabled });
     await answer('/usual-split', {
       method: 'EQUAL',
@@ -159,11 +163,15 @@ describe('Shared account', () => {
     await app.sheetShows('Equally');
   }
 
-  async function openSheet(enabled: boolean, positions: object[]): Promise<void> {
+  async function openSheet(
+    enabled: boolean,
+    positions: object[],
+    people = [ANA, BRUNO],
+  ): Promise<void> {
     app.click('Settle up');
     await app.sheetShows('Settle up');
     await answer('/positions', positions);
-    await answer('/members', [ANA, BRUNO]);
+    await answer('/members', people);
     await answer('/shared-account', { enabled });
     await vi.waitFor(() => expect(picker('From')).not.toBeNull());
   }
@@ -213,7 +221,7 @@ describe('Shared account', () => {
   });
 
   it('can be seen but not changed by the other members', async () => {
-    await start(true, { role: 'MEMBER' });
+    await start(true, { role: 'MEMBER', people: BRUNO_OWNS });
     await openSettings();
 
     await app.sheetShows('Shared account');
@@ -221,12 +229,16 @@ describe('Shared account', () => {
   });
 
   it('is not mentioned while it is off', async () => {
-    await start(false, { role: 'MEMBER', positions: [toSettle('5.00', '-5.00')] });
-    await openForm(false);
+    await start(false, {
+      role: 'MEMBER',
+      people: BRUNO_OWNS,
+      positions: [toSettle('5.00', '-5.00')],
+    });
+    await openForm(false, BRUNO_OWNS);
     expect(offered('Paid by')).toEqual(['Ana', 'Bruno']);
     app.clickInSheet('Close');
     await vi.waitFor(() => expect(app.sheet()).toBeNull());
-    await openSheet(false, [toSettle('5.00', '-5.00')]);
+    await openSheet(false, [toSettle('5.00', '-5.00')], BRUNO_OWNS);
     expect(offered('From')).toEqual(['Ana', 'Bruno']);
     app.clickInSheet('Close');
     await vi.waitFor(() => expect(app.sheet()).toBeNull());

@@ -37,8 +37,8 @@ Chosen option: **Option 1**.
 - **Creating a household** creates its `Space` and its first `HouseholdMember`. A household without a named member is never valid. Creating it again changes the names of both, also in one transaction.
 - **Joining a household** uses its `Invitation`, and adds the user to its `Space` and as a `HouseholdMember`. A used invitation without its new member, or the other way round, is never valid.
 - **Recording, changing or deleting something with the shared account** also updates the `SharedAccount`. It can only be turned off when nothing is left to settle, and Aurora DSQL only detects conflicts between writes to the same rows. Without the common row, someone could turn it off while an expense paid from it is added.
-- **Leaving a household, or removing a member,** changes its `Space`, deletes the `HouseholdMember` and resets the `UsualSplit`. Someone who is only half gone, or an old split that comes back, is never valid.
-- **Changing an expense, a transfer or the usual split of a household** also updates its `Space`, for the same reason as with the shared account: nobody may leave while something is recorded for them ([ADR-0019](0019-checking-that-a-member-is-settled-before-they-leave.md)).
+- **Leaving a household, or removing a member,** changes its `Space`, deletes the `HouseholdMember`, cancels each open `Invitation` and resets the `UsualSplit`. Someone who is only half gone, a link that lets them back in, or an old split that comes back, is never valid.
+- **Changing an expense, a transfer or the usual split of a household, or inviting someone to it,** also updates its `Space`, for the same reason as with the shared account: nobody may leave while something is recorded for them, or while a link is made ([ADR-0019](0019-checking-that-a-member-is-settled-before-they-leave.md)).
 
 ### Consequences
 

@@ -50,6 +50,7 @@ export class MembersSheet {
   private readonly toasts = inject(Toasts);
   private readonly transloco = inject(TranslocoService);
   private readonly injector = inject(Injector);
+  private readonly header = viewChild.required(SheetHeader);
   private readonly shareButton = viewChild<ElementRef<HTMLElement>>('shareButton');
   private readonly inviteButton = viewChild<ElementRef<HTMLElement>>('inviteButton');
   private readonly dates = computed(
@@ -98,6 +99,13 @@ export class MembersSheet {
     });
     this.cancelling.set(null);
     this.focus(() => this.inviteButton()?.nativeElement);
+  }
+
+  /** Without whoever left, the links that nobody had used no longer work. */
+  protected membersChanged(): void {
+    this.created.set(null);
+    this.invitations.reload();
+    this.header().focusTitle();
   }
 
   protected keep(id: string): void {

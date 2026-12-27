@@ -16,7 +16,6 @@ record TransferResponse(
         UUID addedBy,
         boolean locked) {
 
-    /** One that was just saved, which nobody can do with a locked one. */
     static TransferResponse unlocked(Transfer transfer) {
         return from(transfer, false);
     }

@@ -70,7 +70,7 @@ export class MemberActions {
     this.failure.set(null);
     this.triedUnsettled.set(false);
     if (action === 'leave' && this.household.ownerIsAlone()) {
-      this.failure.set('household.leaving.onlyMember');
+      this.failure.set('errors.identity.household.last_member');
     } else if (action === 'leave' && this.household.isOwner()) {
       this.failure.set('household.leaving.ownerFirst');
     } else if (

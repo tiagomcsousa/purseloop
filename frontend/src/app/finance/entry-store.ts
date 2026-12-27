@@ -101,7 +101,8 @@ export class EntryStore {
 
   /** Send the same save ID when trying again, so that the entry is stored once. */
   async add(saveId: string, details: EntryDetails): Promise<Entry> {
-    const entry = await firstValueFrom(this.http.post<Entry>(this.url()!, { saveId, ...details }));
+    const request = this.http.post<Entry>(this.url()!, { saveId, ...details });
+    const entry = await this.reloadIfOutdated(firstValueFrom(request));
     this.changed();
     return entry;
   }
@@ -118,7 +119,10 @@ export class EntryStore {
     this.changed();
   }
 
-  /** The entry may have been deleted on another device, or someone in it may have left. */
+  /**
+   * The entry may have been deleted on another device, or someone in it may have left. A new one can only be locked if
+   * it was stored before and the answer was lost.
+   */
   private async reloadIfOutdated<T>(request: Promise<T>): Promise<T> {
     try {
       return await request;

@@ -289,7 +289,7 @@ describe('Leaving a household', () => {
 
     app.clickInSheet('Leave household');
 
-    await sheetShows('You can leave once everything is settled.');
+    await sheetShows('You can leave once you have nothing left to settle.');
     const panel = app.text(app.sheet()!.querySelector('pl-unsettled'));
     expect(panel).toContain('€12.00 to pay');
     expect(panel).toContain('£3.50 ahead');
@@ -379,14 +379,14 @@ describe('Leaving a household', () => {
 
     app.clickInSheet('Remove Bruno');
 
-    await sheetShows('Bruno can only be removed once everything is settled.');
+    await sheetShows('Bruno can only be removed once they have nothing left to settle.');
     expect(app.text(app.sheet()!.querySelector('pl-unsettled'))).toContain('€12.00 to pay');
     app.http.expectNone({ method: 'DELETE' });
   });
 
   it('is possible after someone else became the owner', async () => {
     await openMembers([owner(ANA), BRUNO]);
-    app.clickInSheet('Make Bruno the owner');
+    app.clickInSheet('Make owner: Bruno');
     await sheetShows('Make Bruno the owner?');
     app.clickInSheet('Yes, change the owner');
     const change = await request('PUT', `${HOME}/owner`);
@@ -406,7 +406,7 @@ describe('Leaving a household', () => {
 
   it('counts a change of owner as done when its answer was lost', async () => {
     await openMembers([owner(ANA), BRUNO]);
-    app.clickInSheet('Make Bruno the owner');
+    app.clickInSheet('Make owner: Bruno');
     await sheetShows('Make Bruno the owner?');
     app.clickInSheet('Yes, change the owner');
     answers['/api/me'] = household();
@@ -414,6 +414,190 @@ describe('Leaving a household', () => {
     (await request('PUT', `${HOME}/owner`)).flush(...refused('identity.space.owner_only', 403));
 
     await toasts('Bruno is now the owner');
+  });
+
+  it('takes the links that the owner has just made with it', async () => {
+    await openMembers([owner(ANA), BRUNO]);
+    app.clickInSheet('Create a link');
+    const link = {
+      id: 'new',
+      createdAt: '2026-12-20T10:00:00Z',
+      expiresAt: '2026-12-27T10:00:00Z',
+    };
+    answers[`${HOME}/invitations`] = [link];
+    (await request('POST', `${HOME}/invitations`)).flush({ ...link, secret: 'the-secret' });
+    await sheetShows('Share it now.');
+    await sheetShows('Links not used yet');
+    app.clickInSheet('Remove Bruno');
+    await sheetShows('Links not used yet stop working.');
+
+    app.clickInSheet('Yes, remove');
+    const removal = await request('DELETE', `${HOME}/members/bruno-id`);
+    answers[`${HOME}/members`] = [owner(ANA)];
+    answers[`${HOME}/invitations`] = [];
+    removal.flush(null, done);
+
+    await eventually(() => {
+      expect(app.text(app.sheet())).not.toContain('Share it now.');
+      expect(app.text(app.sheet())).not.toContain('Links not used yet');
+    });
+  });
+
+  it('follows the owner of the member list when they changed on another device', async () => {
+    await start([owner(ANA), BRUNO]);
+    await openHousehold();
+    answers[`${HOME}/members`] = [ANA, owner(BRUNO)];
+    app.click('Members and invitations');
+
+    await eventually(() => {
+      const rows = Array.from(app.sheet()?.querySelectorAll<HTMLElement>('li') ?? [], (row) =>
+        app.text(row),
+      );
+      expect(rows.filter((row) => row.includes('Owner'))).toHaveLength(1);
+      expect(rows[1]).toContain('Owner');
+      expect(app.text(app.sheet())).not.toContain('Invite someone');
+    });
+    app.clickInSheet('Close');
+    await eventually(() => expect(app.sheet()).toBeNull());
+    app.click('Settings');
+    await sheetShows('Name of the household');
+    expect(buttons(app.sheet()).filter((each) => each.includes('Name of the household'))).toEqual(
+      [],
+    );
+  });
+
+  it('keeps an unsaved personal entry when someone else removed the user', async () => {
+    await start([owner(BRUNO), ANA]);
+    app.click('Expense');
+    await eventually(() => expect(app.sheet()?.querySelector('pl-entry-form')).toBeTruthy());
+    app.type('Amount', '12.34');
+    outside();
+
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    await toasts('You are no longer in “Home”');
+    await eventually(() =>
+      expect(app.text(app.page.querySelector('pl-share-row'))).toContain('Mercado Azul'),
+    );
+    expect(app.field('Amount').value).toBe('12.34');
+  });
+
+  it('closes a household expense that was opened from the personal space', async () => {
+    await start([owner(BRUNO), ANA], { [`${HOME}/entries/e1`]: EXPENSE });
+    answers['/api/spaces/space-id/entries'] = page({ shares: [SHARE] });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await eventually(() => expect(app.page.querySelector('pl-share-row button')).not.toBeNull());
+    app.page.querySelector<HTMLElement>('pl-share-row button')!.click();
+    await eventually(() => expect(buttons(app.sheet())).toContain('Delete'));
+    outside();
+
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    await toasts('You are no longer in “Home”');
+    await isInPersonalSpace();
+  });
+
+  it('leaves the settings open, without what belongs to the household', async () => {
+    await start([owner(ANA), BRUNO]);
+    app.click('Settings');
+    await sheetShows('Name of the household');
+    const row = Array.from(app.sheet()!.querySelectorAll('button')).find((each) =>
+      app.text(each).includes('Name of the household'),
+    )!;
+    row.click();
+    await eventually(() => expect(app.sheet()!.querySelector('pl-name-editor')).toBeTruthy());
+    outside();
+
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    await toasts('You are no longer in “Home”');
+    await sheetShows('Personal space');
+    expect(app.text(app.sheet())).not.toContain('Name of the household');
+  });
+
+  describe('is noticed while something is saved for whoever left', () => {
+    const chosen = (label: string) =>
+      app.text(
+        app.sheet()!.querySelector(`[role="group"][aria-label="${label}"] [aria-pressed="true"]`),
+      );
+    const choose = (label: string, name: string) =>
+      Array.from(
+        app.sheet()!.querySelectorAll<HTMLElement>(`[role="group"][aria-label="${label}"] button`),
+      )
+        .find((button) => app.text(button).includes(name))!
+        .click();
+    const save = () =>
+      vi.waitFor(() => {
+        const button = app.sheet()!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+        expect(button.disabled).toBe(false);
+        button.click();
+      });
+
+    async function fillExpensePaidByBruno(): Promise<void> {
+      await start([owner(ANA), BRUNO], {
+        [`${HOME}/usual-split`]: {
+          method: 'EQUAL',
+          shares: ['user-id', 'bruno-id'].map((memberId) => ({ memberId, percentage: null })),
+          wasReset: false,
+        },
+      });
+      await openHousehold();
+      app.click('Expense');
+      await eventually(() => expect(buttons(app.sheet())).toContain('Groceries'));
+      await eventually(() => expect(app.text(app.sheet())).toContain('Bruno'));
+      app.type('Amount', '12.34');
+      app.clickInSheet('Groceries');
+      choose('Paid by', 'Bruno');
+      await eventually(() => expect(chosen('Paid by')).toContain('Bruno'));
+    }
+
+    it('and keeps what the user typed in an expense', async () => {
+      await fillExpensePaidByBruno();
+      await save();
+      const adding = await request('POST', `${HOME}/entries`);
+      answers[`${HOME}/members`] = [owner(ANA)];
+      adding.flush(...refused('finance.entry.payer_not_member'));
+
+      await sheetShows('Whoever paid is no longer in the household. Choose someone else.');
+      await eventually(() => expect(app.text(app.sheet())).not.toContain('B Bruno'));
+      expect(app.field('Amount').value).toBe('12.34');
+      choose('Paid by', 'Ana');
+      await eventually(() => expect(chosen('Paid by')).toContain('Ana'));
+      await save();
+      expect((await request('POST', `${HOME}/entries`)).request.body).toMatchObject({
+        payerId: 'user-id',
+        split: { method: 'EQUAL', memberIds: ['user-id'] },
+      });
+    });
+
+    it('and shows an expense that was stored although the answer was lost', async () => {
+      await fillExpensePaidByBruno();
+      await save();
+      (await request('POST', `${HOME}/entries`)).flush(null, UNAVAILABLE);
+      await sheetShows('We could not save it.');
+      await save();
+      answers[`${HOME}/entries`] = page({ entries: [LOCKED_EXPENSE] });
+      (await request('POST', `${HOME}/entries`)).flush(...refused('finance.entry.locked'));
+
+      await sheetShows('someone in it is no longer in the household');
+      await shows('Mercado Azul');
+    });
+
+    it('and keeps what the user typed in a transfer', async () => {
+      await start([owner(ANA), BRUNO, CARLA]);
+      await openHousehold();
+      app.click('Settle up');
+      await eventually(() => expect(chosen('To')).toContain('Bruno'));
+      app.type('Amount', '12.34');
+      await save();
+      const adding = await request('POST', `${HOME}/transfers`);
+      answers[`${HOME}/members`] = [owner(ANA), CARLA];
+      adding.flush(...refused('finance.transfer.not_member'));
+
+      await sheetShows('One of these people is no longer in the household.');
+      await eventually(() => expect(buttons(app.sheet()).join()).not.toContain('Bruno'));
+      expect(app.field('Amount').value).toBe('12.34');
+    });
   });
 
   it('is noticed when the user comes back after someone removed them', async () => {

@@ -15,6 +15,8 @@ export interface SheetOptions<C> {
   inputs?: Inputs<C>;
   /** On desktop, a panel on the right instead of a dialog in the middle. */
   sidePanel?: boolean;
+  /** Has something of the household, also while the personal space is on screen. */
+  ofHousehold?: boolean;
 }
 
 /** Opens a component over the current screen: a bottom sheet on a phone, a dialog or side panel on desktop. */
@@ -26,6 +28,8 @@ export class Sheets {
   private readonly openState = signal(false);
   /** True from the moment a sheet starts to open until it has closed. */
   readonly isOpen = this.openState.asReadonly();
+  /** Of the last sheet that was opened. */
+  isOfHousehold = false;
   private opening = false;
   private current?: HTMLIonModalElement;
   private closed?: Promise<void>;
@@ -33,10 +37,11 @@ export class Sheets {
   async open<C>(
     titleKey: string,
     load: () => Promise<Type<C>>,
-    { inputs, sidePanel }: SheetOptions<C> = {},
+    { inputs, sidePanel, ofHousehold = false }: SheetOptions<C> = {},
   ): Promise<void> {
     if (this.opening || this.current) return;
     this.opening = true;
+    this.isOfHousehold = ofHousehold;
     this.openState.set(true);
     try {
       const wide = matchMedia(WIDE).matches;

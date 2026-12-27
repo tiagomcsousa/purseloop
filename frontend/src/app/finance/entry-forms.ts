@@ -20,7 +20,7 @@ export class EntryForms {
     void this.sheets.open(
       'entries.edit',
       () => import('./household-expense-sheet').then((m) => m.HouseholdExpenseSheet),
-      { inputs: { entryId }, sidePanel: true },
+      { inputs: { entryId }, sidePanel: true, ofHousehold: true },
     );
   }
 
@@ -29,7 +29,7 @@ export class EntryForms {
     void this.sheets.open(
       transfer ? 'household.transfer.title' : 'household.settling.settleUp',
       () => import('./settle-sheet').then((m) => m.SettleSheet),
-      { inputs: { transfer }, sidePanel: true },
+      { inputs: { transfer }, sidePanel: true, ofHousehold: true },
     );
   }
 
@@ -37,7 +37,7 @@ export class EntryForms {
     void this.sheets.open(
       isTransfer(record) ? 'household.transfer.title' : 'household.expense.title',
       () => import('./locked-record').then((m) => m.LockedRecord),
-      { inputs: { record }, sidePanel: true },
+      { inputs: { record }, sidePanel: true, ofHousehold: true },
     );
   }
 

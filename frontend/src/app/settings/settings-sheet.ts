@@ -63,7 +63,7 @@ export class SettingsSheet {
   protected readonly turning = signal(false);
   /** The key of the message that says why it did not turn on or off. */
   protected readonly turningFailed = signal<string | null>(null);
-  /** The setting whose editor takes the place of the list. */
+  /** The setting whose editor takes the place of the list, while the user has its space. */
   protected readonly editing = signal<{ what: Setting; spaceId: string } | null>(null);
   protected readonly editedSpace = computed(() => this.find(this.editing()?.spaceId));
   /** Chosen but not saved yet, by space. */
@@ -89,8 +89,9 @@ export class SettingsSheet {
   protected readonly signOutIcon = logOutOutline;
 
   constructor() {
-    // The owner may have turned it on since. Does nothing during the first load.
+    // Another member may have turned it on or become the owner. Does nothing during the first load.
     this.sharedAccount.resource.reload();
+    this.members.reload();
   }
 
   protected readonly rename = (name: string) =>
@@ -113,6 +114,10 @@ export class SettingsSheet {
 
   protected icon(what: Setting): string {
     return this.icons[what];
+  }
+
+  protected isOwnerOf(space: Space): boolean {
+    return space.type === 'HOUSEHOLD' ? this.members.isOwner() : space.role === 'OWNER';
   }
 
   protected isForEveryMember(what: Setting): boolean {

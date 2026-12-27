@@ -47,8 +47,7 @@ public class Space {
     @JdbcTypeCode(SqlTypes.CHAR)
     private Currency defaultCurrency;
 
-    // Written whenever the members must stay the same until the transaction ends, so that a departure conflicts with
-    // it.
+    // Only for conflicts, see pinMembers().
     private Instant changedAt;
 
     /** Only households have one. */
@@ -95,7 +94,7 @@ public class Space {
         formerMembers.remove(userId);
     }
 
-    /** Before any change that depends on who the members are, or changes them. */
+    /** Before a member leaves, the owner changes, or something is saved that is only right for the current members. */
     public void pinMembers() {
         requireHousehold();
         this.changedAt = Instant.now();
@@ -108,6 +107,7 @@ public class Space {
     }
 
     public void requireCanRemove(UUID removedBy, UUID userId) {
+        requireHousehold();
         requireMember(removedBy);
         if (!removedBy.equals(userId)) {
             requireOwner(removedBy);
@@ -121,11 +121,13 @@ public class Space {
 
     public void removeMember(UUID removedBy, UUID userId, String displayName) {
         requireCanRemove(removedBy, userId);
+        pinMembers();
         memberships.remove(new Membership(userId, Role.MEMBER));
         formerMembers.put(userId, displayName);
     }
 
     public void changeOwner(UUID changedBy, UUID newOwnerId) {
+        pinMembers();
         requireMember(changedBy);
         requireOwner(changedBy);
         requireInHousehold(newOwnerId);

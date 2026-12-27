@@ -223,7 +223,7 @@ test('every screen fits and has no errors', async ({ page }, { project }) => {
 
   example.settled = true;
   await page.getByRole('button', { name: 'Members and invitations' }).click();
-  await members.getByRole('button', { name: 'Make Bruno the owner' }).click();
+  await members.getByRole('button', { name: 'Make owner: Bruno' }).click();
   await take('members-make-owner');
   await members.getByRole('button', { name: 'Cancel', exact: true }).first().click();
   await members.getByRole('button', { name: 'Remove Bruno' }).click();
