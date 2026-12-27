@@ -7,7 +7,6 @@ import { SplitDraft } from './split-draft';
 import { SplitEditor } from './split-editor';
 import { UsualSplitStore } from './usual-split-store';
 
-/** Who paid a household expense and how it is split. */
 @Component({
   imports: [Avatar, LoadState, SplitEditor, TranslocoDirective],
   selector: 'pl-split-fields',

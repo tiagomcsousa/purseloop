@@ -228,6 +228,48 @@ describe('Other splits', () => {
     await saves(false);
   });
 
+  it('fill in the other member again when the total is typed last', async () => {
+    await start();
+    await openForm();
+    app.clickInSheet('Amounts');
+    await vi.waitFor(() => expect(typed()).toHaveLength(2));
+    app.type('Share of Ana', '6');
+
+    app.type('Amount', '10');
+
+    await vi.waitFor(() => expect(typed()[1]).toBe('Share of Bruno 4.00'));
+    await saves(true);
+  });
+
+  it('say how much one member alone has too much', async () => {
+    await start();
+    await openForm();
+    app.type('Amount', '10');
+    app.clickInSheet('Amounts');
+    await vi.waitFor(() => expect(typed()).toHaveLength(2));
+
+    app.type('Share of Ana', '1');
+    await vi.waitFor(() => expect(typed()[1]).toBe('Share of Bruno 9.00'));
+    app.type('Share of Ana', '12');
+
+    await vi.waitFor(() => expect(message()).toBe('€2.00 too much'));
+    await saves(false);
+  });
+
+  it('keep the typed percentages while the user looks at the amounts', async () => {
+    await start(SIXTY_FORTY);
+    await openForm(SIXTY_FORTY);
+    app.type('Amount', '10');
+    app.type('Share of Ana', '70');
+    await vi.waitFor(() => expect(typed()[1]).toBe('Share of Bruno 30'));
+
+    app.clickInSheet('Amounts');
+    await vi.waitFor(() => expect(typed()[0]).toBe('Share of Ana 7.00'));
+    app.clickInSheet('Percentages');
+
+    await vi.waitFor(() => expect(typed()).toEqual(['Share of Ana 70', 'Share of Bruno 30']));
+  });
+
   it('open again as 60/40, also after the amount is changed', async () => {
     await start(EQUAL, [BY_PERCENTAGES]);
     await openExpense();
@@ -366,6 +408,7 @@ describe('Other splits', () => {
     await vi.waitFor(() => expect(notice()).toContain('Your usual split is equal again'));
 
     app.click('Keep equal');
+    await answer('/usual-split', RESET);
 
     const save = await request('PUT', `${URL}/usual-split`);
     expect(save.request.body).toEqual({
@@ -375,6 +418,17 @@ describe('Other splits', () => {
     });
     save.flush({ ...RESET, wasReset: false });
     await vi.waitFor(() => expect(notice()).toBe(''));
+  });
+
+  it('do not lose a usual one that someone else has just set', async () => {
+    await start(RESET, [], [ANA, BRUNO, CARLA]);
+    await vi.waitFor(() => expect(notice()).toContain('Your usual split is equal again'));
+
+    app.click('Keep equal');
+    await answer('/usual-split', SIXTY_FORTY);
+
+    await vi.waitFor(() => expect(notice()).toBe(''));
+    app.http.expectNone({ method: 'PUT', url: `${URL}/usual-split` });
   });
 
   it('can be set from the notice', async () => {

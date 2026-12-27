@@ -21,6 +21,11 @@ public record Split(SplitMethod method, Set<UUID> memberIds, Map<UUID, BigDecima
 
     public Split {
         require(!memberIds.isEmpty(), "finance.entry.split_empty");
+        if (method == SplitMethod.PERCENTAGE) {
+            // Before they are added up, because a percentage like 1e999999999 would be written out digit by digit.
+            require(values.values().stream().allMatch(Split::isPercentage), "finance.entry.split_share_invalid");
+            requireSum(values, WHOLE);
+        }
     }
 
     public static Split equally(Set<UUID> memberIds) {
@@ -32,11 +37,7 @@ public record Split(SplitMethod method, Set<UUID> memberIds, Map<UUID, BigDecima
     }
 
     public static Split byPercentages(Map<UUID, BigDecimal> percentages) {
-        var split = byValues(SplitMethod.PERCENTAGE, percentages);
-        // Before they are added up, because a percentage like 1e999999999 would be written out digit by digit.
-        require(split.values.values().stream().allMatch(Split::isPercentage), "finance.entry.split_share_invalid");
-        requireSum(split.values, WHOLE);
-        return split;
+        return byValues(SplitMethod.PERCENTAGE, percentages);
     }
 
     /** Members with nothing are left out. */

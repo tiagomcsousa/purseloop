@@ -39,7 +39,7 @@
           autocomplete="off"
           aria-describedby="pl-split-message"
           [attr.aria-label]="t('household.split.shareOf', { name: member.displayName })"
-          [value]="draft().typed().get(member.userId) ?? ''"
+          [value]="draft().fields().get(member.userId) ?? ''"
           (input)="draft().type(member.userId, field.value)"
         />
         <em aria-hidden="true">{{ unit() }}</em>
@@ -48,7 +48,7 @@
   }
   <p id="pl-split-message" class="message" role="status">
     @if (draft().method() === 'EQUAL') {
-      @if (!draft().memberIds().length) {
+      @if (!draft().equalMemberIds().length) {
         {{ t('household.split.chooseSomeone') }}
       }
     } @else if (draft().error(); as error) {

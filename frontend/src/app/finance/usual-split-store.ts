@@ -30,6 +30,14 @@ export class UsualSplitStore {
     }).asReadonly();
   }
 
+  async loadLatest(): Promise<UsualSplit> {
+    const latest = await firstValueFrom(
+      this.http.get<UsualSplit>(this.household.url('/usual-split')!),
+    );
+    this.resource.set(latest);
+    return latest;
+  }
+
   /** Needs everyone the user saw, because someone may join before it is saved. */
   async set(split: SplitDetails, householdMemberIds: string[]): Promise<UsualSplit> {
     const saved = await firstValueFrom(

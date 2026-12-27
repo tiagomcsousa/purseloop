@@ -9,7 +9,6 @@ import { currencySymbolIn, formatAmount, formatPercentage } from './amount';
 import { SplitMethod } from './entry';
 import { SplitDraft } from './split-draft';
 
-/** How something is split between the members. */
 @Component({
   imports: [Avatar, IonIcon, TranslocoDirective],
   selector: 'pl-split-editor',
@@ -46,7 +45,7 @@ export class SplitEditor {
   });
 
   protected isIn(id: string): boolean {
-    return this.draft().memberIds().includes(id);
+    return this.draft().equalMemberIds().includes(id);
   }
 
   protected shareOf(id: string): string {

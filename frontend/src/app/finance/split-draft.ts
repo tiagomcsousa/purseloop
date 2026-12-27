@@ -34,14 +34,16 @@ interface Options {
 export class SplitDraft {
   readonly ready = computed(() => !!this.options.start());
   readonly method = linkedSignal<SplitMethod>(() => this.options.start()?.method ?? 'EQUAL');
-  /** What is in the fields, by member: amounts or percentages. */
-  readonly typed = linkedSignal<ReadonlyMap<string, string>>(() => this.startingValues());
+  /** What was in the fields after the last change of the user. */
+  private readonly entered = linkedSignal<ReadonlyMap<string, string>>(() => this.startingValues());
+  /** With two members, the one who gets the rest because the user typed the other. */
+  private readonly restId = signal<string | null>(null);
+  private lastPercentages?: ReadonlyMap<string, string>;
   /** Only what the user changed, so that members who are loaded again do not undo it. */
   private readonly toggled = signal<ReadonlySet<string>>(new Set());
 
   private readonly allIds = computed(() => this.options.members().map(({ userId }) => userId));
-  /** Who is in an equal split. */
-  readonly memberIds = computed(() => {
+  readonly equalMemberIds = computed(() => {
     const shares = this.options.start()?.shares;
     return this.allIds().filter((id) => {
       const startsIn = !shares || shares.some(({ memberId }) => memberId === id);
@@ -51,8 +53,23 @@ export class SplitDraft {
 
   private readonly amount = computed(() => this.options.amount?.());
   private readonly whole = computed(() => (this.method() === 'PERCENTAGE' ? '100' : this.amount()));
+  /** What is in the fields, by member: amounts or percentages. */
+  readonly fields = computed<ReadonlyMap<string, string>>(() => {
+    const entered = this.entered();
+    const restId = this.restId();
+    const whole = this.whole();
+    const ids = this.allIds();
+    if (!restId || !whole || ids.length !== 2) return entered;
+    const { value } = this.parse(entered.get(ids.find((id) => id !== restId)!) ?? '');
+    if (!value) return entered;
+    const left = subtract(whole, value);
+    const rest = left.startsWith('-') ? '0' : left;
+    const isExact = this.method() === 'EXACT';
+    const shown = isExact ? withAllDecimals(rest, this.options.currency!()) : rest;
+    return new Map(entered).set(restId, this.toType(shown));
+  });
   private readonly parsed = computed(
-    () => new Map(this.allIds().map((id) => [id, this.parse(this.typed().get(id) ?? '')])),
+    () => new Map(this.allIds().map((id) => [id, this.parse(this.fields().get(id) ?? '')])),
   );
   /** The key of the message that says what is wrong with a field. */
   readonly error = computed(() => {
@@ -81,7 +98,7 @@ export class SplitDraft {
     const currency = this.options.currency?.();
     if (!currency || this.method() === 'EXACT') return new Map();
     const isEqual = this.method() === 'EQUAL';
-    const weights = isEqual ? new Map(this.memberIds().map((id) => [id, '1'])) : this.values();
+    const weights = isEqual ? new Map(this.equalMemberIds().map((id) => [id, '1'])) : this.values();
     if (!weights.size) return new Map();
     const ids = [...weights.keys()];
     const payerId = this.options.payerId?.() ?? '';
@@ -100,7 +117,7 @@ export class SplitDraft {
     const method = this.method();
     if (!this.ready()) return null;
     if (method === 'EQUAL') {
-      const memberIds = this.memberIds();
+      const memberIds = this.equalMemberIds();
       return memberIds.length ? { method, memberIds } : null;
     }
     if (!this.whole() || this.error() || this.left()) return null;
@@ -123,25 +140,16 @@ export class SplitDraft {
   choose(method: SplitMethod): void {
     if (method === this.method()) return;
     const values = method === 'EXACT' ? this.currentAmounts() : this.percentages();
+    if (this.method() === 'PERCENTAGE') this.lastPercentages = this.fields();
     this.method.set(method);
-    this.typed.set(values);
+    this.restId.set(null);
+    this.entered.set(values);
   }
 
-  /** With two members, the other one gets the rest. */
   type(id: string, text: string): void {
-    const next = new Map(this.typed()).set(id, text);
     const others = this.allIds().filter((each) => each !== id);
-    const whole = this.whole();
-    const { value } = this.parse(text);
-    if (others.length === 1 && whole && value) {
-      const rest = subtract(whole, value);
-      if (!rest.startsWith('-')) {
-        const shown =
-          this.method() === 'EXACT' ? withAllDecimals(rest, this.options.currency!()) : rest;
-        next.set(others[0], this.toType(shown));
-      }
-    }
-    this.typed.set(next);
+    this.entered.set(new Map(this.fields()).set(id, text));
+    this.restId.set(others.length === 1 ? others[0] : null);
   }
 
   private startingValues(): ReadonlyMap<string, string> {
@@ -161,10 +169,11 @@ export class SplitDraft {
     return new Map(Array.from(this.shares(), ([id, amount]) => [id, this.toType(amount)]));
   }
 
-  /** The ones it started with, or whole numbers as equal as possible. */
+  /** The last ones on screen, the ones it started with, or whole numbers as equal as possible. */
   private percentages(): ReadonlyMap<string, string> {
+    if (this.lastPercentages) return this.lastPercentages;
     if (this.options.start()?.method === 'PERCENTAGE') return this.startingValues();
-    const ids = this.memberIds();
+    const ids = this.equalMemberIds();
     const each = Math.floor(100 / ids.length);
     return new Map(
       ids.map((id, index) => [id, String(index ? each : 100 - each * (ids.length - 1))]),

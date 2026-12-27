@@ -51,11 +51,13 @@ export class UsualSplitNotice {
   }
 
   protected async keepEqual(): Promise<void> {
-    // After a reset, everyone in the household is in it.
-    const memberIds = this.store.value()!.shares.map(({ memberId }) => memberId);
     this.saving.set(true);
     try {
-      await this.store.set({ method: 'EQUAL', memberIds }, memberIds);
+      // Another member may have set it since this notice appeared.
+      const { wasReset, shares } = await this.store.loadLatest();
+      // After a reset, everyone in the household is in it.
+      const memberIds = shares.map(({ memberId }) => memberId);
+      if (wasReset) await this.store.set({ method: 'EQUAL', memberIds }, memberIds);
       // The button that had the focus is gone.
       this.host.focus();
     } catch (error) {
