@@ -18,7 +18,7 @@ Run from `frontend/` in PowerShell:
 | `npm run lint`        | ESLint with the Angular rules                                                 |
 | `npm run format`      | Formats everything with Prettier. CI runs `format:check`                      |
 | `npm run i18n:check`  | Checks that all languages have the same, non-empty translation keys           |
-| `npm run e2e`         | Adds entries and settles up a household on the real backend, in Chrome        |
+| `npm run e2e`         | Uses entries, a household and the export on the real backend, in Chrome       |
 | `npm run screenshots` | Pictures of every screen in `screenshots/`: phone and desktop, light and dark |
 | `npm run build`       | Production build in `dist/`                                                   |
 
@@ -61,7 +61,7 @@ Authorization Code with PKCE, through `angular-auth-oidc-client` ([ADR-0004](../
 
 `src/app/finance/` holds the categories and entries.
 
-- `CategoryStore` loads the categories of the current space when something first needs them. It also creates, changes and archives them. `ofKind(kind)` gives the ones to offer, and `find(id)` also finds archived ones, because old entries keep them. A category that the household created is never in the personal ones: shares and the summary bring its name, icon and colour, and `SummaryStore.category(id)` finds it.
+- `CategoryStore` loads the categories of the current space when something first needs them. It also creates, changes and archives them. `ofKind(kind)` gives the ones to offer, and `find(id)` also finds archived ones, because old entries keep them. `ofShare(share)` gives the category of a share. A category that the household created is never in the personal ones: shares and the summary bring its name, icon and colour, and `SummaryStore.category(id)` finds it.
 - `CategoriesSheet` shows the categories, and `CategoryEditor` takes its place in the same sheet.
 - `categoryName(category, t)` gives the name to show: the user's own, or the translation of the starter key. `CategoryIcon` shows the icon on the category's colour, and `--size` changes its size. It adds a small house to what comes from the household.
 - The API sends colours and icons as keys. Colours are `--pl-category-*` in `src/styles.scss`, and icons are in `category-icons.ts`, in the groups the editor shows. To add an icon, add its key there and to the backend's `CategoryIcon`, and its name in both languages. `own-icons.ts` has the ones Ionicons lacks. Removing a key needs a migration, because categories may use it.
@@ -83,7 +83,7 @@ Authorization Code with PKCE, through `angular-auth-oidc-client` ([ADR-0004](../
 - `FormSaving` sends what `EntryForm` and `SettleSheet` save or delete, and shows the result.
 - `EntryForm`, `SettleSheet` and `CategoryEditor` make a save ID when they open, and send it each time they try to save something new. This is how the backend stores it once, even if a response was lost. A new kind of record needs the same. An invitation is the exception, see the [backend README](../backend/README.md#api).
 - `CategorySuggester` suggests a category for a counterparty: the one last used with that name (`CounterpartyStore`), then the built-in list in `common-counterparties.ts` ([ADR-0015](../docs/adr/0015-category-suggestions-in-the-browser.md)). Add a shop or word there only if it rarely means something else. Never send what the user types before they save.
-- `ExportSheet` saves the entries of a month, a year or everything as an Excel or CSV file, made in the browser by `xlsx.ts` and `csv.ts` ([ADR-0016](../docs/adr/0016-export-files-made-in-the-browser.md)). It ignores `CategoryFilter`. It does not have the shares yet, so its totals can be lower than those of the summary. `saveFile` (`src/app/ui/`) opens the share menu on a phone and downloads the file elsewhere.
+- `ExportSheet` saves the entries of the space on screen, for a month, a year or everything as an Excel or CSV file, made in the browser by `xlsx.ts` and `csv.ts` ([ADR-0016](../docs/adr/0016-export-files-made-in-the-browser.md)). It ignores `CategoryFilter`. A personal file also has the user's shares, and a household file has the payer and a column for each person's share. Transfers are in neither, so the totals match the summary. For a household, it loads the members and categories again after the entries, because someone may have just joined. `distinctNames` keeps people with the same name apart, and someone without a name is a "former member". `saveFile` (`src/app/ui/`) opens the share menu on a phone and downloads the file elsewhere.
 - **Amounts stay text** from the field to the API. Use `parseAmount`, `formatAmount`, `subtract` and `sum` (`amount.ts`), and never turn one into a number, because that would round it. Only shares and bar lengths may be numbers.
 - **Calendar dates are text too.** Use the functions in `calendar.ts`. "Today" is the date on the user's device.
 - `errorKey(error)` turns a failed save into a message. A new error code in the backend that a user can cause needs an entry there and in both translation files.

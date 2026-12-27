@@ -1,4 +1,5 @@
 import { AppHarness, UNAVAILABLE } from '../../testing/app-harness';
+import { csvLines, excelRows, SavedFiles } from '../../testing/saved-files';
 
 const category = (id: string, kind: string, starterKey: string) => ({
   id,
@@ -32,6 +33,33 @@ const DECEMBER = [
   entry('2026-12-05', '500', { currency: 'JPY' }),
   entry('2026-12-01', '1950.00', INCOME),
 ];
+const share = (date: string, amount: string, more: object = {}) => ({
+  entryId: `${date}-${amount}`,
+  spaceId: 'household-id',
+  amount,
+  currency: 'EUR',
+  date,
+  categoryId: 'food',
+  householdCategory: null,
+  counterparty: null,
+  description: null,
+  ...more,
+});
+const PETS = { name: 'Pets', icon: 'PAW', colour: 'RED' };
+const SHARES = [
+  share('2026-12-20', '7.00', { counterparty: 'Mercado Azul', description: '-2' }),
+  share('2026-12-18', '15.05', { categoryId: 'pets', householdCategory: PETS }),
+  share('2026-12-02', '40', { currency: 'JPY' }),
+];
+const TRANSFER = {
+  id: 't1',
+  fromId: 'user-id',
+  toId: 'bruno-id',
+  amount: '99.00',
+  currency: 'EUR',
+  date: '2026-12-19',
+  addedBy: 'user-id',
+};
 const ENTRIES = '/api/spaces/space-id/entries';
 
 describe('Export', () => {
@@ -52,13 +80,9 @@ describe('Export', () => {
     query: string,
     entries: object[],
     nextCursor: string | null = null,
+    { transfers = [], shares = [] }: { transfers?: object[]; shares?: object[] } = {},
   ): Promise<void> {
-    (await app.call(`${ENTRIES}?${query}`)).flush({
-      entries,
-      transfers: [],
-      shares: [],
-      nextCursor,
-    });
+    (await app.call(`${ENTRIES}?${query}`)).flush({ entries, transfers, shares, nextCursor });
   }
 
   async function open(label = 'Export'): Promise<void> {
@@ -68,13 +92,7 @@ describe('Export', () => {
 
   beforeEach(async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 20, 12) });
-    saved = [];
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
-    URL.createObjectURL = (file) => {
-      saved.push(file as File);
-      return 'blob:export';
-    };
-    URL.revokeObjectURL = () => undefined;
+    saved = new SavedFiles().all;
     app = new AppHarness();
     await app.startSignedIn();
     (await app.call('/api/spaces/space-id/categories')).flush(CATEGORIES);
@@ -112,12 +130,12 @@ describe('Export', () => {
     const file = await save();
 
     expect(file.name).toBe('purseloop-2026-12.xlsx');
-    expect(await rowsOf(file)).toEqual([
+    expect(await excelRows(file)).toEqual([
       ['Date', 'Kind', 'Category', 'Where / From', 'Note', 'Amount', 'Currency'],
       ['46375', 'Expense', 'Groceries', 'Fish & <Chips>', 'Say "hi"; bye', '-0.10', 'EUR'],
-      ['46374', 'Expense', 'Groceries', '=1+1', '-0.20', 'EUR'],
-      ['46361', 'Expense', 'Groceries', '-500', 'JPY'],
-      ['46357', 'Income', 'Salary', '1950.00', 'EUR'],
+      ['46374', 'Expense', 'Groceries', '', '=1+1', '-0.20', 'EUR'],
+      ['46361', 'Expense', 'Groceries', '', '', '-500', 'JPY'],
+      ['46357', 'Income', 'Salary', '', '', '1950.00', 'EUR'],
     ]);
     await app.toasts('Saved as purseloop-2026-12.xlsx');
     await vi.waitFor(() => expect(app.sheet()).toBeNull());
@@ -163,28 +181,104 @@ describe('Export', () => {
     expect(card()).toContain('€12.50');
   });
 
-  it('leaves out shares of household expenses for now', async () => {
-    await open();
-    const share = {
-      entryId: 'h1',
-      spaceId: 'household-id',
-      amount: '7.00',
-      currency: 'EUR',
-      date: '2026-12-20',
-      categoryId: 'food',
-      householdCategory: null,
-      counterparty: null,
-      description: null,
-    };
-    (await app.call(`${ENTRIES}?period=2026-12&size=500`)).flush({
-      entries: DECEMBER,
-      transfers: [],
-      shares: [share],
-      nextCursor: null,
+  describe('with shares of household expenses', () => {
+    const answerWithShares = (query = 'period=2026-12&size=500') =>
+      answer(query, DECEMBER, null, { transfers: [TRANSFER], shares: SHARES });
+
+    it('counts them as spent, but not the transfers', async () => {
+      await open();
+      await answerWithShares();
+
+      await cardShows('7 entries · Dec 1 – Dec 20');
+      expect(card()).toContain('Spent€22.35Earned€1,950.00');
+      expect(card()).toContain('Spent¥540Earned¥0');
     });
 
-    await cardShows('4 entries · Dec 1 – Dec 19');
-    expect(card()).toContain('Spent€0.30');
+    it('lists them in order as negative amounts, and says what is of the household', async () => {
+      await open();
+      await answerWithShares();
+
+      expect(await excelRows(await save())).toEqual([
+        ['Date', 'Kind', 'Category', 'Where / From', 'Note', 'Amount', 'Currency', 'Space'],
+        ['46376', 'Expense', 'Groceries', 'Mercado Azul', '-2', '-7.00', 'EUR', 'Household'],
+        [
+          '46375',
+          'Expense',
+          'Groceries',
+          'Fish & <Chips>',
+          'Say "hi"; bye',
+          '-0.10',
+          'EUR',
+          'Personal',
+        ],
+        // The same day, so the newest ID is first.
+        ['46374', 'Expense', 'Pets', '', '', '-15.05', 'EUR', 'Household'],
+        ['46374', 'Expense', 'Groceries', '', '=1+1', '-0.20', 'EUR', 'Personal'],
+        ['46361', 'Expense', 'Groceries', '', '', '-500', 'JPY', 'Personal'],
+        ['46358', 'Expense', 'Groceries', '', '', '-40', 'JPY', 'Household'],
+        ['46357', 'Income', 'Salary', '', '', '1950.00', 'EUR', 'Personal'],
+      ]);
+    });
+
+    it('protects them from being read as formulas in CSV, also in Portuguese', async () => {
+      await app.chooseLanguage('pt');
+      await app.shows('Exportar');
+      await open('Exportar');
+      await answerWithShares();
+      app.clickInSheet('CSV');
+      await cardShows('purseloop-2026-12.csv');
+
+      const lines = await csvLines(await save());
+
+      expect(lines[0]).toContain('Data;Tipo;Categoria;Onde / De quem;Nota;Valor;Moeda;Espaço');
+      expect(lines[1]).toBe("2026-12-20;Despesa;Supermercado;Mercado Azul;'-2;-7,00;EUR;Casa");
+      expect(lines[3]).toBe('2026-12-18;Despesa;Pets;;;-15,05;EUR;Casa');
+      expect(lines[4]).toBe("2026-12-18;Despesa;Supermercado;;'=1+1;-0,20;EUR;Pessoal");
+    });
+
+    it('treats them as expenses in the choice of kind', async () => {
+      await open();
+      await answerWithShares();
+
+      app.clickInSheet('Expenses');
+      await cardShows('6 entries · Dec 2 – Dec 20');
+      expect(card()).toContain('Spent€22.35');
+
+      app.clickInSheet('Incomes');
+      await cardShows('1 entry · Dec 1');
+      expect((await excelRows(await save()))[0]).not.toContain('Space');
+    });
+
+    it('keeps the order over several pages', async () => {
+      await open();
+      await answer('period=2026-12&size=500', []);
+      app.clickInSheet('Everything');
+      await answer('size=500', [entry('2026-12-19', '1.00')], 'next', { shares: [SHARES[0]] });
+      await answer('size=500&cursor=next', [entry('2026-12-10', '2.00')], null, {
+        transfers: [TRANSFER],
+        shares: SHARES.slice(1),
+      });
+
+      await cardShows('5 entries · Dec 2 – Dec 20');
+      expect((await excelRows(await save())).slice(1).map((row) => row[5])).toEqual([
+        '-7.00',
+        '-1.00',
+        '-15.05',
+        '-2.00',
+        '-40',
+      ]);
+    });
+
+    // The API gives them the same list, and there is no household to ask for members.
+    it('also exports them for someone who left the household', async () => {
+      await open();
+      await answer('period=2026-12&size=500', []);
+      app.clickInSheet('Year');
+      await answer('period=2026&size=500', [], null, { shares: SHARES });
+
+      await cardShows('3 entries · Dec 2 – Dec 20');
+      expect(await excelRows(await save())).toHaveLength(4);
+    });
   });
 
   it('exports only the incomes', async () => {
@@ -196,7 +290,7 @@ describe('Export', () => {
     await cardShows('purseloop-2026-12-incomes.xlsx');
     expect(card()).toContain('1 entry');
     expect(card()).not.toContain('Spent');
-    expect(await rowsOf(await save())).toHaveLength(2);
+    expect(await excelRows(await save())).toHaveLength(2);
   });
 
   it('has nothing to save for an empty month', async () => {
@@ -265,13 +359,3 @@ describe('Export', () => {
     });
   });
 });
-
-/** The filled cells of each row. The file is not compressed, so its sheet can be read as text. */
-async function rowsOf(file: File): Promise<string[][]> {
-  const content = new TextDecoder().decode(await file.arrayBuffer());
-  const xml = /<worksheet.*<\/worksheet>/s.exec(content)![0];
-  const sheet = new DOMParser().parseFromString(xml, 'application/xml');
-  return Array.from(sheet.querySelectorAll('row'), (row) =>
-    Array.from(row.querySelectorAll('c'), (cell) => cell.textContent!),
-  );
-}

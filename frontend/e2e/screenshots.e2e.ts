@@ -153,6 +153,10 @@ test('every screen fits and has no errors', async ({ page }, { project }) => {
   await open('Categories');
   await take('household-categories');
   await close(page.locator('pl-categories-sheet'));
+  await open('Export');
+  await expect(exporting.getByRole('button', { name: 'Export 3 entries' })).toBeEnabled();
+  await take('household-export');
+  await close(exporting);
   await page.getByRole('button', { name: 'Settings' }).click();
   await take('settings-household');
   await settings.getByRole('button', { name: 'Your name' }).click();
@@ -169,6 +173,10 @@ test('every screen fits and has no errors', async ({ page }, { project }) => {
   await expect(shares).toHaveCount(3);
   await page.locator('pl-transfer-row').scrollIntoViewIfNeeded();
   await take('home-shares');
+  await open('Export');
+  await expect(exporting.getByRole('button', { name: 'Export 5 entries' })).toBeEnabled();
+  await take('export-with-shares');
+  await close(exporting);
   await summary.getByRole('button', { name: /^Pets, household category/ }).click();
   await expect(page.getByRole('button', { name: /^Clear filter: Pets/ })).toBeVisible();
   await take('home-household-category');

@@ -59,6 +59,21 @@ export const isTransfer = (row: Row): row is Transfer => 'fromId' in row;
 export const isOwnShare = (row: Row): row is OwnShare => 'entryId' in row;
 export const rowId = (row: Row) => (isOwnShare(row) ? row.entryId : row.id);
 
+/** Both are already in order. IDs follow the order of creation. */
+export function merged<T extends Row>(rows: T[], others: T[]): T[] {
+  const all: T[] = [];
+  let next = 0;
+  for (const row of rows) {
+    while (next < others.length && isNewer(others[next], row)) all.push(others[next++]);
+    all.push(row);
+  }
+  return [...all, ...others.slice(next)];
+}
+
+function isNewer(a: Row, b: Row): boolean {
+  return a.date === b.date ? rowId(a) > rowId(b) : a.date > b.date;
+}
+
 /** The counterparty is the title. Without one, the category is. */
 export function titleAndDetails(
   { counterparty, description }: Pick<EntryFields, 'counterparty' | 'description'>,

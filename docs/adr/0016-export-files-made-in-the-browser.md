@@ -28,8 +28,11 @@ Chosen option: **Option 1**.
 
 - The browser loads the chosen entries in pages of 500 and makes the file. The API has no export endpoint.
 - The Excel file has one sheet with plain cells. `xlsx.ts` writes it, uncompressed.
-- Expenses are negative, so that the sum of the Amount column is the balance. Each row names its currency, and currencies are never added together (ADR-0014).
-- CSV uses the separators of the app's language, because Excel expects those of the user's country. A text that could run as a formula starts with an apostrophe.
+- In a personal file, expenses are negative, so that the sum of the Amount column is the balance. It has the user's shares of household expenses as expenses. When there are any, a last column says which rows are personal and which are of the household.
+- In a household file, amounts are positive, because a household has no incomes. The sum of the column is then what the summary calls "Spent together". It also says who paid, and has one column for the share of each person. An empty cell means no share.
+- Transfers are in neither file, so the totals match the summaries.
+- Each row names its currency, and currencies are never added together (ADR-0014).
+- CSV uses the separators of the app's language, because Excel expects those of the user's country. A text that could run as a formula starts with an apostrophe, also in the column titles, because they have names that members choose.
 
 ### Consequences
 
@@ -39,6 +42,7 @@ Chosen option: **Option 1**.
 - Bad, because we maintain a file format. Charts, formulas or several sheets would be a reason to choose a library.
 - Bad, because another client would have to make its own files.
 - Bad, because a CSV file made in English opens as one column in an Excel that expects semicolons. Excel is therefore the default format.
+- Bad, because the columns of a household file depend on who has a share in the chosen period.
 
 ## Pros and cons of the options
 
@@ -51,3 +55,7 @@ Chosen option: **Option 1**.
 
 - Good, because every client could use it.
 - Bad, because it slows down startup, and a large export could reach the limits of API Gateway.
+
+## More information
+
+Updated 2026-12-27: added the household file, the user's shares in the personal file, and the protected column titles.

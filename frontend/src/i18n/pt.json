@@ -411,7 +411,9 @@
     "saved": "Guardado como {{name}}",
     "sheet": "Registos",
     "kind": "Tipo",
-    "counterparty": "Onde / De quem"
+    "counterparty": "Onde / De quem",
+    "space": "Espaço",
+    "formerMember": "Ex-membro"
   },
   "errors": {
     "saveFailed": "Não foi possível guardar. Verifique a ligação e tente novamente.",

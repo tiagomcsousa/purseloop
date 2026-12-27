@@ -24,19 +24,21 @@
   </div>
 
   <div class="body">
-    <div class="kinds" role="group" [attr.aria-label]="t('entries.kindOfEntry')">
-      <button type="button" [attr.aria-pressed]="kind() === null" (click)="kind.set(null)">
-        {{ t('export.allKinds') }}
-      </button>
-      @for (each of kinds; track each) {
-        <button type="button" [attr.aria-pressed]="kind() === each" (click)="kind.set(each)">
-          {{ t('categories.kind.' + each) }}
+    @if (!isHousehold()) {
+      <div class="kinds" role="group" [attr.aria-label]="t('entries.kindOfEntry')">
+        <button type="button" [attr.aria-pressed]="kind() === null" (click)="kind.set(null)">
+          {{ t('export.allKinds') }}
         </button>
-      }
-    </div>
+        @for (each of kinds; track each) {
+          <button type="button" [attr.aria-pressed]="kind() === each" (click)="kind.set(each)">
+            {{ t('categories.kind.' + each) }}
+          </button>
+        }
+      </div>
+    }
 
     <section class="file" aria-live="polite" [attr.aria-label]="t('export.file')">
-      <pl-load-state [resource]="pending()" [failure]="t('entries.loadFailed')" />
+      <pl-load-state [resource]="pending()" [failure]="t(failure())" />
       @if (ready()) {
         <div class="name">
           <ion-icon
@@ -53,11 +55,11 @@
           <dl>
             @if (kind() !== 'INCOME') {
               <div>
-                <dt>{{ t('summary.spent') }}</dt>
+                <dt>{{ t(isHousehold() ? 'summary.spentTogether' : 'summary.spent') }}</dt>
                 <dd>{{ total.spent }}</dd>
               </div>
             }
-            @if (kind() !== 'EXPENSE') {
+            @if (!isHousehold() && kind() !== 'EXPENSE') {
               <div>
                 <dt>{{ t('summary.earned') }}</dt>
                 <dd class="earned">{{ total.earned }}</dd>

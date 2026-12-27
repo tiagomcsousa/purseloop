@@ -12,6 +12,22 @@ async function add(page: Page, kind: string, category: string, amount: string): 
   await expect(form).toBeHidden();
 }
 
+/** Every row of a CSV file of everything, without the date. */
+async function exportCsv(page: Page, entries: number): Promise<string[][]> {
+  await page.locator('pl-round-button').getByRole('button', { name: 'Export' }).click();
+  const sheet = page.locator('pl-export-sheet');
+  await sheet.getByRole('button', { name: 'Everything' }).click();
+  await sheet.getByRole('button', { name: 'CSV' }).click();
+  const download = page.waitForEvent('download');
+  await sheet.getByRole('button', { name: `Export ${entries} entries` }).click();
+  const file = await (await download).path();
+  await expect(sheet).toBeHidden();
+  return (await readFile(file, 'utf8'))
+    .trimEnd()
+    .split('\r\n')
+    .map((line) => line.split(',').slice(1));
+}
+
 async function useTestBackend(page: Page): Promise<void> {
   await page.route('**/api/**', async (route) => {
     const { pathname, search } = new URL(route.request().url());
@@ -37,16 +53,7 @@ test('entries and a household with two members reach the database', async ({ bro
   await expect(summary.getByRole('button', { name: 'Salary, €100.00, 100%' })).toBeVisible();
   await expect(page.locator('pl-entry-row')).toHaveCount(2);
 
-  await page.locator('pl-round-button').getByRole('button', { name: 'Export' }).click();
-  await page.getByRole('button', { name: 'Everything' }).click();
-  await page.getByRole('button', { name: 'CSV' }).click();
-  const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Export 2 entries' }).click();
-  const file = await (await download).path();
-  const lines = (await readFile(file, 'utf8'))
-    .split('\r\n')
-    .map((line) => line.split(',').slice(1));
-  expect(lines.slice(1, 3)).toEqual([
+  expect((await exportCsv(page, 2)).slice(1)).toEqual([
     ['Income', 'Salary', '', '', '100.00', 'EUR'],
     ['Expense', 'Groceries', '', '', '-12.50', 'EUR'],
   ]);
@@ -182,5 +189,27 @@ test('entries and a household with two members reach the database', async ({ bro
   await settling.getByRole('button', { name: 'Record €' }).click();
   await expect(settling).toBeHidden();
   await expect(toSettle).toContainText('Bruno still needs to add to the shared account');
+
+  expect(await exportCsv(page, 2)).toEqual([
+    [
+      'Category',
+      'Where',
+      'Note',
+      'Amount',
+      'Currency',
+      'Paid by',
+      'Share of Ana',
+      'Share of Bruno',
+    ],
+    ['Bills', '', '', '100.00', 'EUR', 'Shared account', '70.00', '30.00'],
+    ['Bills', '', '', '20.00', 'EUR', 'Bruno', '12.00', '8.00'],
+  ]);
+  await section.getByRole('button', { name: 'Personal' }).click();
+  expect((await exportCsv(page, 4)).slice(1)).toEqual([
+    ['Expense', 'Bills', '', '', '-70.00', 'EUR', 'Household'],
+    ['Expense', 'Bills', '', '', '-12.00', 'EUR', 'Household'],
+    ['Income', 'Salary', '', '', '100.00', 'EUR', 'Personal'],
+    ['Expense', 'Groceries', '', '', '-12.50', 'EUR', 'Personal'],
+  ]);
   expect(errors).toEqual([]);
 });

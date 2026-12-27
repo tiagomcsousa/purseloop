@@ -98,8 +98,10 @@ function worksheet(columns: Column[], rows: Cell[][]): string {
   );
 }
 
+/** After Z come AA and AB. A household can have many members. */
 function letter(column: number): string {
-  return String.fromCharCode('A'.charCodeAt(0) + column);
+  const last = String.fromCharCode('A'.charCodeAt(0) + (column % 26));
+  return column < 26 ? last : letter(Math.floor(column / 26) - 1) + last;
 }
 
 function cellXml(cell: Cell, place: string): string {

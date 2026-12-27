@@ -2,7 +2,8 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { computed, inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { CurrentSpace } from '../space/current-space';
-import { Category, CategoryDetails, EntryKind } from './category';
+import { Category, CategoryDetails, EntryKind, ofHousehold } from './category';
+import { OwnShare } from './entry';
 
 /** The categories of the shown space, loaded when something first needs them. */
 @Injectable({ providedIn: 'root' })
@@ -22,6 +23,11 @@ export class CategoryStore {
   /** Finds archived categories too, because old entries keep them. */
   find(id: string): Category | undefined {
     return this.byId().get(id);
+  }
+
+  /** One that the household created is not among the user's own. */
+  ofShare({ categoryId, householdCategory }: OwnShare): Category | undefined {
+    return householdCategory ? ofHousehold(categoryId, householdCategory) : this.find(categoryId);
   }
 
   /** Send the same save ID when trying again, so that the category is stored once. */
