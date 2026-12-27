@@ -41,3 +41,19 @@ small {
   border-radius: 12px;
   font-size: 13px;
 }
+
+.notes {
+  display: grid;
+  justify-items: end;
+}
+
+b {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--pl-member-detail, var(--pl-color-muted));
+}
+
+.behind {
+  color: var(--pl-member-behind, var(--pl-color-danger));
+}

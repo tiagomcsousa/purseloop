@@ -17,9 +17,20 @@ import { EntryForms } from './entry-forms';
 import { EntryRow } from './entry-row';
 import { EntryStore } from './entry-store';
 import { SelectedPeriod } from './selected-period';
+import { Transfer } from './settling';
+import { TransferRow } from './transfer-row';
 
 @Component({
-  imports: [EntryRow, IonButton, IonIcon, IonSpinner, LoadState, TranslocoDirective, Visibility],
+  imports: [
+    EntryRow,
+    IonButton,
+    IonIcon,
+    IonSpinner,
+    LoadState,
+    TransferRow,
+    TranslocoDirective,
+    Visibility,
+  ],
   selector: 'pl-entry-list',
   templateUrl: './entry-list.html',
   styleUrl: './entry-list.scss',
@@ -49,11 +60,11 @@ export class EntryList {
     this.store.firstPage.hasValue() ? this.categories : this.store.firstPage,
   );
   protected readonly days = computed(() => {
-    const days: { date: string; entries: Entry[] }[] = [];
-    for (const entry of this.store.entries()) {
+    const days: { date: string; rows: (Entry | Transfer)[] }[] = [];
+    for (const row of this.store.rows()) {
       const last = days[days.length - 1];
-      if (last?.date === entry.date) last.entries.push(entry);
-      else days.push({ date: entry.date, entries: [entry] });
+      if (last?.date === row.date) last.rows.push(row);
+      else days.push({ date: row.date, rows: [row] });
     }
     return days;
   });
@@ -81,9 +92,14 @@ export class EntryList {
     this.categories.reload();
   }
 
-  protected open(entry: Entry): void {
-    this.openedIndex = this.store.entries().indexOf(entry);
-    this.forms.edit(entry);
+  protected isTransfer(row: Entry | Transfer): row is Transfer {
+    return 'fromId' in row;
+  }
+
+  protected open(row: Entry | Transfer): void {
+    this.openedIndex = this.store.rows().indexOf(row);
+    if (this.isTransfer(row)) this.forms.settle(row);
+    else this.forms.edit(row);
   }
 
   private focusNear(index: number): void {

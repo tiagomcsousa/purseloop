@@ -1,19 +1,7 @@
 <ng-container *transloco="let t; prefix: 'household'">
   <pl-load-state [resource]="household.members" [failure]="t('membersFailed')" />
   @if (household.members.hasValue()) {
-    <h3 id="pl-paid-by">{{ t('expense.paidBy') }}</h3>
-    <div class="payers" role="group" aria-labelledby="pl-paid-by">
-      @for (member of household.shownMembers(); track member.userId) {
-        <button
-          type="button"
-          [attr.aria-pressed]="payerId() === member.userId"
-          (click)="payerId.set(member.userId)"
-        >
-          <pl-avatar [name]="member.displayName" />
-          <span>{{ member.displayName }}</span>
-        </button>
-      }
-    </div>
+    <pl-member-picker [label]="t('expense.paidBy')" [(chosen)]="payerId" />
     <h3>{{ t('split.title') }}</h3>
     @if (draft().ready()) {
       <pl-split-editor [draft]="draft()" [currency]="currency()" />

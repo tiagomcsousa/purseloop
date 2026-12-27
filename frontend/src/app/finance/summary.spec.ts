@@ -51,7 +51,11 @@ describe('Summary', () => {
 
   const summary = (period = '2026-12') => app.call(`${SUMMARY}?period=${period}`);
   const entries = async (query = 'period=2026-12', found: object[] = [ENTRY]) =>
-    (await app.call(`${ENTRIES}?${query}`)).flush({ entries: found, nextCursor: null });
+    (await app.call(`${ENTRIES}?${query}`)).flush({
+      entries: found,
+      transfers: [],
+      nextCursor: null,
+    });
   const region = () => app.page.querySelector<HTMLElement>('pl-summary')!;
   const parts = (selector: string) =>
     Array.from(region().querySelectorAll<HTMLElement>(selector), (part) => app.text(part).trim());

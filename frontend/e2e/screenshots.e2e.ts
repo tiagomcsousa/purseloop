@@ -106,7 +106,10 @@ test('every screen fits and has no errors', async ({ page }, { project }) => {
   await section.getByRole('button', { name: 'Personal' }).click();
   await section.getByRole('button', { name: 'Household' }).click();
   await expect(page.locator('pl-entry-row')).toHaveCount(3);
+  await expect(page.locator('pl-to-settle')).toContainText('Bruno owes you');
   await take('household-expenses');
+  await page.locator('pl-transfer-row').scrollIntoViewIfNeeded();
+  await take('household-transfer');
   await summary.getByRole('button', { name: /^Groceries/ }).click();
   await expect(page.getByRole('button', { name: 'Clear filter: Groceries' })).toBeVisible();
   await take('household-category');
@@ -114,6 +117,18 @@ test('every screen fits and has no errors', async ({ page }, { project }) => {
   await page.locator('pl-period-picker').getByRole('button').first().click();
   await take('household-period');
   await page.keyboard.press('Escape');
+  await open('Settle up');
+  const settling = page.locator('pl-settle-sheet');
+  await take('settle-up');
+  await settling.getByRole('button', { name: 'Bruno to Ana' }).click();
+  await settling.getByLabel('Amount', { exact: true }).fill('30');
+  await settling.getByText('Purseloop moves no money').scrollIntoViewIfNeeded();
+  await take('settle-up-partly');
+  await close(settling);
+  await page.locator('pl-transfer-row').getByRole('button').click();
+  await settling.getByRole('button', { name: 'Delete' }).click();
+  await take('settle-delete');
+  await close(settling);
   await open('Expense');
   await form.getByLabel('Amount', { exact: true }).fill('10.01');
   await form.getByRole('button', { name: 'Groceries' }).click();
@@ -148,6 +163,8 @@ test('every screen fits and has no errors', async ({ page }, { project }) => {
   await take('settings-usual-split');
   await close(settings);
   await section.getByRole('button', { name: 'Personal' }).click();
+  await expect(section.getByLabel('Something is left to settle')).toBeVisible();
+  await take('home-left-to-settle');
   example.wasReset = true;
   await section.getByRole('button', { name: 'Household' }).click();
   await expect(page.locator('pl-usual-split-notice')).toContainText('equal again');

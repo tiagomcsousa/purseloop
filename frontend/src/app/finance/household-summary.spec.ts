@@ -71,7 +71,11 @@ describe('Household summary', () => {
   const bars = () => Array.from(card().querySelectorAll<HTMLElement>('.bars button'));
   const names = () => bars().map((bar) => bar.getAttribute('aria-label'));
   const entries = async (query: string, found: object[] = [DINNER]) =>
-    (await app.call(`${URL}/entries?${query}`)).flush({ entries: found, nextCursor: null });
+    (await app.call(`${URL}/entries?${query}`)).flush({
+      entries: found,
+      transfers: [],
+      nextCursor: null,
+    });
   const summary = (period: string) => app.call(`${URL}/summary?period=${period}`);
 
   async function open(): Promise<void> {
@@ -176,6 +180,7 @@ describe('Household summary', () => {
 
     (await app.call('/api/spaces/space-id/entries?period=2026-12')).flush({
       entries: [],
+      transfers: [],
       nextCursor: null,
     });
     (await app.call('/api/spaces/space-id/categories')).flush(CATEGORIES);

@@ -50,7 +50,7 @@ Each direct subpackage of the base package is a module ([ADR-0012](../docs/adr/0
 | Module | Contents |
 |---|---|
 | `identity` | Users, sign-in identities, spaces and memberships, households with their members and invitations, and the API's security. Other modules use `CurrentUser` to get the user's ID and the spaces they can access, `Households` to get the members of a household, and `SpaceOwned` as the base class of their entities. |
-| `finance` | Categories and entries of a space. The starter categories are created the first time they are needed. A household only has expenses, each with a payer and a split, and remembers its usual split. |
+| `finance` | Categories and entries of a space. The starter categories are created the first time they are needed. A household only has expenses, each with a payer and a split, and remembers its usual split. Transfers between its members and their expenses give each member's position, which is calculated and never stored ([ADR-0017](../docs/adr/0017-one-position-per-household-member.md)). |
 | `shared` | `RetryingTransactions`, which every write goes through ([ADR-0013](../docs/adr/0013-persistence-with-jpa-on-aurora-dsql.md)), `Money` ([ADR-0005](../docs/adr/0005-money-and-time-representation.md)), `Text`, which cleans what a user typed, and the exceptions that become 400 and 404 answers with a code |
 
 ### Space isolation
@@ -86,13 +86,17 @@ Every endpoint except the health check needs an access token. Errors are Problem
 | `POST /api/spaces/{spaceId}/categories` | Creates a category. Needs a `saveId`, see below. |
 | `PUT /api/spaces/{spaceId}/categories/{id}` | Changes the name, icon and colour |
 | `DELETE /api/spaces/{spaceId}/categories/{id}` | Archives a category. Existing entries keep it, new ones cannot use it. |
-| `GET /api/spaces/{spaceId}/entries?period=2026-12` | Returns the entries of a period, or all of them without a `period`, newest first. A page has 50 entries, or up to 500 with `size`. Pass `nextCursor` as `cursor` to get the next page, and `categoryId` to see one category. |
+| `GET /api/spaces/{spaceId}/entries?period=2026-12` | Returns the entries of a period, or all of them without a `period`, newest first. A household's `transfers` are next to its `entries`, in the same order and pages, except when `categoryId` is used. A page has 50 of them together, or up to 500 with `size`. Pass `nextCursor` as `cursor` to get the next page, and `categoryId` to see one category. |
 | `GET /api/spaces/{spaceId}/summary?period=2026-12` | Returns spent and earned for each currency, and the total of each category and currency: expenses, then incomes, largest first |
 | `POST /api/spaces/{spaceId}/entries` | Adds an entry. Needs a `saveId`, see below. |
 | `PUT /api/spaces/{spaceId}/entries/{id}` | Changes an entry. All fields are replaced, and the last change wins. |
 | `DELETE /api/spaces/{spaceId}/entries/{id}` | Deletes an entry for good |
 | `GET /api/spaces/{spaceId}/usual-split` | Returns the split that new expenses of a household start with, see below |
 | `PUT /api/spaces/{spaceId}/usual-split` | Sets it. For any member. The last change wins. |
+| `GET /api/spaces/{spaceId}/positions` | Returns what is left to settle in a household, see below |
+| `POST /api/spaces/{spaceId}/transfers` | Records a transfer between two members. Needs a `saveId`, see below. |
+| `PUT /api/spaces/{spaceId}/transfers/{id}` | Changes a transfer. For any member. The last change wins. |
+| `DELETE /api/spaces/{spaceId}/transfers/{id}` | Deletes a transfer for good. For any member. |
 | `GET /api/spaces/{spaceId}/counterparties` | Returns the 500 most recent counterparties for each kind, with the category last used ([ADR-0015](../docs/adr/0015-category-suggestions-in-the-browser.md)) |
 
 **In a household,** an entry also needs a `payerId` and a `split`:
@@ -107,13 +111,15 @@ Whoever has zero is left out. The answer also has `addedBy`, and `split.shares` 
 
 **The usual split** is sent like the split of an entry, but not by exact amounts. It also needs `householdMemberIds`: every member the user saw, in the split or not. It only counts while the household has exactly these members. After someone joins, the answer is an equal split with `wasReset: true`, until a member sets it again. This way `identity` does not have to tell `finance` who joined, and someone who joins at the same moment is never left out unnoticed.
 
+**What is left to settle** covers all time, with one item for each currency that is not settled. An empty list means that everything is. Each item has the `positions` of all members, in the order they joined, and the `suggestedTransfers` that bring them to zero: the largest debt goes to whoever is furthest ahead, so there are always fewer transfers than members. A transfer has a `fromId`, a `toId`, an `amount`, a `currency` and a `date`. It never counts in a summary.
+
 Amounts are decimal strings, so JavaScript never rounds them. A `period` is a month (`2026-12`) or a year (`2026`).
 
 A `saveId` is a UUID that the client makes once per form. Sending it again changes what was already saved in that space to the latest details, instead of storing it twice. So a client can safely try again when no response arrived. An invitation has none, because its secret cannot be returned a second time: trying again makes another one, and the owner can cancel the first.
 
 | Status | Code | Meaning |
 |---|---|---|
-| 400 | `finance.entry.*`, `finance.category.*`, `finance.usual_split.exact_amounts`, `finance.period.invalid`, `finance.save_id.invalid`, `identity.household.name_*`, `identity.household.display_name_*`, `money.*` | The request breaks a rule, for example `finance.entry.amount_not_positive` |
+| 400 | `finance.entry.*`, `finance.category.*`, `finance.transfer.*`, `finance.usual_split.exact_amounts`, `finance.period.invalid`, `finance.save_id.invalid`, `identity.household.name_*`, `identity.household.display_name_*`, `money.*` | The request breaks a rule, for example `finance.entry.amount_not_positive` |
 | 401 | `identity.token.invalid` | The token is missing, expired or not meant for this API |
 | 403 | `identity.user.not_provisioned` | The token is valid, but `GET /api/me` has not been called yet |
 | 403 | `identity.space.owner_only` | Only an owner of the space can do this |
@@ -121,7 +127,8 @@ A `saveId` is a UUID that the client makes once per form. Sending it again chang
 | 404 | `identity.household.not_found` | The space is not a household |
 | 404 | `identity.invitation.not_found` | There is no such invitation |
 | 404 | `finance.usual_split.not_in_household` | The space is not a household, so it has no usual split |
-| 404 | `finance.category.not_found`, `finance.entry.not_found` | The space has no such category or entry |
+| 404 | `finance.transfer.not_in_household` | The space is not a household, so it has no transfers and nothing to settle |
+| 404 | `finance.category.not_found`, `finance.entry.not_found`, `finance.transfer.not_found` | The space has no such category, entry or transfer |
 | 409 | `identity.invitation.already_member`, `identity.invitation.other_household` | The user is already in this household, or in another one |
 | 410 | `identity.invitation.used`, `identity.invitation.cancelled`, `identity.invitation.expired` | The invitation no longer works |
 
@@ -140,6 +147,7 @@ Tests of the API use `@IntegrationTest` and `TestApi`, which signs up users and 
 - `IdentityIntegrationTests`: sign-in, space isolation and token checks, with tokens signed by a small test issuer.
 - `CategoryIntegrationTests`, `CounterpartyIntegrationTests`, `EntryIntegrationTests` and `SummaryIntegrationTests`: the API of the `finance` module.
 - `HouseholdExpenseIntegrationTests`: household expenses and their shares, also changed in parallel, the household's categories and summary, and that former members and other users have no access.
+- `SettlingIntegrationTests`: positions, suggested transfers, transfers and their place in the list, also saved and deleted in parallel, and who has access.
 - `UsualSplitIntegrationTests`: the usual split, also set in parallel, going back to equal when someone joins, and who can use it.
 - `SpaceFilterIntegrationTests`: the space filter on its own, through test-only endpoints that do not check the space.
 - `HouseholdIntegrationTests`: creating and changing a household, also in parallel, who can see and change it, and that its names are never logged.

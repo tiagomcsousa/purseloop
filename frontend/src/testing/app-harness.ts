@@ -137,6 +137,7 @@ export class AppHarness {
     entries: object[] = [],
     categories: object[] = [],
     summary: object = { totals: [], categories: [] },
+    { transfers = [], positions = [] }: { transfers?: object[]; positions?: object[] } = {},
   ): Promise<void> {
     const answer = async (path: string, body: object) =>
       (
@@ -144,9 +145,14 @@ export class AppHarness {
           this.http.expectOne(({ url }) => url === `/api/spaces/household-id/${path}`),
         )
       ).flush(body);
-    await answer('entries', { entries, nextCursor: null });
+    await answer('entries', { entries, transfers, nextCursor: null });
     await answer('categories', categories);
     await answer('summary', summary);
+    // Asked for before the switch, and again after it if the first answer came in time.
+    this.http
+      .match('/api/spaces/household-id/positions')
+      .filter(({ cancelled }) => !cancelled)
+      .forEach((call) => call.flush(positions));
   }
 
   /** What the address bar shows, with the part after `#`. */

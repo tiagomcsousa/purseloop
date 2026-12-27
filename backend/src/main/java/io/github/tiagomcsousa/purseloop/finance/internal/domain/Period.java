@@ -15,6 +15,10 @@ public record Period(LocalDate firstDay, LocalDate lastDay) {
             Year.of(EntryDetails.FIRST_YEAR).atDay(1),
             Year.of(EntryDetails.LAST_YEAR).atMonth(Month.DECEMBER).atEndOfMonth());
 
+    boolean contains(LocalDate date) {
+        return !date.isBefore(firstDay) && !date.isAfter(lastDay);
+    }
+
     public static Period parse(String text) {
         try {
             if (text.matches("\\d{4}")) {

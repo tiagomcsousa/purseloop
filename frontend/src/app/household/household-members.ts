@@ -1,10 +1,10 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { chevronForward } from 'ionicons/icons';
 import { Sheets } from '../ui/sheets';
 import { HouseholdStore } from './household-store';
-import { MemberList } from './member-list';
+import { MemberList, MemberNote } from './member-list';
 import { openMembers } from './open-members';
 
 /** The members, drawn directly on the header's gradient. */
@@ -21,7 +21,7 @@ import { openMembers } from './open-members';
           </button>
         </p>
       } @else {
-        <pl-member-list />
+        <pl-member-list [notes]="notes()" />
       }
       <button *transloco="let t; prefix: 'household'" type="button" class="open" (click)="open()">
         {{ t(store.isOwner() ? 'membersAndInvitations' : 'members') }}
@@ -33,6 +33,7 @@ import { openMembers } from './open-members';
   host: { '(document:visibilitychange)': 'reloadWhenVisible()' },
 })
 export class HouseholdMembers {
+  readonly notes = input<ReadonlyMap<string, MemberNote[]>>();
   protected readonly store = inject(HouseholdStore);
   protected readonly openIcon = chevronForward;
   private readonly sheets = inject(Sheets);

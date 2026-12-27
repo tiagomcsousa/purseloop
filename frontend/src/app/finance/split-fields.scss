@@ -12,49 +12,6 @@ h3 {
   color: var(--pl-color-muted);
 }
 
-.payers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+pl-member-picker {
   margin-bottom: 18px;
-}
-
-button {
-  display: flex;
-  align-items: center;
-  max-width: 100%;
-  margin: 0;
-  border: 0;
-  font: inherit;
-  font-weight: 600;
-  color: inherit;
-  cursor: pointer;
-}
-
-span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.payers button {
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 15px 0 6px;
-  border-radius: 22px;
-  font-size: 15px;
-  background: var(--ion-background-color);
-}
-
-.payers [aria-pressed='true'] {
-  color: var(--ion-background-color);
-  background: var(--ion-text-color);
-}
-
-pl-avatar {
-  width: 32px;
-  height: 32px;
-  border: 0;
-  font-size: 13px;
-  color: var(--pl-color-accent-text);
-  background: var(--pl-color-accent);
 }

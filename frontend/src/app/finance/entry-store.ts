@@ -7,6 +7,7 @@ import { Entry, EntryDetails, EntryPage } from './entry';
 import { errorKey } from './error-message';
 import { reloadAfterChanges } from './reload-after-changes';
 import { SelectedPeriod } from './selected-period';
+import { Transfer } from './settling';
 
 interface LaterPages extends EntryPage {
   loading: boolean;
@@ -42,13 +43,20 @@ export class EntryStore {
     source: this.first,
     computation: (first) => ({
       entries: [],
+      transfers: [],
       nextCursor: first?.nextCursor ?? null,
       loading: false,
       failed: false,
     }),
   });
 
-  readonly entries = computed(() => [...(this.first()?.entries ?? []), ...this.later().entries]);
+  /** Entries and transfers, newest first. */
+  readonly rows = computed(() =>
+    merged(
+      [...(this.first()?.entries ?? []), ...this.later().entries],
+      [...(this.first()?.transfers ?? []), ...this.later().transfers],
+    ),
+  );
   readonly hasMore = computed(() => this.later().nextCursor !== null);
   readonly loadingMore = computed(() => this.later().loading);
   readonly loadingMoreFailed = computed(() => this.later().failed);
@@ -76,6 +84,7 @@ export class EntryStore {
       page
         ? {
             entries: [...before.entries, ...page.entries],
+            transfers: [...before.transfers, ...page.transfers],
             nextCursor: page.nextCursor,
             loading: false,
             failed: false,
@@ -121,4 +130,19 @@ export class EntryStore {
   private changed(): void {
     this.changeCount.update((count) => count + 1);
   }
+}
+
+/** Both are already in order. IDs follow the order of creation. */
+function merged(entries: Entry[], transfers: Transfer[]): (Entry | Transfer)[] {
+  const rows: (Entry | Transfer)[] = [];
+  let next = 0;
+  for (const entry of entries) {
+    while (next < transfers.length && isNewer(transfers[next], entry)) rows.push(transfers[next++]);
+    rows.push(entry);
+  }
+  return [...rows, ...transfers.slice(next)];
+}
+
+function isNewer(a: Entry | Transfer, b: Entry | Transfer): boolean {
+  return a.date === b.date ? a.id > b.id : a.date > b.date;
 }

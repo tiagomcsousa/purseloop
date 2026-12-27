@@ -17,7 +17,8 @@
     "section": "What to show",
     "personal": "Personal",
     "household": "Household",
-    "loadFailed": "We could not load your space. Check your connection and try again."
+    "loadFailed": "We could not load your space. Check your connection and try again.",
+    "leftToSettle": "Something is left to settle"
   },
   "household": {
     "title": "Household",
@@ -87,6 +88,43 @@
       "reset": "Your usual split is equal again because someone joined.",
       "set": "Set the usual split",
       "keepEqual": "Keep equal"
+    },
+    "settling": {
+      "title": "To settle",
+      "settleUp": "Settle up",
+      "allSettled": "All settled",
+      "settled": "Settled",
+      "toPay": "{{amount}} to pay",
+      "ahead": "{{amount}} ahead",
+      "suggested": "Suggested",
+      "after": "After this",
+      "someone": "Someone",
+      "loadFailed": "We could not load what is left to settle. Check your connection and try again.",
+      "headline": {
+        "owesYou": "{{names}} owes you",
+        "youOwe": "You owe {{names}}",
+        "youPay": "You still need to pay",
+        "onePays": "{{names}} still needs to pay",
+        "manyPay": "{{names}} still need to pay"
+      }
+    },
+    "transfer": {
+      "title": "Transfer",
+      "from": "From",
+      "to": "To",
+      "pays": "pays",
+      "fromTo": "{{from}} to {{to}}",
+      "paid": "{{from}} paid {{to}}",
+      "paidYou": "{{from}} paid you",
+      "youPaid": "You paid {{to}}",
+      "record": "Record",
+      "movesNoMoney": "Purseloop moves no money. Record it after the bank transfer.",
+      "recorded": "Transfer recorded",
+      "recordedIn": "Transfer recorded in {{month}}",
+      "changed": "Transfer saved",
+      "movedTo": "Transfer moved to {{month}}",
+      "deleted": "Transfer deleted",
+      "confirmDelete": "Delete this transfer? This cannot be undone."
     }
   },
   "invitation": {
@@ -379,6 +417,11 @@
         "kind_missing": "Choose expense or income.",
         "category_archived": "This category was removed. Choose another one.",
         "not_found": "This entry no longer exists. It may have been deleted somewhere else."
+      },
+      "transfer": {
+        "date_out_of_range": "Choose a date between 1900 and 2999.",
+        "not_found": "This transfer no longer exists. It may have been deleted somewhere else.",
+        "not_member": "One of these people is no longer in the household."
       }
     },
     "identity": {

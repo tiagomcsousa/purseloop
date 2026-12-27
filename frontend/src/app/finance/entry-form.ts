@@ -2,7 +2,6 @@ import {
   afterNextRender,
   Component,
   computed,
-  DestroyRef,
   ElementRef,
   inject,
   Injector,
@@ -20,8 +19,6 @@ import { LanguageService } from '../language/language-service';
 import { CurrentSpace } from '../space/current-space';
 import { Confirmation } from '../ui/confirmation';
 import { SheetHeader } from '../ui/sheet-header';
-import { Sheets } from '../ui/sheets';
-import { Toasts } from '../ui/toasts';
 import { amountToType, formatAmount, parseAmount } from './amount';
 import { AmountField } from './amount-field';
 import { formatMonth, today } from './calendar';
@@ -34,7 +31,7 @@ import { DateField } from './date-field';
 import { DayCalendar } from './day-calendar';
 import { Entry, EntryDetails } from './entry';
 import { EntryStore } from './entry-store';
-import { errorKey } from './error-message';
+import { FormSaving } from './form-saving';
 import { SelectedPeriod } from './selected-period';
 import { SplitDraft } from './split-draft';
 import { SplitFields } from './split-fields';
@@ -56,6 +53,7 @@ import { UsualSplitStore } from './usual-split-store';
   selector: 'pl-entry-form',
   templateUrl: './entry-form.html',
   styleUrl: './entry-form.scss',
+  providers: [FormSaving],
   host: { class: 'ion-content-scroll-host', '[class.income]': "kind() === 'INCOME'" },
 })
 export class EntryForm {
@@ -103,21 +101,16 @@ export class EntryForm {
   private readonly firstUsualSplit = this.usualSplit.keepFirst();
 
   protected readonly choosingDate = signal(false);
-  protected readonly confirming = signal(false);
-  protected readonly saving = signal(false);
-  protected readonly failure = signal<string | null>(null);
+  protected readonly saving = inject(FormSaving);
 
   private readonly store = inject(EntryStore);
   private readonly categories = inject(CategoryStore);
   private readonly suggester = inject(CategorySuggester);
   private readonly period = inject(SelectedPeriod);
-  private readonly sheets = inject(Sheets);
-  private readonly toasts = inject(Toasts);
   private readonly transloco = inject(TranslocoService);
   private readonly deleteButton = viewChild<ElementRef<HTMLElement>>('deleteButton');
   private readonly dateField = viewChild(DateField);
   private readonly injector = inject(Injector);
-  private open = true;
   private readonly saveId = crypto.randomUUID();
 
   protected readonly parsedAmount = computed(
@@ -162,7 +155,6 @@ export class EntryForm {
   });
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => (this.open = false));
     if (this.isHousehold) {
       this.household.members.reload();
       this.usualSplit.resource.reload();
@@ -185,7 +177,7 @@ export class EntryForm {
     const details = this.details();
     const before = this.entry();
     if (!details) return;
-    await this.send(async () => {
+    await this.saving.send(async () => {
       if (!before)
         return this.describe('added', 'addedTo', await this.store.add(this.saveId, details));
       return this.describe('changed', 'movedTo', await this.store.update(before.id, details));
@@ -194,34 +186,15 @@ export class EntryForm {
 
   protected async remove(): Promise<void> {
     const { id, kind } = this.entry()!;
-    await this.send(async () => {
+    await this.saving.send(async () => {
       await this.store.remove(id);
       return this.transloco.translate(`entries.deleted.${kind}`);
     }, 'errors.deleteFailed');
   }
 
   protected keep(): void {
-    this.confirming.set(false);
+    this.saving.confirming.set(false);
     afterNextRender(() => this.deleteButton()?.nativeElement.focus(), { injector: this.injector });
-  }
-
-  /** The work returns the message to show when it is done. */
-  private async send(work: () => Promise<string>, generalFailure?: string): Promise<void> {
-    if (this.saving()) return;
-    this.saving.set(true);
-    this.failure.set(null);
-    try {
-      const message = await work();
-      if (this.open) void this.sheets.close();
-      void this.toasts.show(message);
-    } catch (error) {
-      const failure = errorKey(error, generalFailure);
-      this.failure.set(failure);
-      this.saving.set(false);
-      this.confirming.set(false);
-      // The user may have closed the form before the answer came.
-      if (!this.open) void this.toasts.show(this.transloco.translate(failure));
-    }
   }
 
   /** Names the month when the entry is not in the period on screen. */

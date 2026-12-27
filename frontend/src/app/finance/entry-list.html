@@ -19,8 +19,14 @@
       <section>
         <h3>{{ dayName(day.date, t) }}</h3>
         <ul>
-          @for (entry of day.entries; track entry.id) {
-            <li><pl-entry-row [entry]="entry" (opened)="open(entry)" /></li>
+          @for (row of day.rows; track row.id) {
+            <li>
+              @if (isTransfer(row)) {
+                <pl-transfer-row [transfer]="row" (opened)="open(row)" />
+              } @else {
+                <pl-entry-row [entry]="row" (opened)="open(row)" />
+              }
+            </li>
           }
         </ul>
       </section>

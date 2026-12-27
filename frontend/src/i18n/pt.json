@@ -17,7 +17,8 @@
     "section": "O que mostrar",
     "personal": "Pessoal",
     "household": "Casa",
-    "loadFailed": "Não foi possível carregar o seu espaço. Verifique a ligação e tente novamente."
+    "loadFailed": "Não foi possível carregar o seu espaço. Verifique a ligação e tente novamente.",
+    "leftToSettle": "Há contas por acertar"
   },
   "household": {
     "title": "Casa",
@@ -87,6 +88,43 @@
       "reset": "A divisão habitual voltou a ser igual porque alguém entrou.",
       "set": "Definir a divisão habitual",
       "keepEqual": "Manter igual"
+    },
+    "settling": {
+      "title": "Por acertar",
+      "settleUp": "Acertar contas",
+      "allSettled": "Contas acertadas",
+      "settled": "Acertado",
+      "toPay": "{{amount}} a pagar",
+      "ahead": "{{amount}} a receber",
+      "suggested": "Sugestões",
+      "after": "Depois disto",
+      "someone": "Alguém",
+      "loadFailed": "Não foi possível carregar as contas por acertar. Verifique a ligação e tente novamente.",
+      "headline": {
+        "owesYou": "{{names}} deve-lhe",
+        "youOwe": "Deve a {{names}}",
+        "youPay": "Ainda tem de pagar",
+        "onePays": "{{names}} ainda tem de pagar",
+        "manyPay": "{{names}} ainda têm de pagar"
+      }
+    },
+    "transfer": {
+      "title": "Transferência",
+      "from": "De",
+      "to": "Para",
+      "pays": "paga a",
+      "fromTo": "{{from}} para {{to}}",
+      "paid": "{{from}} pagou a {{to}}",
+      "paidYou": "{{from}} pagou-lhe",
+      "youPaid": "Pagou a {{to}}",
+      "record": "Registar",
+      "movesNoMoney": "O Purseloop não move dinheiro. Registe depois de fazer a transferência no banco.",
+      "recorded": "Transferência registada",
+      "recordedIn": "Transferência registada em {{month}}",
+      "changed": "Transferência guardada",
+      "movedTo": "Transferência movida para {{month}}",
+      "deleted": "Transferência eliminada",
+      "confirmDelete": "Eliminar esta transferência? Não é possível recuperá-la."
     }
   },
   "invitation": {
@@ -379,6 +417,11 @@
         "kind_missing": "Escolha despesa ou receita.",
         "category_archived": "Esta categoria foi removida. Escolha outra.",
         "not_found": "Este registo já não existe. Pode ter sido eliminado noutro lugar."
+      },
+      "transfer": {
+        "date_out_of_range": "Escolha uma data entre 1900 e 2999.",
+        "not_found": "Esta transferência já não existe. Pode ter sido eliminada noutro lugar.",
+        "not_member": "Uma destas pessoas já não faz parte da casa."
       }
     },
     "identity": {
