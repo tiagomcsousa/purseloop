@@ -115,25 +115,29 @@ export class ExportSheet {
   });
   /** After the entries, because a household's can have someone who has just joined, or a new category. */
   private readonly upToDate = this.isHousehold()
-    ? [this.household.members, this.categories.resource].map((resource) =>
-        reloadAfterChanges(resource, this.arrivals),
+    ? [this.household.members, this.household.formerMembers, this.categories.resource].map(
+        (resource) => reloadAfterChanges(resource, this.arrivals),
       )
     : [];
   protected readonly ready = computed(
     () =>
       this.entries.hasValue() &&
       this.categories.resource.hasValue() &&
-      (!this.isHousehold() || this.household.members.hasValue()) &&
+      (!this.isHousehold() ||
+        (this.household.members.hasValue() && this.household.formerMembers.hasValue())) &&
       this.upToDate.every((isUpToDate) => isUpToDate()),
   );
   protected readonly pending = computed(() => {
-    const { members } = this.household;
+    const { members, formerMembers } = this.household;
     if (!this.entries.hasValue()) return this.entries;
-    return this.isHousehold() && !members.hasValue() ? members : this.categories.resource;
+    const people = this.isHousehold() ? [members, formerMembers] : [];
+    return people.find((resource) => !resource.hasValue()) ?? this.categories.resource;
   });
-  protected readonly failure = computed(() =>
-    this.pending() === this.household.members ? 'household.membersFailed' : 'entries.loadFailed',
-  );
+  protected readonly failure = computed(() => {
+    const { members, formerMembers } = this.household;
+    const isPeople = [members, formerMembers].some((resource) => resource === this.pending());
+    return isPeople ? 'household.membersFailed' : 'entries.loadFailed';
+  });
 
   protected readonly chosen = computed(() => {
     if (!this.ready()) return [];

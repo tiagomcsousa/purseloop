@@ -143,9 +143,10 @@ describe('Household export', () => {
   }
 
   /** Members and categories are loaded after the entries, so that nobody in them is unknown. */
-  async function names(members: object[] = MEMBERS): Promise<void> {
+  async function names(members: object[] = MEMBERS, formerMembers: object[] = []): Promise<void> {
     await answer('/categories', CATEGORIES);
     await answer('/members', members);
+    await answer('/former-members', formerMembers);
   }
 
   async function start(): Promise<void> {
@@ -155,10 +156,12 @@ describe('Household export', () => {
     await app.shows('Personal');
     app.click('Household');
     await answer('/members', [BRUNO, ANA]);
+    await answer('/former-members', []);
     await app.answerHousehold(DECEMBER, CATEGORIES, SUMMARY, { transfers: [TRANSFER] });
     await app.shows('Spent together');
     // The header loads the members again when it appears.
     await answer('/members', [BRUNO, ANA]);
+    await answer('/former-members', []);
   }
 
   async function open(label = 'Export'): Promise<void> {
@@ -295,6 +298,7 @@ describe('Household export', () => {
     await open();
     await page('period=2026-12&size=500', DECEMBER);
     await answer('/categories', CATEGORIES);
+    await answer('/former-members', []);
     await vi.waitFor(() => expect(calls('/entries')).toEqual([]));
     expect(main().disabled).toBe(true);
 
@@ -312,6 +316,7 @@ describe('Household export', () => {
     await vi.waitFor(() => expect(spinner()).not.toBeNull());
 
     await answer('/members', MEMBERS);
+    await answer('/former-members', []);
 
     await cardShows('4 entries');
     expect(spinner()).toBeNull();
@@ -324,8 +329,8 @@ describe('Household export', () => {
     await page('period=2026-12&size=500', DECEMBER);
     const waiting: TestRequest[] = [];
     await vi.waitFor(() => {
-      waiting.push(...calls('/members'), ...calls('/categories'));
-      expect(new Set(waiting.map(({ request }) => request.url)).size).toBe(2);
+      waiting.push(...['/members', '/former-members', '/categories'].flatMap(calls));
+      expect(new Set(waiting.map(({ request }) => request.url)).size).toBe(3);
     });
     app.clickInSheet('Previous month');
     await page('period=2026-11&size=500', [
@@ -339,14 +344,17 @@ describe('Household export', () => {
 
     waiting
       .filter(({ cancelled }) => !cancelled)
-      .forEach((call) =>
-        call.flush(call.request.url.endsWith('/members') ? [BRUNO, ANA] : CATEGORIES),
-      );
+      .forEach((call) => {
+        const { url } = call.request;
+        if (url.endsWith('/former-members')) call.flush([]);
+        else call.flush(url.endsWith('/members') ? [BRUNO, ANA] : CATEGORIES);
+      });
     await answer('/categories', [...CATEGORIES, NEW]);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(buttonChanges).toEqual([]);
     observer.disconnect();
     await answer('/members', MEMBERS);
+    await answer('/former-members', []);
 
     const [titles, row] = await excelRows(await save());
     expect(titles.slice(7)).toEqual(['Share of Carla']);
@@ -358,6 +366,7 @@ describe('Household export', () => {
     await open();
     await page('period=2026-12&size=500', DECEMBER);
     await answer('/categories', CATEGORIES);
+    await answer('/former-members', []);
     await vi.waitFor(() => {
       const [call] = calls('/members');
       call.flush(null, UNAVAILABLE);
@@ -404,6 +413,21 @@ describe('Household export', () => {
       ['Former member (2)', '4.00', '5.00', '3.00', '6.00', '2.00', '1.00'],
       ['Ana (3)', '1.00', '', '', '', '', ''],
     ]);
+  });
+
+  it('waits for the name of someone who has just left', async () => {
+    await start();
+    await open();
+    await page('period=2026-12&size=500', DECEMBER);
+    await answer('/categories', CATEGORIES);
+    await answer('/members', [BRUNO, ANA]);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(main().disabled).toBe(true);
+    await answer('/former-members', [{ userId: 'carla-id', displayName: 'Carla' }]);
+
+    const [titles] = await excelRows(await save());
+
+    expect(titles).toContain('Share of Carla');
   });
 
   it('calls someone without a name “Ex-membro” in Portuguese', async () => {
