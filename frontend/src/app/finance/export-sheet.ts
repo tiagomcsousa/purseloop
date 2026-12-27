@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { IonIcon } from '@ionic/angular';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -21,6 +21,7 @@ import { csv } from './csv';
 import { CurrentDate } from './current-date';
 import { distinctNames } from './distinct-names';
 import { Entry, EntryPage, isOwnShare, merged, OwnShare } from './entry';
+import { reloadAfterChanges } from './reload-after-changes';
 import { SelectedPeriod } from './selected-period';
 import { Cell, Column, xlsx } from './xlsx';
 
@@ -107,14 +108,23 @@ export class ExportSheet {
       );
     },
   });
-  /** What a household export also needs. Old values do not count, see the constructor. */
-  private readonly namesReady = computed(() => {
-    const { members } = this.household;
-    if (!this.isHousehold()) return true;
-    return members.hasValue() && !members.isLoading() && !this.categories.resource.isLoading();
+  /** Goes up in the same moment as the entries change, so that the file never has them without their names. */
+  private readonly arrivals = linkedSignal<Exported[] | undefined, number>({
+    source: () => (this.entries.hasValue() ? this.entries.value() : undefined),
+    computation: (entries, previous) => (previous?.value ?? 0) + (entries ? 1 : 0),
   });
+  /** After the entries, because a household's can have someone who has just joined, or a new category. */
+  private readonly upToDate = this.isHousehold()
+    ? [this.household.members, this.categories.resource].map((resource) =>
+        reloadAfterChanges(resource, this.arrivals),
+      )
+    : [];
   protected readonly ready = computed(
-    () => this.entries.hasValue() && this.categories.resource.hasValue() && this.namesReady(),
+    () =>
+      this.entries.hasValue() &&
+      this.categories.resource.hasValue() &&
+      (!this.isHousehold() || this.household.members.hasValue()) &&
+      this.upToDate.every((isUpToDate) => isUpToDate()),
   );
   protected readonly pending = computed(() => {
     const { members } = this.household;
@@ -153,17 +163,6 @@ export class ExportSheet {
       return { currency, spent: total('EXPENSE'), earned: total('INCOME') };
     });
   });
-
-  constructor() {
-    // After the entries, because they can have someone who has just joined, or a new category.
-    effect(() => {
-      if (!this.isHousehold() || !this.entries.hasValue()) return;
-      untracked(() => {
-        this.household.members.reload();
-        this.categories.resource.reload();
-      });
-    });
-  }
 
   protected step(by: number): void {
     this.month.update((month) => addMonths(month, this.unit() === 'year' ? by * 12 : by));

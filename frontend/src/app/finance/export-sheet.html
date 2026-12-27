@@ -38,7 +38,7 @@
     }
 
     <section class="file" aria-live="polite" [attr.aria-label]="t('export.file')">
-      <pl-load-state [resource]="pending()" [failure]="t(failure())" />
+      <pl-load-state [resource]="pending()" [failure]="t(failure())" [waiting]="!ready()" />
       @if (ready()) {
         <div class="name">
           <ion-icon

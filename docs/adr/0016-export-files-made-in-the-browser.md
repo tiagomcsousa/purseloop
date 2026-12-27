@@ -42,6 +42,7 @@ Chosen option: **Option 1**.
 - Bad, because we maintain a file format. Charts, formulas or several sheets would be a reason to choose a library.
 - Bad, because another client would have to make its own files.
 - Bad, because a CSV file made in English opens as one column in an Excel that expects semicolons. Excel is therefore the default format.
+- Bad, because the formula protection in CSV only looks at the start of a text. A note such as `x;=1+1` in a file with commas is not protected if a program splits it at semicolons. We accept this. The Excel format is not affected.
 - Bad, because the columns of a household file depend on who has a share in the chosen period.
 
 ## Pros and cons of the options

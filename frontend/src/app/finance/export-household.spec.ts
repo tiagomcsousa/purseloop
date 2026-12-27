@@ -1,3 +1,4 @@
+import { TestRequest } from '@angular/common/http/testing';
 import { AppHarness, ME, UNAVAILABLE } from '../../testing/app-harness';
 import { csvLines, excelRows, SavedFiles } from '../../testing/saved-files';
 
@@ -156,6 +157,8 @@ describe('Household export', () => {
     await answer('/members', [BRUNO, ANA]);
     await app.answerHousehold(DECEMBER, CATEGORIES, SUMMARY, { transfers: [TRANSFER] });
     await app.shows('Spent together');
+    // The header loads the members again when it appears.
+    await answer('/members', [BRUNO, ANA]);
   }
 
   async function open(label = 'Export'): Promise<void> {
@@ -298,6 +301,56 @@ describe('Household export', () => {
     await answer('/members', MEMBERS);
 
     expect((await excelRows(await save()))[0]).toContain('Share of Carla');
+  });
+
+  it('says that it is loading until the names are there', async () => {
+    const spinner = () => app.sheet()!.querySelector('.file ion-spinner[aria-label="Loading"]');
+    await start();
+    await open();
+    await page('period=2026-12&size=500', DECEMBER);
+    await answer('/categories', CATEGORIES);
+    await vi.waitFor(() => expect(spinner()).not.toBeNull());
+
+    await answer('/members', MEMBERS);
+
+    await cardShows('4 entries');
+    expect(spinner()).toBeNull();
+  });
+
+  it('asks for the names again when the period changes while they are on their way', async () => {
+    const NEW = category('new', null, 'Garden');
+    await start();
+    await open();
+    await page('period=2026-12&size=500', DECEMBER);
+    const waiting: TestRequest[] = [];
+    await vi.waitFor(() => {
+      waiting.push(...calls('/members'), ...calls('/categories'));
+      expect(new Set(waiting.map(({ request }) => request.url)).size).toBe(2);
+    });
+    app.clickInSheet('Previous month');
+    await page('period=2026-11&size=500', [
+      expense('e1', '5.00', { 'carla-id': '5.00' }, { categoryId: 'new' }),
+    ]);
+    // The old answers come after the app has seen the new entries.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const buttonChanges: MutationRecord[] = [];
+    const observer = new MutationObserver((records) => buttonChanges.push(...records));
+    observer.observe(main(), { attributes: true, attributeFilter: ['disabled'] });
+
+    waiting
+      .filter(({ cancelled }) => !cancelled)
+      .forEach((call) =>
+        call.flush(call.request.url.endsWith('/members') ? [BRUNO, ANA] : CATEGORIES),
+      );
+    await answer('/categories', [...CATEGORIES, NEW]);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(buttonChanges).toEqual([]);
+    observer.disconnect();
+    await answer('/members', MEMBERS);
+
+    const [titles, row] = await excelRows(await save());
+    expect(titles.slice(7)).toEqual(['Share of Carla']);
+    expect(row[1]).toBe('Garden');
   });
 
   it('can try again when the members do not load', async () => {
