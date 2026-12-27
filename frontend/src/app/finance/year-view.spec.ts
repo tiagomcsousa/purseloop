@@ -32,6 +32,7 @@ const spent = (amount: string) => ({
 });
 const ENTRIES = '/api/spaces/space-id/entries';
 const SUMMARY = '/api/spaces/space-id/summary';
+const COUNTERPARTIES = '/api/spaces/space-id/counterparties';
 
 describe('Year view', () => {
   let app: AppHarness;
@@ -50,6 +51,25 @@ describe('Year view', () => {
   ): Promise<void> {
     (await app.call(`${ENTRIES}?period=${period}`)).flush({ entries, nextCursor });
     (await app.call(`${SUMMARY}?period=${period}`)).flush(spent(amount));
+  }
+
+  /** Fills in the open form and saves it. */
+  async function addExpense(date: string, message: string): Promise<void> {
+    await app.sheetShows('Groceries');
+    app.clickInSheet('Groceries');
+    app.type('Amount', '5');
+    await app.chooseDate(date);
+    await vi.waitFor(() => {
+      const save = app.sheet()!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+      expect(save.disabled).toBe(false);
+      save.click();
+    });
+    const call = await vi.waitFor(() => app.http.expectOne({ method: 'POST', url: ENTRIES }));
+    call.flush({ ...entry('new', date) });
+    await app.toasts(message);
+    await answer('2026');
+    (await app.call(COUNTERPARTIES)).flush([]);
+    await vi.waitFor(() => expect(app.sheet()).toBeNull());
   }
 
   beforeEach(async () => {
@@ -196,29 +216,13 @@ describe('Year view', () => {
     await app.choosePeriod('All of 2026');
     await answer('2026');
 
-    for (const [date, message] of [
-      ['2026-02-03', 'Expense added'],
-      ['2027-02-03', 'Expense added to February 2027'],
-    ]) {
-      app.click('Expense');
-      const counterparties = '/api/spaces/space-id/counterparties';
-      await app.sheetShows('Groceries');
-      app.http.match(counterparties).forEach((call) => call.flush([]));
-      app.clickInSheet('Groceries');
-      app.type('Amount', '5');
-      await app.chooseDate(date);
-      await vi.waitFor(() => {
-        const save = app.sheet()!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-        expect(save.disabled).toBe(false);
-        save.click();
-      });
-      const call = await vi.waitFor(() => app.http.expectOne({ method: 'POST', url: ENTRIES }));
-      call.flush({ ...entry('new', date) });
-      await app.toasts(message);
-      await answer('2026');
-      app.http.match(counterparties).forEach((each) => each.flush([]));
-      await vi.waitFor(() => expect(app.sheet()).toBeNull());
-    }
+    app.click('Expense');
+    // Saving would cancel this request if it were still open.
+    (await app.call(COUNTERPARTIES)).flush([]);
+    await addExpense('2026-02-03', 'Expense added');
+
+    app.click('Expense');
+    await addExpense('2027-02-03', 'Expense added to February 2027');
   });
 
   it('is translated', async () => {
