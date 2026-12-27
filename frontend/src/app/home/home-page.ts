@@ -4,6 +4,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { add } from 'ionicons/icons';
 import { EntryForms } from '../finance/entry-forms';
 import { EntryList } from '../finance/entry-list';
+import { UsualSplitNotice } from '../finance/usual-split-notice';
 import { HouseholdIntro } from '../household/household-intro';
 import { HouseholdStore } from '../household/household-store';
 import { openMembers } from '../household/open-members';
@@ -21,6 +22,7 @@ import { HomeHeader } from './home-header';
     IonIcon,
     LoadState,
     TranslocoDirective,
+    UsualSplitNotice,
   ],
   selector: 'pl-home-page',
   templateUrl: './home-page.html',

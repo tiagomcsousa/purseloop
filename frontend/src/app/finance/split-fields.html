@@ -14,25 +14,11 @@
         </button>
       }
     </div>
-    <h3 id="pl-split">{{ t('expense.split') }}</h3>
-    <div role="group" aria-labelledby="pl-split">
-      @for (member of household.shownMembers(); track member.userId) {
-        <button
-          type="button"
-          class="person"
-          role="checkbox"
-          [attr.aria-checked]="isIn(member.userId)"
-          (click)="toggle(member.userId)"
-        >
-          <pl-avatar [name]="member.displayName" />
-          <span>{{ member.displayName }}</span>
-          <b>{{ shareOf(member.userId) }}</b>
-          <i><ion-icon aria-hidden="true" [icon]="tick" /></i>
-        </button>
-      }
-    </div>
-    @if (!memberIds().length) {
-      <p role="alert">{{ t('expense.chooseSomeone') }}</p>
+    <h3>{{ t('split.title') }}</h3>
+    @if (draft().ready()) {
+      <pl-split-editor [draft]="draft()" [currency]="currency()" />
+    } @else {
+      <pl-load-state [resource]="usualSplit.resource" [failure]="t('usualSplit.loadFailed')" />
     }
   }
 </ng-container>

@@ -3,6 +3,9 @@
   <pl-load-state [resource]="currentSpace.me" [failure]="t('home.loadFailed')" />
   @if (currentSpace.shown()) {
     <main>
+      @if (currentSpace.isHousehold()) {
+        <pl-usual-split-notice />
+      }
       <pl-entry-list>
         @if (currentSpace.isHousehold() && household.ownerIsAlone()) {
           <button type="button" class="invite" (click)="invite()">

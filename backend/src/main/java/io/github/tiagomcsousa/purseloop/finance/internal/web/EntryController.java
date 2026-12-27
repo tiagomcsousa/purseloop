@@ -8,7 +8,6 @@ import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryKind;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryPage;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.Period;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.SaveId;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.Split;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.SplitMethod;
 import io.github.tiagomcsousa.purseloop.identity.CurrentUser;
 import io.github.tiagomcsousa.purseloop.shared.Money;
@@ -16,7 +15,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -101,13 +99,6 @@ class EntryController {
         }
     }
 
-    record SplitRequest(SplitMethod method, Set<UUID> memberIds) {
-
-        Split toSplit() {
-            return new Split(method, memberIds == null ? Set.of() : memberIds);
-        }
-    }
-
     record SplitResponse(SplitMethod method, List<ShareResponse> shares) {
 
         static SplitResponse from(Entry entry) {
@@ -116,12 +107,14 @@ class EntryController {
                     entry.shares().entrySet().stream()
                             .sorted(Map.Entry.comparingByKey())
                             .map(share -> new ShareResponse(
-                                    share.getKey(), share.getValue().amount().toPlainString()))
+                                    share.getKey(),
+                                    share.getValue().amount().toPlainString(),
+                                    Percentages.text(entry.percentages().get(share.getKey()))))
                             .toList());
         }
     }
 
-    record ShareResponse(UUID memberId, String amount) {}
+    record ShareResponse(UUID memberId, String amount, String percentage) {}
 
     record EntryResponse(
             UUID id,

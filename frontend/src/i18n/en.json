@@ -60,12 +60,34 @@
     "expense": {
       "title": "Household expense",
       "paidBy": "Paid by",
-      "split": "Split equally between",
-      "chooseSomeone": "Choose at least one person.",
       "paidByName": "Paid by {{name}}",
       "yourShare": "your share {{amount}}",
       "noShare": "you have no share",
       "addedBy": "Added by {{name}}"
+    },
+    "split": {
+      "title": "Split",
+      "methods": {
+        "EQUAL": "Equally",
+        "EXACT": "Amounts",
+        "PERCENTAGE": "Percentages"
+      },
+      "chooseSomeone": "Choose at least one person.",
+      "shareOf": "Share of {{name}}",
+      "left": "{{amount}} left to assign",
+      "tooMuch": "{{amount}} too much",
+      "percentageInvalid": "Type a percentage with up to two decimals, for example 33.33."
+    },
+    "usualSplit": {
+      "title": "Usual split",
+      "hint": "New expenses start with it. Expenses you already have stay as they are.",
+      "equalBetween": "Equally between {{names}}",
+      "only": "Only {{names}}",
+      "loadFailed": "We could not load the usual split. Check your connection and try again.",
+      "someoneJoined": "Someone has just joined. Check the split and save it again.",
+      "reset": "Your usual split is equal again because someone joined.",
+      "set": "Set the usual split",
+      "keepEqual": "Keep equal"
     }
   },
   "invitation": {

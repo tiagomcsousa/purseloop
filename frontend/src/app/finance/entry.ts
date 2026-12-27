@@ -15,19 +15,28 @@ interface EntryFields {
 /** What to send. Only a household expense has a payer and a split. */
 export interface EntryDetails extends EntryFields {
   payerId?: string;
-  split?: { method: 'EQUAL'; memberIds: string[] };
+  split?: SplitDetails;
 }
+
+export type SplitMethod = 'EQUAL' | 'EXACT' | 'PERCENTAGE';
+
+export type SplitDetails =
+  | { method: 'EQUAL'; memberIds: string[] }
+  | { method: 'EXACT'; shares: { memberId: string; amount: string }[] }
+  | { method: 'PERCENTAGE'; shares: { memberId: string; percentage: string }[] };
 
 export interface Share {
   memberId: string;
   amount: string;
+  /** Only in a split by percentages. */
+  percentage: string | null;
 }
 
 export interface Entry extends EntryFields {
   id: string;
   payerId: string | null;
   addedBy: string | null;
-  split: { method: 'EQUAL'; shares: Share[] } | null;
+  split: { method: SplitMethod; shares: Share[] } | null;
 }
 
 export interface EntryPage {

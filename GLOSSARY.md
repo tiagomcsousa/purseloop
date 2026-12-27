@@ -70,6 +70,10 @@ _Avoid_: buyer, spender
 How a household expense is divided between members: equally, by exact amounts or by percentages.
 _Avoid_: division, allocation
 
+**Usual split**:
+The split that a household's new expenses start with: equally or by percentages. It never changes an expense that already exists.
+_Avoid_: default split
+
 **Share**:
 The part of a household expense that one member bears, whoever paid it. The shares of an expense add up to its amount.
 _Avoid_: part, quota, portion

@@ -89,6 +89,10 @@ button {
     background: var(--pl-category-orange);
   }
 
+  &.usualSplit {
+    background: var(--pl-category-violet);
+  }
+
   &.language {
     background: var(--pl-category-blue);
   }

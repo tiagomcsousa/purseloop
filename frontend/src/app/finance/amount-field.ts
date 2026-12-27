@@ -4,7 +4,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { chevronDown } from 'ionicons/icons';
 import { LanguageService } from '../language/language-service';
 import { CurrentSpace } from '../space/current-space';
-import { amountParts, parseAmount } from './amount';
+import { currencySymbolIn, parseAmount } from './amount';
 import { currencyName, currencyOptions } from './currency';
 
 @Component({
@@ -22,10 +22,7 @@ export class AmountField {
   protected readonly openIcon = chevronDown;
   protected readonly currencyName = currencyName;
   protected readonly currencies = currencyOptions(() => [this.defaultCurrency(), this.currency()]);
-  protected readonly symbol = computed(
-    () =>
-      amountParts('0', this.currency(), this.locale()).find(({ isSymbol }) => isSymbol)?.text ?? '',
-  );
+  protected readonly symbol = computed(() => currencySymbolIn(this.currency(), this.locale()));
   protected readonly error = computed(() => {
     if (!this.amount().trim()) return null;
     const { error } = parseAmount(this.amount(), this.currency());

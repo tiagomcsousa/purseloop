@@ -60,12 +60,34 @@
     "expense": {
       "title": "Despesa da casa",
       "paidBy": "Pago por",
-      "split": "Dividir em partes iguais entre",
-      "chooseSomeone": "Escolha pelo menos uma pessoa.",
       "paidByName": "Pago por {{name}}",
       "yourShare": "a sua parte {{amount}}",
       "noShare": "sem parte para si",
       "addedBy": "Adicionado por {{name}}"
+    },
+    "split": {
+      "title": "Divisão",
+      "methods": {
+        "EQUAL": "Igual",
+        "EXACT": "Valores",
+        "PERCENTAGE": "Percentagens"
+      },
+      "chooseSomeone": "Escolha pelo menos uma pessoa.",
+      "shareOf": "Parte de {{name}}",
+      "left": "Falta atribuir {{amount}}",
+      "tooMuch": "{{amount}} a mais",
+      "percentageInvalid": "Escreva uma percentagem com até duas casas decimais, por exemplo 33,33."
+    },
+    "usualSplit": {
+      "title": "Divisão habitual",
+      "hint": "As novas despesas começam com ela. As que já existem ficam como estão.",
+      "equalBetween": "Em partes iguais entre {{names}}",
+      "only": "Só {{names}}",
+      "loadFailed": "Não foi possível carregar a divisão habitual. Verifique a ligação e tente novamente.",
+      "someoneJoined": "Alguém acabou de entrar. Verifique a divisão e guarde novamente.",
+      "reset": "A divisão habitual voltou a ser igual porque alguém entrou.",
+      "set": "Definir a divisão habitual",
+      "keepEqual": "Manter igual"
     }
   },
   "invitation": {

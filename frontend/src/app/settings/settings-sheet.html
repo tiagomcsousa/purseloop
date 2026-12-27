@@ -26,6 +26,9 @@
       (closed)="close()"
     />
   }
+  @case ('usualSplit') {
+    <pl-usual-split-editor [inSettings]="true" (closed)="close()" />
+  }
   @default {
     <ng-container *transloco="let t; prefix: 'settings'">
       <div class="pl-hero">
@@ -45,7 +48,7 @@
               <small>{{ value }}</small>
             </span>
           </ng-template>
-          @if (space.role === 'OWNER' || what === 'displayName') {
+          @if (space.role === 'OWNER' || isForEveryMember(what)) {
             <button
               type="button"
               class="row"
@@ -104,6 +107,17 @@
                   value: currencyName(currencyOf(space), languages.locale()),
                 }"
               />
+              @if (!members.ownerIsAlone()) {
+                <ng-container
+                  [ngTemplateOutlet]="row"
+                  [ngTemplateOutletContext]="{
+                    what: 'usualSplit',
+                    space,
+                    label: household('usualSplit.title'),
+                    value: usualSplit.describe(household),
+                  }"
+                />
+              }
             </div>
           </ng-container>
         }
