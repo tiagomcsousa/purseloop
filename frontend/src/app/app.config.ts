@@ -9,13 +9,14 @@ import {
 import { provideRouter, RouteReuseStrategy } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular';
-import { provideTransloco } from '@jsverse/transloco';
+import { provideTransloco, provideTranslocoTranspiler } from '@jsverse/transloco';
 import { routes } from './app.routes';
 import { authInterceptor } from './auth/auth-interceptor';
 import { AuthService } from './auth/auth-service';
 import { provideSignIn } from './auth/provide-sign-in';
 import { DEFAULT_LANGUAGE, LANGUAGES } from './language/language';
 import { LanguageService } from './language/language-service';
+import { SinglePassTranspiler } from './language/single-pass-transpiler';
 import { TranslationLoader } from './language/translation-loader';
 
 export const appConfig: ApplicationConfig = {
@@ -40,6 +41,7 @@ export const appConfig: ApplicationConfig = {
       },
       loader: TranslationLoader,
     }),
+    provideTranslocoTranspiler(SinglePassTranspiler),
     // Loads the first language before rendering, so untranslated keys never flash.
     provideAppInitializer(() => inject(LanguageService).initialise()),
     // Runs before routing, so the guards know whether the user is signed in.
