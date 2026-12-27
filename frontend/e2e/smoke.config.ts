@@ -7,6 +7,8 @@ const gradle = process.platform === 'win32' ? '.\\gradlew.bat' : './gradlew';
 export default defineConfig({
   ...browser,
   testMatch: 'smoke.e2e.ts',
+  // One long test, which needs more than the default 30 seconds.
+  timeout: 90_000,
   webServer: [
     app,
     {
