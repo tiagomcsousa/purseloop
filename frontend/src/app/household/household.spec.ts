@@ -43,6 +43,8 @@ describe('The household', () => {
   async function openSettings(): Promise<void> {
     app.click('Settings');
     await app.sheetShows('Your name');
+    // The sheet takes the focus once it is open, which could take it from the next step.
+    await vi.waitFor(() => expect(app.sheet()!.contains(document.activeElement)).toBe(true));
   }
 
   beforeEach(() => (app = new AppHarness()));
@@ -81,7 +83,7 @@ describe('The household', () => {
     await app.toasts('Household created');
     await vi.waitFor(() => expect(app.sheet()).toBeNull());
     await app.answerHousehold();
-    await app.shows('There are no expenses yet.');
+    await app.shows('Nothing here yet.');
     expect(app.text(app.page.querySelector('pl-household-members'))).toContain('Ana Test');
   });
 
@@ -97,7 +99,7 @@ describe('The household', () => {
 
     (await creation()).flush({ ...HOUSEHOLD, name: 'Casa' });
     await app.answerHousehold();
-    await app.shows('Ainda não há despesas.');
+    await app.shows('Ainda não há registos.');
     expect(app.text(app.page.querySelector('pl-household-members'))).toContain('Eu');
   });
 
@@ -111,9 +113,8 @@ describe('The household', () => {
     await vi.waitFor(() => expect(app.sheet()).toBeNull());
     await app.answerHousehold();
     await vi.waitFor(() =>
-      expect(document.activeElement?.textContent).toContain('There are no expenses yet.'),
+      expect(document.activeElement?.textContent?.trim()).toBe('Nothing here yet.'),
     );
-    expect(document.activeElement?.tagName).toBe('P');
   });
 
   it('needs a name for the user when the sign-in has none', async () => {
@@ -154,7 +155,7 @@ describe('The household', () => {
     app.clickInSheet('Create a household');
     (await creation()).flush({ ...HOUSEHOLD, name: 'Beach house' });
     await app.answerHousehold();
-    await app.shows('There are no expenses yet.');
+    await app.shows('Nothing here yet.');
   });
 
   it('can be renamed by its owner in the settings', async () => {

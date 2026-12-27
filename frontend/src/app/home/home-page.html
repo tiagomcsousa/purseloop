@@ -5,6 +5,10 @@
     <main>
       @if (currentSpace.isHousehold()) {
         <pl-usual-split-notice />
+        <div class="month">
+          <pl-period-picker [inCard]="true" />
+          <pl-summary />
+        </div>
       }
       <pl-entry-list>
         @if (currentSpace.isHousehold() && household.ownerIsAlone()) {

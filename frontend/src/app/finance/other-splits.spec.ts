@@ -36,7 +36,7 @@ const expense = (split: object) => ({
   kind: 'EXPENSE',
   amount: '10.00',
   currency: 'EUR',
-  date: '2026-11-19',
+  date: '2026-12-19',
   categoryId: 'food',
   counterparty: 'Mercado Azul',
   description: null,
@@ -100,7 +100,7 @@ describe('Other splits', () => {
     await answer('/usual-split', split);
     await app.answerHousehold(entries, CATEGORIES);
     app.http.match(({ url }) => url.includes('/space-id/'));
-    await app.shows(entries.length ? 'Mercado Azul' : 'There are no expenses yet.');
+    await app.shows(entries.length ? 'Mercado Azul' : 'Nothing here yet.');
   }
 
   async function openForm(split: object = EQUAL, members = [ANA, BRUNO]): Promise<void> {

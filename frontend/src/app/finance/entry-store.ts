@@ -13,10 +13,7 @@ interface LaterPages extends EntryPage {
   failed: boolean;
 }
 
-/**
- * The entries of the space on screen, page by page, and every change to them. Those of the personal space are limited to
- * the selected period.
- */
+/** The entries of the selected period in the space on screen, page by page, and every change to them. */
 @Injectable({ providedIn: 'root' })
 export class EntryStore {
   private readonly http = inject(HttpClient);
@@ -27,7 +24,7 @@ export class EntryStore {
   private readonly query = computed(() => {
     const categoryId = this.filter.id();
     return {
-      ...(!this.currentSpace.isHousehold() && { period: this.period.value() }),
+      period: this.period.value(),
       ...(categoryId && { categoryId }),
     };
   });
@@ -57,7 +54,7 @@ export class EntryStore {
   readonly loadingMoreFailed = computed(() => this.later().failed);
 
   private readonly changeCount = signal(0);
-  /** Goes up after every saved change, so that totals know when to load again. */
+  /** Goes up whenever the entries may have changed, so that totals know when to load again. */
   readonly changes = this.changeCount.asReadonly();
 
   constructor() {
@@ -115,6 +112,10 @@ export class EntryStore {
       if (errorKey(error) === 'errors.finance.entry.not_found') this.changed();
       throw error;
     }
+  }
+
+  refresh(): void {
+    this.changed();
   }
 
   private changed(): void {

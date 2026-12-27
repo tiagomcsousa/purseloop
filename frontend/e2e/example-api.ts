@@ -77,6 +77,20 @@ const HOUSEHOLD_EXPENSES = [
   },
 ];
 
+const HOUSEHOLD_SUMMARY = {
+  totals: [
+    { currency: 'EUR', spent: '960.35', earned: '0.00' },
+    { currency: 'GBP', spent: '24.00', earned: '0.00' },
+  ],
+  categories: [
+    total('EXPENSE', 'home', '750.00'),
+    total('EXPENSE', 'food', '116.95'),
+    total('EXPENSE', 'bills', '81.40'),
+    total('EXPENSE', 'leisure', '12.00'),
+    total('EXPENSE', 'leisure', '24.00', 'GBP'),
+  ],
+};
+
 const PERSONAL = {
   id: 'space',
   type: 'PERSONAL',
@@ -158,6 +172,10 @@ export async function useExampleApi(page: Page): Promise<{ alone: boolean; wasRe
     if (pathname === '/api/spaces/household/entries') {
       const entries = options.alone ? [] : HOUSEHOLD_EXPENSES;
       return route.fulfill({ json: { entries, nextCursor: null } });
+    }
+    if (pathname === '/api/spaces/household/summary') {
+      const nothing = { totals: [], categories: [] };
+      return route.fulfill({ json: options.alone ? nothing : HOUSEHOLD_SUMMARY });
     }
     const answer = ANSWERS.find(([path]) => path.test(pathname));
     if (route.request().method() !== 'GET' || !answer) return route.abort();

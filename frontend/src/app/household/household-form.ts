@@ -1,4 +1,12 @@
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  Injector,
+  signal,
+} from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { AuthService } from '../auth/auth-service';
 import { errorKey } from '../finance/error-message';
@@ -28,6 +36,7 @@ export class HouseholdForm {
   protected readonly complete = computed(() => !!this.name().trim() && !!this.displayName().trim());
   protected readonly saving = signal(false);
   protected readonly failure = signal<string | null>(null);
+  private readonly injector = inject(Injector);
   private open = true;
 
   constructor() {
@@ -40,7 +49,8 @@ export class HouseholdForm {
     this.failure.set(null);
     try {
       await this.currentSpace.createHousehold(this.name().trim(), this.displayName().trim());
-      if (this.open) void this.sheets.close();
+      // The list takes the focus only if it is drawn while the sheet is still open.
+      if (this.open) afterNextRender(() => void this.sheets.close(), { injector: this.injector });
       void this.toasts.show(this.transloco.translate('household.created'));
     } catch (error) {
       this.failure.set(errorKey(error));

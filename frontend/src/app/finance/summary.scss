@@ -1,10 +1,20 @@
 :host {
+  --muted: var(--pl-color-muted);
+  --chosen: var(--ion-background-color);
+  --track: var(--pl-color-line);
+
+  display: block;
+}
+
+:host(.pl-dark-categories) {
   --ion-color-primary: #fff;
+  --muted: #ffffffc4;
+  --chosen: #ffffff24;
+  --track: #ffffff24;
   --spent: #f3f7f8;
   --earned: var(--pl-color-income);
   --overspent: #ff7f7a;
 
-  display: block;
   color: #fff;
 }
 
@@ -33,7 +43,7 @@ section {
 small {
   font-size: 13px;
   font-weight: 400;
-  color: #ffffffc4;
+  color: var(--muted);
 }
 
 /* Shrinks with the number of characters, so that any total fits inside the ring. */
@@ -133,7 +143,7 @@ p {
   margin: 0;
   padding: 12px 8px;
   text-align: center;
-  color: #ffffffc4;
+  color: var(--muted);
 }
 
 .also {
@@ -160,11 +170,7 @@ button {
 
   &:hover,
   &[aria-pressed='true'] {
-    background: #ffffff24;
-  }
-
-  &:focus-visible {
-    outline-color: #fff;
+    background: var(--chosen);
   }
 }
 

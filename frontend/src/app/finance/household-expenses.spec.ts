@@ -28,7 +28,7 @@ const DINNER = {
   kind: 'EXPENSE',
   amount: '10.00',
   currency: 'EUR',
-  date: '2026-11-19',
+  date: '2026-12-19',
   categoryId: 'food',
   counterparty: 'Mercado Azul',
   description: null,
@@ -88,7 +88,7 @@ describe('Household expenses', () => {
     await app.answerHousehold(entries, CATEGORIES);
     // What the personal side asked for was cancelled by the switch.
     app.http.match(({ url }) => url.includes('/space-id/'));
-    await app.shows(entries.length ? 'Mercado Azul' : 'There are no expenses yet.');
+    await app.shows(entries.length ? 'Mercado Azul' : 'Nothing here yet.');
     await vi.waitFor(() => {
       app.http.match(`${URL}/members`).forEach((call) => call.flush(members));
       expect(app.text(app.page.querySelector('pl-household-members'))).toContain(
@@ -121,11 +121,10 @@ describe('Household expenses', () => {
     vi.useRealTimers();
   });
 
-  it('are listed whatever their month, with who paid and the share of the user', async () => {
+  it('are listed with who paid and the share of the user', async () => {
     const withoutMe = {
       ...DINNER,
       id: 'e0',
-      date: '2025-01-02',
       split: { method: 'EQUAL', shares: [share('carla-id', '10.00')] },
     };
     await start([DINNER, withoutMe]);
@@ -167,7 +166,10 @@ describe('Household expenses', () => {
     });
     save.flush(DINNER);
     await app.toasts('Expense added');
-    (await app.call(`${URL}/entries`)).flush({ entries: [DINNER], nextCursor: null });
+    (await app.call(`${URL}/entries?period=2026-12`)).flush({
+      entries: [DINNER],
+      nextCursor: null,
+    });
     await app.shows('Mercado Azul');
   });
 
@@ -237,8 +239,8 @@ describe('Household expenses', () => {
       status: 204,
       statusText: 'No Content',
     });
-    (await app.call(`${URL}/entries`)).flush({ entries: [], nextCursor: null });
-    await app.shows('There are no expenses yet.');
+    (await app.call(`${URL}/entries?period=2026-12`)).flush({ entries: [], nextCursor: null });
+    await app.shows('Nothing here yet.');
   });
 
   it('keep what was typed when saving fails, and are sent again with the same save ID', async () => {

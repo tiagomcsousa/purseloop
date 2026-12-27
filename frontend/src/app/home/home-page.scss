@@ -2,6 +2,13 @@ main {
   padding: 0 16px 120px;
 }
 
+.month {
+  margin-top: 16px;
+  padding: 8px 16px 14px;
+  border-radius: 26px;
+  background: var(--pl-color-card);
+}
+
 .invite {
   display: block;
   min-height: 52px;
@@ -36,5 +43,9 @@ main {
 @media (min-width: 992px) {
   main {
     padding: 8px max(32px, calc(50% - 500px)) 100px;
+  }
+
+  .month {
+    padding: 14px 28px 24px;
   }
 }

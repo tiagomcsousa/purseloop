@@ -53,7 +53,7 @@ describe('The default currency', () => {
   async function openSettings(): Promise<void> {
     app.click('Settings');
     await app.sheetShows('Default currency');
-    // Ionic moves the focus to the sheet when it has finished opening.
+    // The sheet takes the focus once it is open, which could take it from the next step.
     await vi.waitFor(() => expect(app.sheet()!.contains(document.activeElement)).toBe(true));
   }
 

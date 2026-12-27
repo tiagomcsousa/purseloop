@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -5,6 +6,7 @@ import {
   ElementRef,
   inject,
   Injector,
+  input,
   signal,
   viewChild,
 } from '@angular/core';
@@ -15,9 +17,9 @@ import { LanguageService } from '../language/language-service';
 import { formatMonth, formatMonthName, monthsOf } from './calendar';
 import { SelectedPeriod } from './selected-period';
 
-/** The selected month or year as the title of the screen, which opens a small calendar of months. */
+/** The selected month or year as the title of the screen or of a card on it, which opens a small calendar of months. */
 @Component({
-  imports: [IonIcon, TranslocoDirective],
+  imports: [IonIcon, NgTemplateOutlet, TranslocoDirective],
   selector: 'pl-period-picker',
   templateUrl: './period-picker.html',
   styleUrl: './period-picker.scss',
@@ -28,6 +30,7 @@ import { SelectedPeriod } from './selected-period';
   },
 })
 export class PeriodPicker {
+  readonly inCard = input(false);
   protected readonly period = inject(SelectedPeriod);
   private readonly locale = inject(LanguageService).locale;
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;

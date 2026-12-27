@@ -28,7 +28,7 @@ import { SelectedPeriod } from './selected-period';
 export class EntryList {
   protected readonly store = inject(EntryStore);
   protected readonly period = inject(SelectedPeriod);
-  protected readonly isHousehold = inject(CurrentSpace).isHousehold;
+  private readonly isHousehold = inject(CurrentSpace).isHousehold;
   private readonly currentDate = inject(CurrentDate).value;
   private readonly categoryStore = inject(CategoryStore);
   private readonly categories = this.categoryStore.resource;
@@ -77,7 +77,7 @@ export class EntryList {
   /** Other members can change what the household has. */
   protected reloadWhenVisible(): void {
     if (document.visibilityState !== 'visible' || !this.isHousehold()) return;
-    this.store.firstPage.reload();
+    this.store.refresh();
     this.categories.reload();
   }
 
