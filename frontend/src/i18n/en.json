@@ -35,6 +35,7 @@
     "owner": "Owner",
     "membersAndInvitations": "Members and invitations",
     "membersFailed": "We could not load the members. Check your connection and try again.",
+    "settingsFailed": "We could not load some household settings. Check your connection and try again.",
     "invite": {
       "title": "Invite someone",
       "hint": "Each link lets one person join. It works for 7 days.",
@@ -92,8 +93,7 @@
     },
     "sharedAccount": {
       "title": "Shared account",
-      "hint": "You all add money to it and pay household expenses from it.",
-      "loadFailed": "We could not load the shared account. Check your connection and try again."
+      "hint": "You all add money to it and pay household expenses from it."
     },
     "settling": {
       "title": "To settle",
@@ -125,6 +125,7 @@
       "from": "From",
       "to": "To",
       "pays": "pays",
+      "towards": "to",
       "fromTo": "{{from}} to {{to}}",
       "toAccount": "{{from}} to the shared account",
       "fromAccount": "From the shared account to {{to}}",

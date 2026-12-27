@@ -108,6 +108,7 @@ describe('Shared account', () => {
     Array.from(picker(label).querySelectorAll('button'))
       .find((button) => app.text(button).includes(name))!
       .click();
+  const arrow = () => app.sheet()!.querySelector('.way ion-icon')!.getAttribute('aria-label');
   const setting = () => app.sheet()!.querySelector<HTMLButtonElement>('[role="switch"]');
   const request = (method: string, url: string) =>
     vi.waitFor(() => app.http.expectOne({ method, url }));
@@ -302,6 +303,11 @@ describe('Shared account', () => {
     ]);
     expect(chosen('From')).toBe('Ana');
     expect(chosen('To')).toBe('Shared account');
+    expect(arrow()).toBe('to');
+    choose('To', 'Bruno');
+    await vi.waitFor(() => expect(arrow()).toBe('pays'));
+    choose('To', 'Shared account');
+    await vi.waitFor(() => expect(arrow()).toBe('to'));
     expect(after()).toContain('Bruno still needs to add to the shared account €400.00');
     app.type('Amount', '300');
     await vi.waitFor(() => expect(after()).toContain('Ana and Bruno still need to add'));
@@ -356,18 +362,34 @@ describe('Shared account', () => {
     await vi.waitFor(() => expect(chosen('To')).toBe('Shared account'));
   });
 
-  it('can be loaded again after a failure', async () => {
-    await start(true);
+  it('can be loaded again after a failure, which does not mention it', async () => {
+    await start(false, { role: 'MEMBER' });
     app.click('Settle up');
     await app.sheetShows('Settle up');
     await answer('/positions', []);
     await answer('/members', [ANA, BRUNO]);
     (await request('GET', `${URL}/shared-account`)).flush(null, UNAVAILABLE);
-    await app.sheetShows('could not load the shared account');
+    await app.sheetShows('We could not load some household settings.');
+    expect(app.text(document.body)).not.toMatch(/shared account/i);
+    app.clickInSheet('Close');
+    await vi.waitFor(() => expect(app.sheet()).toBeNull());
+
+    app.click('Expense');
+    await app.sheetShows('Household expense');
+    await answer('/members', [ANA, BRUNO]);
+    (await request('GET', `${URL}/shared-account`)).flush(null, UNAVAILABLE);
+    await app.sheetShows('We could not load some household settings.');
+    expect(app.text(document.body)).not.toMatch(/shared account/i);
+    app.clickInSheet('Close');
+    await vi.waitFor(() => expect(app.sheet()).toBeNull());
+
+    await openSettings();
+    (await request('GET', `${URL}/shared-account`)).flush(null, UNAVAILABLE);
+    await app.sheetShows('We could not load some household settings.');
+    expect(app.text(document.body)).not.toMatch(/shared account/i);
     app.clickInSheet('Try again');
     await answer('/shared-account', { enabled: true });
-
-    await vi.waitFor(() => expect(offered('From')).toContain('Shared account'));
+    await app.sheetShows('Shared account');
   });
 
   it('lets an owner without other members settle up with it', async () => {

@@ -7,7 +7,7 @@ interface SharedAccount {
   enabled: boolean;
 }
 
-/** Whether the household uses a shared account. On screen and in the API, it is the side without a member ID. */
+/** Whether the household uses a shared account. */
 @Injectable({ providedIn: 'root' })
 export class SharedAccountStore {
   private readonly http = inject(HttpClient);

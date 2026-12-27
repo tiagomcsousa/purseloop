@@ -32,7 +32,8 @@ Chosen option: **Option 1**.
 - A **transfer** moves money between two members, or between a member and the shared account. It is neither an expense nor an income.
 - The shared account is a payer and a side of transfers. It has no shares. What was added to it, minus what was taken out and paid from it, always equals the sum of all positions.
 - Positions are calculated from expenses and transfers, not stored. Each currency has its own, and they are never combined.
-- Suggested transfers fill the shared account first when it is short, then go to members who are ahead.
+- Suggested transfers fill the shared account first when it is short, then go to members who are ahead. When it has too much, members who are ahead first take that out.
+- The shared account can only be turned off when nothing is left to settle. While it is off, the expenses and transfers that used it are locked: they cannot be changed or deleted, so that their positions stay at zero.
 
 ### Consequences
 
@@ -57,3 +58,5 @@ Chosen option: **Option 1**.
 ## More information
 
 Fixed monthly transfers may come with recurring items, after go-live. They would plan transfers, not change this rule.
+
+Updated 2026-12-27: added what happens when the shared account has too much, and the lock while it is off.

@@ -15,7 +15,6 @@ interface EntryFields {
 
 /** What to send. Only a household expense has a payer and a split. */
 export interface EntryDetails extends EntryFields {
-  /** Nobody when the shared account paid. */
   payerId?: string | null;
   paidFromSharedAccount?: boolean;
   split?: SplitDetails;

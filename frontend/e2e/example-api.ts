@@ -85,7 +85,6 @@ const transfer = (id: string, fromId: string | null, toId: string | null, amount
   date: new Date().toISOString().slice(0, 10),
   addedBy: 'bruno',
 });
-/** Nobody is the shared account. */
 function between(fromId: string | null, toId: string | null, amount: string) {
   return {
     fromId,

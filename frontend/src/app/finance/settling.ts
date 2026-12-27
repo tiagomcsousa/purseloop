@@ -1,7 +1,7 @@
 import { isZero, sum } from './amount';
 
 interface TransferFields {
-  /** On either side, nobody is the shared account. */
+  /** `null` is the shared account, here and everywhere else a member can be the payer or a side. */
   fromId: string | null;
   toId: string | null;
   /** A decimal string, for example 12.50. */

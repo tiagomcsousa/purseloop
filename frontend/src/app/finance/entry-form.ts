@@ -92,7 +92,6 @@ export class EntryForm {
   private readonly household = inject(HouseholdStore);
   protected readonly isHousehold = this.currentSpace.isHousehold();
   private readonly sharedAccount = inject(SharedAccountStore);
-  /** Nobody is the shared account. */
   protected readonly payerId = linkedSignal<string | null>(() =>
     this.entry()?.paidFromSharedAccount
       ? null

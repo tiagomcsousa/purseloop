@@ -17,7 +17,6 @@ import { UsualSplitStore } from './usual-split-store';
 export class SplitFields {
   readonly draft = input.required<SplitDraft>();
   readonly currency = input.required<string>();
-  /** Nobody is the shared account. */
   readonly payerId = model.required<string | null>();
   readonly offersAccount = input.required<boolean>();
   protected readonly household = inject(HouseholdStore);

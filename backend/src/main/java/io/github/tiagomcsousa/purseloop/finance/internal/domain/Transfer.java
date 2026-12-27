@@ -23,7 +23,7 @@ public class Transfer extends SpaceOwned {
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     private UUID id;
 
-    // On either side, nobody means the shared account.
+    // On either side, null is the shared account.
     @Column(name = "from_user_id")
     private UUID fromId;
 

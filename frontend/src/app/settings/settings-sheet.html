@@ -121,7 +121,7 @@
               @if (sharedAccount.resource.error()) {
                 <pl-load-state
                   [resource]="sharedAccount.resource"
-                  [failure]="household('sharedAccount.loadFailed')"
+                  [failure]="household('settingsFailed')"
                 />
               } @else if (sharedAccount.resource.hasValue()) {
                 <ng-template #account>

@@ -7,10 +7,7 @@
       [(chosen)]="payerId"
     />
     @if (sharedAccount.resource.error()) {
-      <pl-load-state
-        [resource]="sharedAccount.resource"
-        [failure]="t('sharedAccount.loadFailed')"
-      />
+      <pl-load-state [resource]="sharedAccount.resource" [failure]="t('settingsFailed')" />
     }
     <h3>{{ t('split.title') }}</h3>
     @if (draft().ready()) {

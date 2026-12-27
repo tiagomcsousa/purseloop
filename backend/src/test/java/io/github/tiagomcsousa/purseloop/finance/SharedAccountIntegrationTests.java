@@ -66,21 +66,35 @@ class SharedAccountIntegrationTests {
     }
 
     @Test
-    void settingTheSameAgainChangesNothing() throws Exception {
+    void settingTheSameAgainChangesNothing() {
         assertThat(turn(ana, false)).hasStatusOk();
+        assertThat(isOnFor(ana)).isFalse();
 
-        var start = new CyclicBarrier(2);
-        try (var executor = Executors.newFixedThreadPool(2)) {
-            var results = Stream.of(1, 2)
-                    .map(each -> executor.submit(() -> {
-                        start.await();
-                        return turn(ana, true);
-                    }))
-                    .toList();
-            for (var result : results) assertThat(result.get()).hasStatusOk();
-        }
-
+        turn(ana, true);
+        assertThat(turn(ana, true)).hasStatusOk();
         assertThat(isOnFor(ana)).isTrue();
+    }
+
+    @Test
+    void turningItOnForTheFirstTimeTwiceAtOnceNeverFails() throws Exception {
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            for (int i = 0; i < 20; i++) {
+                var owner = api.signUp("owner");
+                household = json(owner.post("/api/households", Map.of("name", "Home", "displayName", "Owner")))
+                        .get("id")
+                        .asString();
+                var start = new CyclicBarrier(2);
+                var results = Stream.of(1, 2)
+                        .map(each -> executor.submit(() -> {
+                            start.await();
+                            return turn(owner, true);
+                        }))
+                        .toList();
+
+                for (var result : results) assertThat(result.get()).hasStatusOk();
+                assertThat(isOnFor(owner)).isTrue();
+            }
+        }
     }
 
     @Test
@@ -403,17 +417,40 @@ class SharedAccountIntegrationTests {
         json(record(ana, transfer(ana, ACCOUNT, "10")));
 
         // Saving with the same save ID changes the expense that is there, or adds it again.
-        whileItIsTurnedOff(() -> bruno.delete(onlyExpense()), 204, () -> json(add(ana, bill)));
-        whileItIsTurnedOff(() -> bruno.put(onlyExpense(), expense(ana, "10", ana)), 200, () -> json(add(ana, bill)));
+        whileItIsTurnedOff(() -> bruno.delete(only("entries")), 204, () -> json(add(ana, bill)));
+        whileItIsTurnedOff(() -> bruno.put(only("entries"), expense(ana, "10", ana)), 200, () -> json(add(ana, bill)));
     }
 
-    private String onlyExpense() {
-        return space("/entries/"
-                + json(ana.get(space("/entries")))
-                        .get("entries")
-                        .get(0)
-                        .get("id")
-                        .asString());
+    @Test
+    void turningItOffWhileATransferOfItChangesOrGoesNeverKeepsBoth() throws Exception {
+        turn(ana, true);
+        var filled = transfer(ana, ACCOUNT, "10");
+        json(add(ana, expense(ACCOUNT, "10", ana)));
+
+        whileItIsTurnedOff(() -> bruno.delete(only("transfers")), 204, () -> json(record(ana, filled)));
+        whileItIsTurnedOff(
+                () -> bruno.put(only("transfers"), transfer(ana, ACCOUNT, "20")), 200, () -> json(record(ana, filled)));
+        whileItIsTurnedOff(
+                () -> bruno.put(only("transfers"), transfer(ana, bruno, "10")), 200, () -> json(record(ana, filled)));
+    }
+
+    @Test
+    void turningItOffWhileARecordChangesToItNeverKeepsBoth() throws Exception {
+        var own = expense(bruno, "10", ana);
+        var paidBack = transfer(ana, bruno, "10");
+        Runnable settle = () -> {
+            json(add(ana, own));
+            json(record(ana, paidBack));
+        };
+
+        whileItIsTurnedOff(() -> bruno.put(only("entries"), expense(ACCOUNT, "10", ana)), 200, settle);
+        whileItIsTurnedOff(() -> bruno.put(only("transfers"), transfer(ana, ACCOUNT, "10")), 200, settle);
+    }
+
+    private String only(String kind) {
+        var records = json(ana.get(space("/entries"))).get(kind);
+        assertThat(records).hasSize(1);
+        return space("/" + kind + "/" + records.get(0).get("id").asString());
     }
 
     private void whileItIsTurnedOff(Callable<MvcTestResult> use, int used) throws Exception {

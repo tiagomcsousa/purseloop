@@ -105,6 +105,7 @@ export class SettleSheet implements OnInit {
 
   protected readonly fromId = linkedSignal(() => this.start().fromId);
   protected readonly toId = linkedSignal(() => this.start().toId);
+  protected readonly usesAccount = computed(() => this.fromId() === null || this.toId() === null);
   protected readonly currency = linkedSignal(() => this.start().currency);
   protected readonly amount = linkedSignal(() =>
     amountToType(this.start().amount, untracked(this.locale)),

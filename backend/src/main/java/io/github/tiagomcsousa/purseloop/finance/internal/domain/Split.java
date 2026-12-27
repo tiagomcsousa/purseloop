@@ -62,7 +62,7 @@ public record Split(SplitMethod method, Set<UUID> memberIds, Map<UUID, BigDecima
         return method == SplitMethod.PERCENTAGE ? values : Map.of();
     }
 
-    /** Rounded down. The payer is null for the shared account. The rest goes to the payer, or to whoever in the split joined first. */
+    /** Rounded down. The rest goes to the payer, or to whoever in the split joined first. */
     Map<UUID, BigDecimal> sharesOf(Money money, UUID payerId, List<UUID> membersInOrder) {
         require(membersInOrder.containsAll(memberIds), "finance.entry.split_not_member");
         return switch (method) {

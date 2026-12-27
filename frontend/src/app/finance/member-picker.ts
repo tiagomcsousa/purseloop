@@ -37,9 +37,8 @@ import { Avatar } from '../ui/avatar';
 })
 export class MemberPicker {
   readonly label = input.required<string>();
-  /** Nobody is the shared account. */
   readonly chosen = model.required<string | null>();
-  /** Someone who cannot be chosen, or nobody for the shared account. */
+  /** Someone who cannot be chosen. */
   readonly without = input<string | null>();
   readonly offersAccount = input(false);
   protected readonly accountIcon = card;

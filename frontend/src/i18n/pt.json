@@ -35,6 +35,7 @@
     "owner": "Responsável",
     "membersAndInvitations": "Membros e convites",
     "membersFailed": "Não foi possível carregar os membros. Verifique a ligação e tente novamente.",
+    "settingsFailed": "Não foi possível carregar algumas definições da casa. Verifique a ligação e tente novamente.",
     "invite": {
       "title": "Convidar alguém",
       "hint": "Cada link permite a entrada de uma pessoa. Funciona durante 7 dias.",
@@ -92,8 +93,7 @@
     },
     "sharedAccount": {
       "title": "Conta conjunta",
-      "hint": "Todos põem dinheiro nela e pagam com ela as despesas da casa.",
-      "loadFailed": "Não foi possível carregar a conta conjunta. Verifique a ligação e tente novamente."
+      "hint": "Todos põem dinheiro nela e pagam com ela as despesas da casa."
     },
     "settling": {
       "title": "Por acertar",
@@ -125,6 +125,7 @@
       "from": "De",
       "to": "Para",
       "pays": "paga a",
+      "towards": "para",
       "fromTo": "{{from}} para {{to}}",
       "toAccount": "{{from}} para a conta conjunta",
       "fromAccount": "Da conta conjunta para {{to}}",

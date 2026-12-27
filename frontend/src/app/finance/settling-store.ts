@@ -37,7 +37,7 @@ export class SettlingStore {
     );
   }
 
-  /** Nobody is the shared account. Someone may have joined a moment ago, before the members were loaded again. */
+  /** Someone may have joined a moment ago, before the members were loaded again. */
   nameOf(memberId: string | null, t: Translate): string {
     if (memberId === null) return t('household.sharedAccount.title');
     return this.household.nameOf(memberId) ?? t('household.settling.someone');
