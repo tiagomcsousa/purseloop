@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { Sheets } from '../ui/sheets';
 import { EntryKind } from './category';
-import { Entry } from './entry';
+import { Entry, OwnShare } from './entry';
 import { Transfer } from './settling';
 
 @Injectable({ providedIn: 'root' })
@@ -13,6 +13,14 @@ export class EntryForms {
       inputs: { entry },
       sidePanel: true,
     });
+  }
+
+  editShared({ entryId }: OwnShare): void {
+    void this.sheets.open(
+      'entries.edit',
+      () => import('./household-expense-sheet').then((m) => m.HouseholdExpenseSheet),
+      { inputs: { entryId }, sidePanel: true },
+    );
   }
 
   settle(transfer?: Transfer): void {

@@ -22,7 +22,7 @@ Purseloop is a personal finance and household management app: an Angular + Ionic
 - **Privacy:** never log personal data (emails, names, amounts, descriptions, tokens). Log only IDs (ADR-0011). Data stays in `eu-west-1`.
 - **Secrets:** the repository is public. Never commit emails, credentials, account IDs or tokens. Use GitHub secrets or deploy-time parameters. The only exception is local test data (below).
 - **Local test data:** `compose.yaml` and `docker/keycloak/` may contain fake users and placeholder passwords, because they protect nothing real. Emails must use the reserved `example.test` domain (RFC 2606), services must bind to `127.0.0.1` only, and none of these values may ever be used outside the local stack. Keep the users listed in `backend/README.md` in step with the realm file.
-- **Tenancy:** every tenant-owned table has a `space_id`, and every query is scoped to the current user's spaces, enforced centrally (ADR-0003).
+- **Tenancy:** every tenant-owned table has a `space_id`, and every query is scoped to the current user's spaces, enforced centrally (ADR-0003). The only exception is a user's own shares, limited to their user ID (ADR-0018).
 - **Money and time:** exact decimal + ISO currency code, timestamps in UTC, calendar dates as `LocalDate`, UUIDs as identifiers (ADR-0005).
 - **SQL must run on Aurora DSQL** and local PostgreSQL. See the limits listed in [AWS constraints](docs/aws-constraints.md) (one DDL per transaction, no triggers, `CREATE INDEX ASYNC`, optimistic concurrency).
 - **Sign-in must work with Cognito** as well as local Keycloak: standard OIDC only, nothing specific to Keycloak (ADR-0004, [AWS constraints](docs/aws-constraints.md)).

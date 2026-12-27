@@ -7,6 +7,7 @@ import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryDetails;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryKind;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryPage;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.Period;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.PersonalShare;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.SaveId;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.SplitMethod;
 import io.github.tiagomcsousa.purseloop.identity.CurrentUser;
@@ -49,10 +50,16 @@ class EntryController {
             @RequestParam(defaultValue = "50") int size) {
         return EntryPageResponse.from(entryService.list(
                 spaceId,
+                currentUser.id(),
                 period == null ? Period.EVERYTHING : Period.parse(period),
                 categoryId,
                 cursor == null ? null : EntryCursor.parse(cursor),
                 size));
+    }
+
+    @GetMapping("/{id}")
+    EntryResponse get(@PathVariable UUID spaceId, @PathVariable UUID id) {
+        return EntryResponse.from(entryService.get(spaceId, id));
     }
 
     @PostMapping
@@ -149,12 +156,44 @@ class EntryController {
         }
     }
 
-    record EntryPageResponse(List<EntryResponse> entries, List<TransferResponse> transfers, String nextCursor) {
+    /** Has the ID of the expense and its space, so that a member can open it. */
+    record OwnShareResponse(
+            UUID entryId,
+            UUID spaceId,
+            String amount,
+            String currency,
+            LocalDate date,
+            UUID categoryId,
+            HouseholdCategoryResponse householdCategory,
+            String counterparty,
+            String description) {
+
+        static OwnShareResponse from(PersonalShare personal) {
+            var share = personal.share();
+            return new OwnShareResponse(
+                    share.entryId(),
+                    share.spaceId(),
+                    share.money().amount().toPlainString(),
+                    share.money().currency().getCurrencyCode(),
+                    share.date(),
+                    personal.categoryId(),
+                    HouseholdCategoryResponse.from(personal.householdCategory()),
+                    share.counterparty(),
+                    share.description());
+        }
+    }
+
+    record EntryPageResponse(
+            List<EntryResponse> entries,
+            List<TransferResponse> transfers,
+            List<OwnShareResponse> shares,
+            String nextCursor) {
 
         static EntryPageResponse from(EntryPage page) {
             return new EntryPageResponse(
                     page.entries().stream().map(EntryResponse::from).toList(),
                     page.transfers().stream().map(TransferResponse::from).toList(),
+                    page.shares().stream().map(OwnShareResponse::from).toList(),
                     page.nextCursor() == null ? null : page.nextCursor().toString());
         }
     }

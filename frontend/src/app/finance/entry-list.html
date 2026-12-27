@@ -4,9 +4,16 @@
     <button
       type="button"
       class="filter"
-      [attr.aria-label]="t('summary.clearFilter', { name })"
+      [attr.aria-label]="
+        t('summary.clearFilter', {
+          name: category.ofHousehold ? name + ', ' + t('categories.ofHousehold') : name,
+        })
+      "
       (click)="filter.clear()"
     >
+      @if (category.ofHousehold) {
+        <ion-icon aria-hidden="true" [icon]="householdIcon" />
+      }
       {{ name }}
       <ion-icon aria-hidden="true" [icon]="clearIcon" />
     </button>
@@ -19,10 +26,12 @@
       <section>
         <h3>{{ dayName(day.date, t) }}</h3>
         <ul>
-          @for (row of day.rows; track row.id) {
+          @for (row of day.rows; track rowId(row)) {
             <li>
               @if (isTransfer(row)) {
                 <pl-transfer-row [transfer]="row" (opened)="open(row)" />
+              } @else if (isOwnShare(row)) {
+                <pl-share-row [share]="row" (opened)="open(row)" />
               } @else {
                 <pl-entry-row [entry]="row" (opened)="open(row)" />
               }

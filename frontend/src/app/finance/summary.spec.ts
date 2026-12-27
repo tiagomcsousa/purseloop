@@ -14,6 +14,7 @@ const spent = (categoryId: string, amount: string, currency = 'EUR') => ({
   categoryId,
   currency,
   amount,
+  householdCategory: null,
 });
 const earned = (categoryId: string, amount: string) => ({
   ...spent(categoryId, amount),
@@ -55,6 +56,7 @@ describe('Summary', () => {
     (await app.call(`${ENTRIES}?${query}`)).flush({
       entries: found,
       transfers: [],
+      shares: [],
       nextCursor: null,
     });
   const region = () => app.page.querySelector<HTMLElement>('pl-summary')!;

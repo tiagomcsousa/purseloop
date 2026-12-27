@@ -27,6 +27,15 @@ export interface Category {
   icon: CategoryIconKey;
   colour: CategoryColour;
   archived: boolean;
+  /** Only in the personal space, where it is never offered. */
+  ofHousehold?: true;
+}
+
+/** How to show a category that the household created, which is not among the user's own. */
+export type HouseholdCategory = Pick<Category, 'icon' | 'colour'> & { name: string };
+
+export function ofHousehold(id: string, category: HouseholdCategory): Category {
+  return { ...category, id, kind: 'EXPENSE', starterKey: null, archived: true, ofHousehold: true };
 }
 
 export type CategoryDetails = Pick<Category, 'name' | 'icon' | 'colour'>;

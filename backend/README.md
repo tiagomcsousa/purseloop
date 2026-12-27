@@ -49,21 +49,25 @@ Each direct subpackage of the base package is a module ([ADR-0012](../docs/adr/0
 
 | Module | Contents |
 |---|---|
-| `identity` | Users, sign-in identities, spaces and memberships, households with their members and invitations, and the API's security. Other modules use `CurrentUser` to get the user's ID and the spaces they can access, `Households` to get the members of a household and to refuse anyone but its owner, and `SpaceOwned` as the base class of their entities. |
-| `finance` | Categories and entries of a space. The starter categories are created the first time they are needed. A household only has expenses, each with a payer and a split, and remembers its usual split and whether it has a shared account. Its expenses and transfers give each member's position, which is calculated and never stored ([ADR-0017](../docs/adr/0017-one-position-per-household-member.md)). |
+| `identity` | Users, sign-in identities, spaces and memberships, households with their members and invitations, and the API's security. Other modules use `CurrentUser` to get the user's ID and the spaces they can access, `Households` to get the members of a household and to refuse anyone but its owner, and `SpaceOwned` or, for a user's own shares, `UserOwned` as the base class of their entities. |
+| `finance` | Categories and entries of a space. The starter categories are created the first time they are needed. A household only has expenses, each with a payer and a split, and remembers its usual split and whether it has a shared account. Its expenses and transfers give each member's position, which is calculated and never stored ([ADR-0017](../docs/adr/0017-one-position-per-household-member.md)). The personal list and summary also read the user's shares of household expenses ([ADR-0018](../docs/adr/0018-household-shares-in-personal-summaries.md)). |
 | `shared` | `RetryingTransactions`, which every write goes through ([ADR-0013](../docs/adr/0013-persistence-with-jpa-on-aurora-dsql.md)), `Money` ([ADR-0005](../docs/adr/0005-money-and-time-representation.md)), `Text`, which cleans what a user typed, and the exceptions that become 400 and 404 answers with a code |
 
 ### Space isolation
 
-Every entity owned by a space extends `SpaceOwned` ([ADR-0003](../docs/adr/0003-tenancy-personal-space-and-groups.md)). Hibernate then limits every query and every load by ID to the current user's spaces. **Native SQL is not filtered**, so do not use it for these tables.
+Every entity owned by a space extends `SpaceOwned` ([ADR-0003](../docs/adr/0003-tenancy-personal-space-and-groups.md)). Hibernate then limits every query and every load by ID to the current user's spaces. **Native SQL is not filtered**, so do not use it for these tables. `OwnShare`, below, is the only exception.
 
 `HouseholdMember` is an exception, like `Membership`: it decides which household a user is in, so its queries are limited to the user's ID instead. The list of members is limited to the space in the URL.
 
 `Invitation` is another one: whoever opens the link is not in the household yet. It is found by the hash of its secret, or by the space in the URL for the owner.
 
-The shares of a household expense (`entry_share`) are only read through their entry, and the members of a usual split (`usual_split_member`) through that split. Both are filtered.
+The shares of a household expense (`entry_share`) are read through their entry, and the members of a usual split (`usual_split_member`) through that split. Both are filtered. A user's own shares can also be read through `OwnShare`:
 
-URLs of space data start with `/api/spaces/{spaceId}`. A space the user cannot access gives the same 404 as one that does not exist. A user can have several spaces, so queries also use the space from the URL.
+**A user can always read their own shares,** also after they left the household ([ADR-0018](../docs/adr/0018-household-shares-in-personal-summaries.md)). This is the only second rule. `OwnShare` extends `UserOwned`, and Hibernate limits every query and load by ID to the current user's ID. The entity is read-only and has only the amount of the share, the date, the category, the counterparty and the description of the expense, and the IDs needed to open it. Never add the full amount, the payer, who added it or other shares. Opening the expense goes through the space filter, so a former member cannot.
+
+`OwnShare` is mapped to a native subselect over `entry_share`, `entry` and `category`. The space filter does not apply inside it, so the user filter around it is its only protection. The subselect must always select `user_id`, because that filter needs it.
+
+URLs of space data start with `/api/spaces/{spaceId}`. A space the user cannot access gives the same 404 as one that does not exist. A user can have several spaces, so queries also use the space from the URL. The user's own transfers in the personal list are the exception: they belong to the household, so that query is limited to the user and to the space filter. They disappear when the user leaves.
 
 ## API
 
@@ -86,8 +90,9 @@ Every endpoint except the health check needs an access token. Errors are Problem
 | `POST /api/spaces/{spaceId}/categories` | Creates a category. Needs a `saveId`, see below. |
 | `PUT /api/spaces/{spaceId}/categories/{id}` | Changes the name, icon and colour |
 | `DELETE /api/spaces/{spaceId}/categories/{id}` | Archives a category. Existing entries keep it, new ones cannot use it. |
-| `GET /api/spaces/{spaceId}/entries?period=2026-12` | Returns the entries of a period, or all of them without a `period`, newest first. A household's `transfers` are next to its `entries`, in the same order and pages, except when `categoryId` is used. A page has 50 of them together, or up to 500 with `size`. Pass `nextCursor` as `cursor` to get the next page, and `categoryId` to see one category. |
-| `GET /api/spaces/{spaceId}/summary?period=2026-12` | Returns spent and earned for each currency, and the total of each category and currency: expenses, then incomes, largest first |
+| `GET /api/spaces/{spaceId}/entries?period=2026-12` | Returns the entries of a period, or all of them without a `period`, newest first. A household's `transfers` are next to its `entries`, in the same order and pages, except when `categoryId` is used. In a personal space, these are the `transfers` that the user made or received, and `shares` has their shares of household expenses, see below. A page has 50 of them all together, or up to 500 with `size`. Pass `nextCursor` as `cursor` to get the next page, and `categoryId` to see one category. |
+| `GET /api/spaces/{spaceId}/entries/{id}` | Returns one entry, for example the expense of a share |
+| `GET /api/spaces/{spaceId}/summary?period=2026-12` | Returns spent and earned for each currency, and the total of each category and currency: expenses, then incomes, largest first. In a personal space, the user's shares count as spent. |
 | `POST /api/spaces/{spaceId}/entries` | Adds an entry. Needs a `saveId`, see below. |
 | `PUT /api/spaces/{spaceId}/entries/{id}` | Changes an entry. All fields are replaced, and the last change wins. |
 | `DELETE /api/spaces/{spaceId}/entries/{id}` | Deletes an entry for good |
@@ -118,6 +123,8 @@ Whoever has zero is left out. The answer also has `addedBy`, and `split.shares` 
 It can only be turned off when every position is zero, in every currency. While it is off, nothing can be recorded with it, and the expenses and transfers that used it cannot be changed or deleted. Every write that involves the account also updates its row, because Aurora DSQL only detects conflicts between writes to the same rows. So it cannot be turned off while someone records something with it.
 
 **What is left to settle** covers all time, with one item for each currency that is not settled. An empty list means that everything is. Each item has the `positions` of all members, in the order they joined, and the `suggestedTransfers` that bring them to zero. First, whoever is furthest behind fills the shared account when it is short, or whoever is furthest ahead takes out what it has too much. Then whoever is furthest behind pays whoever is furthest ahead. So there are never more transfers than members. A transfer has a `fromId`, a `toId`, `fromSharedAccount`, `toSharedAccount`, an `amount`, a `currency` and a `date`. It never counts in a summary.
+
+**Shares in the personal space** have the `entryId` and `spaceId` of the expense, the `amount` of the share, its `currency`, `date`, `counterparty` and `description`, and a category. A share rounded down to zero is left out. A built-in category of the household is joined with the user's own one that has the same starter key, in the list, in the summary and as a filter: `categoryId` is the user's own, whatever the household renamed it to and also if the user archived theirs. A category that the household created keeps its ID and has its `name`, `icon` and `colour` in `householdCategory`, because it is not in the user's own `categories`. Its ID also works as a filter, but not for a personal entry.
 
 Amounts are decimal strings, so JavaScript never rounds them. A `period` is a month (`2026-12`) or a year (`2026`).
 
@@ -158,8 +165,9 @@ Tests of the API use `@IntegrationTest` and `TestApi`, which signs up users and 
 - `HouseholdExpenseIntegrationTests`: household expenses and their shares, also changed in parallel, the household's categories and summary, and that former members and other users have no access.
 - `SettlingIntegrationTests`: positions, suggested transfers, transfers and their place in the list, also saved and deleted in parallel, and who has access.
 - `SharedAccountIntegrationTests`: turning the shared account on and off, also while something is recorded with it, its expenses and transfers, what they do to the positions and suggested transfers, and who has access.
+- `PersonalShareIntegrationTests`: shares and own transfers in the personal list and summary, joined categories, pages, and what former members and others can see.
 - `UsualSplitIntegrationTests`: the usual split, also set in parallel, going back to equal when someone joins, and who can use it.
-- `SpaceFilterIntegrationTests`: the space filter on its own, through test-only endpoints that do not check the space.
+- `SpaceFilterIntegrationTests`: the space filter and the rule for own shares, each on its own, through test-only endpoints that check neither the space nor the user.
 - `HouseholdIntegrationTests`: creating and changing a household, also in parallel, who can see and change it, and that its names are never logged.
 - `InvitationIntegrationTests`: inviting, joining and listing the members, two people or two links at once, who can do what, and that secrets are neither stored nor logged.
 - `SpaceSettingsIntegrationTests`: the default currency of a space.

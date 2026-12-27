@@ -11,7 +11,7 @@ import { CategoryFilter } from './category-filter';
 import { CategoryIcon } from './category-icon';
 import { CategoryStore } from './category-store';
 import { Donut, DonutPart } from './donut';
-import { SummaryStore, Totals } from './summary-store';
+import { CategoryShare, SummaryStore, Totals } from './summary-store';
 
 const SHORT_LIST = 3;
 const MAX_IN_CENTRE = 2;
@@ -108,6 +108,16 @@ export class Summary {
 
   protected money(amount: string, currency = this.store.currency()): string {
     return formatAmount(amount, currency, this.locale());
+  }
+
+  protected barLabel(
+    { category, amount, share }: CategoryShare,
+    t: (key: string) => string,
+  ): string {
+    const mark = category.ofHousehold && t('categories.ofHousehold');
+    return [categoryName(category, t), mark, this.money(amount), this.share(share)]
+      .filter(Boolean)
+      .join(', ');
   }
 
   protected share(share: number): string {

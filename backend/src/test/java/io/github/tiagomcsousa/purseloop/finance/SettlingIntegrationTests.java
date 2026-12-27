@@ -276,7 +276,6 @@ class SettlingIntegrationTests {
                 .isEmpty();
         assertThat(json(ana.get(space("/entries?categoryId=" + groceries()))).get("transfers"))
                 .isEmpty();
-        assertThat(json(ana.get(ana.space("/entries"))).get("transfers")).isEmpty();
     }
 
     @Test

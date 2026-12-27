@@ -53,7 +53,12 @@ describe('Export', () => {
     entries: object[],
     nextCursor: string | null = null,
   ): Promise<void> {
-    (await app.call(`${ENTRIES}?${query}`)).flush({ entries, transfers: [], nextCursor });
+    (await app.call(`${ENTRIES}?${query}`)).flush({
+      entries,
+      transfers: [],
+      shares: [],
+      nextCursor,
+    });
   }
 
   async function open(label = 'Export'): Promise<void> {
@@ -156,6 +161,30 @@ describe('Export', () => {
     await cardShows('purseloop-everything.xlsx');
     expect(card()).toContain('2 entries · Jan 5, 2019 – Dec 19');
     expect(card()).toContain('€12.50');
+  });
+
+  it('leaves out shares of household expenses for now', async () => {
+    await open();
+    const share = {
+      entryId: 'h1',
+      spaceId: 'household-id',
+      amount: '7.00',
+      currency: 'EUR',
+      date: '2026-12-20',
+      categoryId: 'food',
+      householdCategory: null,
+      counterparty: null,
+      description: null,
+    };
+    (await app.call(`${ENTRIES}?period=2026-12&size=500`)).flush({
+      entries: DECEMBER,
+      transfers: [],
+      shares: [share],
+      nextCursor: null,
+    });
+
+    await cardShows('4 entries · Dec 1 – Dec 19');
+    expect(card()).toContain('Spent€0.30');
   });
 
   it('exports only the incomes', async () => {

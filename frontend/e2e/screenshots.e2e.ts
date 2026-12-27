@@ -165,6 +165,18 @@ test('every screen fits and has no errors', async ({ page }, { project }) => {
   await section.getByRole('button', { name: 'Personal' }).click();
   await expect(section.getByLabel('Something is left to settle')).toBeVisible();
   await take('home-left-to-settle');
+  const shares = page.locator('pl-share-row');
+  await expect(shares).toHaveCount(3);
+  await page.locator('pl-transfer-row').scrollIntoViewIfNeeded();
+  await take('home-shares');
+  await summary.getByRole('button', { name: /^Pets, household category/ }).click();
+  await expect(page.getByRole('button', { name: /^Clear filter: Pets/ })).toBeVisible();
+  await take('home-household-category');
+  await summary.getByRole('button', { name: /^Pets, household category/ }).click();
+  await shares.getByRole('button', { name: /Supermarket/ }).click();
+  await form.getByText('Added by Ana').scrollIntoViewIfNeeded();
+  await take('home-share-expense');
+  await close(form);
   example.wasReset = true;
   await section.getByRole('button', { name: 'Household' }).click();
   await expect(page.locator('pl-usual-split-notice')).toContainText('equal again');

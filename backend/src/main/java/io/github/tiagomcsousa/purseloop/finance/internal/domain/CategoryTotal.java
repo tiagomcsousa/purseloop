@@ -4,4 +4,16 @@ import java.math.BigDecimal;
 import java.util.Currency;
 import java.util.UUID;
 
-public record CategoryTotal(EntryKind kind, UUID categoryId, Currency currency, BigDecimal amount) {}
+/** Only the total of a category that the household created has a household category, in the personal space. */
+public record CategoryTotal(
+        EntryKind kind, UUID categoryId, Currency currency, BigDecimal amount, HouseholdCategory householdCategory) {
+
+    public CategoryTotal(EntryKind kind, UUID categoryId, Currency currency, BigDecimal amount) {
+        this(kind, categoryId, currency, amount, null);
+    }
+
+    /** For the same category and currency. */
+    CategoryTotal plus(CategoryTotal other) {
+        return new CategoryTotal(kind, categoryId, currency, amount.add(other.amount), householdCategory);
+    }
+}

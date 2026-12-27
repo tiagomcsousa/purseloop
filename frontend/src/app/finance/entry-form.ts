@@ -194,21 +194,29 @@ export class EntryForm {
     await this.saving.send(async () => {
       if (!before)
         return this.describe('added', 'addedTo', await this.store.add(this.saveId, details));
-      return this.describe('changed', 'movedTo', await this.store.update(before.id, details));
+      return this.describe(
+        'changed',
+        'movedTo',
+        await this.store.update(this.urlOf(before), details),
+      );
     });
   }
 
   protected async remove(): Promise<void> {
-    const { id, kind } = this.entry()!;
+    const entry = this.entry()!;
     await this.saving.send(async () => {
-      await this.store.remove(id);
-      return this.transloco.translate(`entries.deleted.${kind}`);
+      await this.store.remove(this.urlOf(entry));
+      return this.transloco.translate(`entries.deleted.${entry.kind}`);
     }, 'errors.deleteFailed');
   }
 
   protected keep(): void {
     this.saving.confirming.set(false);
     afterNextRender(() => this.deleteButton()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  private urlOf({ id }: Entry): string {
+    return this.currentSpace.url(`/entries/${id}`)!;
   }
 
   /** Names the month when the entry is not in the period on screen. */

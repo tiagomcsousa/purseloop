@@ -5,11 +5,16 @@ import io.github.tiagomcsousa.purseloop.finance.internal.domain.CategoryReposito
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.Entry;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryCursor;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryDetails;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryKind;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryPage;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryRepository;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.JoinedCategories;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.OwnShareRepository;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.Period;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.PersonalShare;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.SaveId;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.SharedAccountRepository;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.Transfer;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.TransferRepository;
 import io.github.tiagomcsousa.purseloop.identity.Households;
 import io.github.tiagomcsousa.purseloop.shared.BrokenRuleException;
@@ -27,40 +32,82 @@ public class EntryService {
 
     private final EntryRepository entries;
     private final TransferRepository transfers;
+    private final OwnShareRepository shares;
     private final CategoryRepository categories;
     private final SharedAccountRepository sharedAccounts;
+    private final CategoryService categoryService;
     private final Households households;
     private final RetryingTransactions transactions;
 
     EntryService(
             EntryRepository entries,
             TransferRepository transfers,
+            OwnShareRepository shares,
             CategoryRepository categories,
             SharedAccountRepository sharedAccounts,
+            CategoryService categoryService,
             Households households,
             RetryingTransactions transactions) {
         this.entries = entries;
         this.transfers = transfers;
+        this.shares = shares;
         this.categories = categories;
         this.sharedAccounts = sharedAccounts;
+        this.categoryService = categoryService;
         this.households = households;
         this.transactions = transactions;
     }
 
-    public EntryPage list(UUID spaceId, Period period, UUID categoryId, EntryCursor cursor, int size) {
+    /** In a personal space, also the user's shares of household expenses and the transfers they are part of. */
+    public EntryPage list(UUID spaceId, UUID userId, Period period, UUID categoryId, EntryCursor cursor, int size) {
         if (size < 1 || size > LARGEST_PAGE) {
             throw new BrokenRuleException("finance.entry.page_size_invalid");
         }
         var after = cursor == null ? EntryCursor.startOf(period) : cursor;
         var limit = Limit.of(size + 1);
+        var isHousehold = households.isHousehold(spaceId);
         return EntryPage.firstOf(
                 entries.findAfter(
                         spaceId, period.firstDay(), period.lastDay(), categoryId, after.date(), after.id(), limit),
-                categoryId != null
-                        ? List.of()
-                        : transfers.findAfter(
-                                spaceId, period.firstDay(), period.lastDay(), after.date(), after.id(), limit),
+                // A transfer has no category.
+                categoryId != null ? List.of() : transfersAfter(spaceId, userId, isHousehold, period, after, limit),
+                isHousehold ? List.of() : sharesAfter(spaceId, period, categoryId, after, limit),
                 size);
+    }
+
+    private List<Transfer> transfersAfter(
+            UUID spaceId, UUID userId, boolean isHousehold, Period period, EntryCursor after, Limit limit) {
+        return isHousehold
+                ? transfers.findAfter(spaceId, period.firstDay(), period.lastDay(), after.date(), after.id(), limit)
+                : transfers.findOwnAfter(userId, period.firstDay(), period.lastDay(), after.date(), after.id(), limit);
+    }
+
+    private List<PersonalShare> sharesAfter(
+            UUID spaceId, Period period, UUID categoryId, EntryCursor after, Limit limit) {
+        var starterKey = categoryId == null
+                ? null
+                : categories
+                        .findByIdAndSpaceId(categoryId, spaceId)
+                        .filter(category -> category.kind() == EntryKind.EXPENSE)
+                        .map(Category::starterKey)
+                        .orElse(null);
+        var found = shares.findAfter(
+                period.firstDay(),
+                period.lastDay(),
+                starterKey,
+                starterKey == null ? categoryId : null,
+                after.date(),
+                after.id(),
+                limit);
+        if (found.isEmpty()) {
+            return List.of();
+        }
+        var joined = JoinedCategories.with(categoryService.list(spaceId));
+        return found.stream().map(joined::join).toList();
+    }
+
+    public Entry get(UUID spaceId, UUID id) {
+        return find(spaceId, id);
     }
 
     public Entry add(UUID spaceId, UUID userId, SaveId saveId, EntryDetails details) {

@@ -58,6 +58,7 @@
       "noKeep": "Keep it",
       "loadFailed": "We could not load the links. Check your connection and try again."
     },
+    "ownShare": "Your share of a household expense",
     "expense": {
       "title": "Household expense",
       "paidBy": "Paid by",
@@ -176,6 +177,7 @@
       "EXPENSE": "Expenses",
       "INCOME": "Incomes"
     },
+    "ofHousehold": "household category",
     "starter": {
       "HOUSING": "Housing",
       "EATING_OUT": "Eating out",

@@ -58,6 +58,7 @@
       "noKeep": "Manter",
       "loadFailed": "Não foi possível carregar os links. Verifique a ligação e tente novamente."
     },
+    "ownShare": "A sua parte de uma despesa da casa",
     "expense": {
       "title": "Despesa da casa",
       "paidBy": "Pago por",
@@ -176,6 +177,7 @@
       "EXPENSE": "Despesas",
       "INCOME": "Receitas"
     },
+    "ofHousehold": "categoria da casa",
     "starter": {
       "HOUSING": "Habitação",
       "EATING_OUT": "Restaurantes",

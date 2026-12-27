@@ -39,7 +39,8 @@ class SummaryController {
                             category.kind(),
                             category.categoryId(),
                             category.total().currency().getCurrencyCode(),
-                            category.total().amount().toPlainString()))
+                            category.total().amount().toPlainString(),
+                            HouseholdCategoryResponse.from(category.householdCategory())))
                     .toList();
             return new SummaryResponse(totals, categories);
         }
@@ -47,5 +48,10 @@ class SummaryController {
 
     record TotalsResponse(String currency, String spent, String earned) {}
 
-    record CategoryResponse(EntryKind kind, UUID categoryId, String currency, String amount) {}
+    record CategoryResponse(
+            EntryKind kind,
+            UUID categoryId,
+            String currency,
+            String amount,
+            HouseholdCategoryResponse householdCategory) {}
 }

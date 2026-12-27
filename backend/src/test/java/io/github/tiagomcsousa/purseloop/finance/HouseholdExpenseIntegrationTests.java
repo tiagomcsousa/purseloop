@@ -365,10 +365,12 @@ class HouseholdExpenseIntegrationTests {
     }
 
     @Test
-    void householdExpensesStayOutOfThePersonalSpace() {
+    void onlySharesOfHouseholdExpensesAreInThePersonalSpace() {
         add(ana, Map.of());
 
-        assertThat(json(ana.get(ana.space("/entries"))).get("entries")).isEmpty();
+        var personal = json(ana.get(ana.space("/entries")));
+        assertThat(personal.get("entries")).isEmpty();
+        assertThat(personal.get("shares")).hasSize(1);
     }
 
     @Test
@@ -407,7 +409,7 @@ class HouseholdExpenseIntegrationTests {
     }
 
     @Test
-    void personalAndHouseholdSummariesStayApart() {
+    void theHouseholdSummaryHasFullAmountsAndThePersonalOneOnlyShares() {
         add(ana, Map.of("amount", "10"));
         var personal = expense(Map.of("amount", "3", "categoryId", ana.category("EXPENSE", "GROCERIES")), ana);
         personal.remove("split");
@@ -415,7 +417,7 @@ class HouseholdExpenseIntegrationTests {
         assertThat(ana.post(ana.space("/entries"), personal)).hasStatus(201);
 
         assertThat(spentIn(ana, "2026-12")).isEqualTo(Map.of("EUR", "10.00"));
-        assertThat(spent(json(ana.get(ana.space("/summary?period=2026-12"))))).isEqualTo(Map.of("EUR", "3.00"));
+        assertThat(spent(json(ana.get(ana.space("/summary?period=2026-12"))))).isEqualTo(Map.of("EUR", "6.34"));
     }
 
     @Test
@@ -429,6 +431,7 @@ class HouseholdExpenseIntegrationTests {
     private void assertNoAccess(TestApi.Person person, JsonNode expense) {
         var body = expense(Map.of(), ana);
         assertProblem(person.get(space("/entries")), 404, "identity.space.not_found");
+        assertProblem(person.get(uri(expense)), 404, "identity.space.not_found");
         assertProblem(person.get(space("/categories")), 404, "identity.space.not_found");
         assertProblem(person.get(space("/counterparties")), 404, "identity.space.not_found");
         assertProblem(person.post(space("/entries"), body), 404, "identity.space.not_found");

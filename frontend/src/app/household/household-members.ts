@@ -30,7 +30,6 @@ import { openMembers } from './open-members';
     </div>
   `,
   styleUrl: './household-members.scss',
-  host: { '(document:visibilitychange)': 'reloadWhenVisible()' },
 })
 export class HouseholdMembers {
   readonly notes = input<ReadonlyMap<string, MemberNote[]>>();
@@ -41,11 +40,6 @@ export class HouseholdMembers {
   constructor() {
     // Someone may have joined since. Does nothing during the first load.
     this.store.members.reload();
-  }
-
-  /** The owner often comes back from the app where they shared the link. */
-  protected reloadWhenVisible(): void {
-    if (document.visibilityState === 'visible') this.store.members.reload();
   }
 
   protected open(): void {

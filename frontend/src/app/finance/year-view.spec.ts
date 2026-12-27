@@ -50,7 +50,12 @@ describe('Year view', () => {
     amount = '10.00',
     nextCursor: string | null = null,
   ): Promise<void> {
-    (await app.call(`${ENTRIES}?period=${period}`)).flush({ entries, transfers: [], nextCursor });
+    (await app.call(`${ENTRIES}?period=${period}`)).flush({
+      entries,
+      transfers: [],
+      shares: [],
+      nextCursor,
+    });
     (await app.call(`${SUMMARY}?period=${period}`)).flush(spent(amount));
   }
 
@@ -171,6 +176,7 @@ describe('Year view', () => {
     (await app.call(`${ENTRIES}?period=2026-12&categoryId=food`)).flush({
       entries: [],
       transfers: [],
+      shares: [],
       nextCursor: null,
     });
 
@@ -179,6 +185,7 @@ describe('Year view', () => {
     (await app.call(`${ENTRIES}?period=2026&categoryId=food`)).flush({
       entries: [entry('march', '2026-03-19')],
       transfers: [],
+      shares: [],
       nextCursor: null,
     });
     (await app.call(`${SUMMARY}?period=2026`)).flush(spent('10.00'));
@@ -198,6 +205,7 @@ describe('Year view', () => {
     (await app.call(`${ENTRIES}?period=2026&cursor=next`)).flush({
       entries: [entry('january', '2026-01-19')],
       transfers: [],
+      shares: [],
       nextCursor: null,
     });
     await app.shows('Shop january');

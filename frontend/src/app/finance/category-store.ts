@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { CurrentSpace } from '../space/current-space';
 import { Category, CategoryDetails, EntryKind } from './category';
 
-/** The categories of the space on screen, loaded when something first needs them. */
+/** The categories of the shown space, loaded when something first needs them. */
 @Injectable({ providedIn: 'root' })
 export class CategoryStore {
   private readonly http = inject(HttpClient);

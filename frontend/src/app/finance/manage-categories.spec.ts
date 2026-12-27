@@ -300,6 +300,7 @@ describe('Managing categories', () => {
         },
       ],
       transfers: [],
+      shares: [],
       nextCursor: null,
     });
     await app.shows('Pets');

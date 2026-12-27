@@ -28,6 +28,16 @@ public interface TransferRepository extends Repository<Transfer, UUID> {
     List<Transfer> findAfter(
             UUID spaceId, LocalDate firstDay, LocalDate lastDay, LocalDate afterDate, UUID afterId, Limit limit);
 
+    /** Those that a user made or received in their household. The space filter hides them once they have left. */
+    @Query("""
+            select t from Transfer t
+            where (t.fromId = :userId or t.toId = :userId) and t.date between :firstDay and :lastDay
+              and (t.date < :afterDate or (t.date = :afterDate and t.id < :afterId))
+            order by t.date desc, t.id desc
+            """)
+    List<Transfer> findOwnAfter(
+            UUID userId, LocalDate firstDay, LocalDate lastDay, LocalDate afterDate, UUID afterId, Limit limit);
+
     @Query("""
             select new io.github.tiagomcsousa.purseloop.finance.internal.domain.MemberTotal(
                 t.fromId, t.money.currency, sum(t.money.amount))

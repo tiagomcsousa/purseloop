@@ -20,19 +20,12 @@ import { Section } from '../space/section';
     </div>
   `,
   styleUrl: './section-switch.scss',
-  host: { '(document:visibilitychange)': 'reloadWhenVisible()' },
 })
 export class SectionSwitch {
   protected readonly section = inject(Section);
   protected readonly sections = ['personal', 'household'] as const;
   protected readonly settling = inject(SettlingStore);
   private readonly filter = inject(CategoryFilter);
-
-  /** For the dot. On the household side, everything loads again. */
-  protected reloadWhenVisible(): void {
-    if (document.visibilityState !== 'visible' || this.section.shown() === 'household') return;
-    this.settling.resource.reload();
-  }
 
   protected show(section: (typeof this.sections)[number]): void {
     if (section === this.section.shown()) return;

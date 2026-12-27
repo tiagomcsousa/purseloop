@@ -51,3 +51,7 @@ Chosen option: **Option 1**.
 - Good, because a closed household could be deleted completely.
 - Bad, because a long history needs several transactions, and leaving could stop halfway.
 - Bad, because the copies must be removed again if the person joins the same household later.
+
+## More information
+
+How the categories of a household are joined with the user's own is in the [Phase 3 plan](../phase-3-plan.md#in-the-personal-space). The rule itself is described under [space isolation](../../backend/README.md#space-isolation).

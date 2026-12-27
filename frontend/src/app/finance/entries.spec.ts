@@ -29,6 +29,7 @@ describe('Entries', () => {
   const page = (entries: object[], nextCursor: string | null = null) => ({
     entries,
     transfers: [],
+    shares: [],
     nextCursor,
   });
   const saves = (http: HttpTestingController) =>

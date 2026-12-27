@@ -2,12 +2,14 @@
   display: block;
 }
 
-button {
+button,
+.row {
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
   min-height: 64px;
+  box-sizing: border-box;
   margin: 0;
   padding: 10px 4px;
   border: 0;
@@ -16,6 +18,9 @@ button {
   color: inherit;
   text-align: start;
   background: none;
+}
+
+button {
   cursor: pointer;
 
   @media (hover: hover) {
