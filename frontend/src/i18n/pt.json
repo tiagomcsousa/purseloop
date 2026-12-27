@@ -74,7 +74,7 @@
       "settleFirstName": "Só é possível remover {{name}} quando esta pessoa não tiver contas por acertar.",
       "makeOwner": "Tornar responsável",
       "makeOwnerName": "Tornar responsável: {{name}}",
-      "confirmMakeOwner": "Tornar {{name}} responsável pela casa? Continua a fazer parte da casa, mas deixa de poder convidar ou remover pessoas e alterar o nome, a moeda ou a conta conjunta da casa.",
+      "confirmMakeOwner": "Tornar {{name}} responsável pela casa? Quanto a si, continua a fazer parte da casa, mas deixa de poder convidar ou remover pessoas e alterar o nome, a moeda ou a conta conjunta da casa.",
       "yesMakeOwner": "Sim, mudar",
       "madeOwner": "{{name}} é agora responsável pela casa"
     },
