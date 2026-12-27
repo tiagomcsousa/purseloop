@@ -10,13 +10,18 @@ export function csv(titles: string[], rows: Cell[][], locale: string): string {
   const value = (cell: Cell) => {
     if ('date' in cell) return cell.date;
     if ('amount' in cell) return amountToType(cell.amount, locale);
-    return LIKE_A_FORMULA.test(cell.text) ? `'${cell.text}` : cell.text;
+    return harmless(cell.text);
   };
-  const lines = [titles, ...rows.map((row) => row.map(value))].map((line) =>
+  const lines = [titles.map(harmless), ...rows.map((row) => row.map(value))].map((line) =>
     line.map((text) => quote(text, separator)).join(separator),
   );
   // Without this mark, Excel does not read the file as UTF-8.
   return '\uFEFF' + lines.join('\r\n') + '\r\n';
+}
+
+/** A title can have the name of a member, which anyone can choose. */
+function harmless(text: string): string {
+  return LIKE_A_FORMULA.test(text) ? `'${text}` : text;
 }
 
 function quote(text: string, separator: string): string {

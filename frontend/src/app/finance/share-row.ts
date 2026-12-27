@@ -5,7 +5,6 @@ import { LanguageService } from '../language/language-service';
 import { CurrentSpace } from '../space/current-space';
 import { formatAmount } from './amount';
 import { formatDay } from './calendar';
-import { ofHousehold } from './category';
 import { CategoryIcon } from './category-icon';
 import { CategoryStore } from './category-store';
 import { OwnShare, titleAndDetails } from './entry';
@@ -55,12 +54,7 @@ export class ShareRow {
   protected readonly canOpen = computed(
     () => this.share().spaceId === this.currentSpace.household()?.id,
   );
-  protected readonly category = computed(() => {
-    const { categoryId, householdCategory } = this.share();
-    return householdCategory
-      ? ofHousehold(categoryId, householdCategory)
-      : this.categories.find(categoryId);
-  });
+  protected readonly category = computed(() => this.categories.ofShare(this.share()));
   protected readonly amount = computed(() => {
     const { amount, currency } = this.share();
     return '−' + formatAmount(amount, currency, this.locale());

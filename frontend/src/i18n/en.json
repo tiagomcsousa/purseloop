@@ -411,7 +411,9 @@
     "saved": "Saved as {{name}}",
     "sheet": "Entries",
     "kind": "Kind",
-    "counterparty": "Where / From"
+    "counterparty": "Where / From",
+    "space": "Space",
+    "formerMember": "Former member"
   },
   "errors": {
     "saveFailed": "We could not save it. Check your connection and try again.",

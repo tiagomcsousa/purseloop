@@ -3,7 +3,7 @@ import { computed, inject, Injectable, linkedSignal, signal } from '@angular/cor
 import { firstValueFrom } from 'rxjs';
 import { CurrentSpace } from '../space/current-space';
 import { CategoryFilter } from './category-filter';
-import { Entry, EntryDetails, EntryPage, Row, rowId } from './entry';
+import { Entry, EntryDetails, EntryPage, merged, Row } from './entry';
 import { errorKey } from './error-message';
 import { reloadAfterChanges } from './reload-after-changes';
 import { SelectedPeriod } from './selected-period';
@@ -133,19 +133,4 @@ export class EntryStore {
   private changed(): void {
     this.changeCount.update((count) => count + 1);
   }
-}
-
-/** Both are already in order. IDs follow the order of creation. */
-function merged<T extends Row>(rows: T[], others: T[]): T[] {
-  const all: T[] = [];
-  let next = 0;
-  for (const row of rows) {
-    while (next < others.length && isNewer(others[next], row)) all.push(others[next++]);
-    all.push(row);
-  }
-  return [...all, ...others.slice(next)];
-}
-
-function isNewer(a: Row, b: Row): boolean {
-  return a.date === b.date ? rowId(a) > rowId(b) : a.date > b.date;
 }

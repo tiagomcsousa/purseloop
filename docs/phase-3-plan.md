@@ -21,7 +21,7 @@ Each step is one pull request and works from the database to the screen. The pro
 | 11 | **Share with household:** the switch in the personal expense form, also for an expense already recorded | 7, 9, 10 |
 | 12 | **Leave a household:** leave, remove a member, change the owner | 7, 9, 10 |
 | 13 | **Close the household:** when its last member leaves | 12 |
-| 14 | **Export:** household expenses, and shares in the personal export | 10 |
+| 14 ✅ | **Export:** household expenses, and shares in the personal export | 10 |
 
 Steps 3 to 14 are the tickets [#53](https://github.com/tiagomcsousa/purseloop/issues/53) to [#64](https://github.com/tiagomcsousa/purseloop/issues/64), in the same order. The [spec](https://github.com/tiagomcsousa/purseloop/issues/52) has the user stories and how the phase is tested.
 
@@ -104,7 +104,7 @@ This is the result of a design round with prototypes, which are not published.
 ### Summary and export
 
 - **The household has the same month and year summary** as the personal space, with full amounts.
-- **The household can be exported too,** with the payer and each member's share, and the personal export includes the user's shares. Transfers are in neither, so the totals match the summaries.
+- **The household can be exported too,** with the payer and each member's share, and the personal export includes the user's shares, marked as household. Transfers are in neither, so the totals match the summaries ([ADR-0016](adr/0016-export-files-made-in-the-browser.md)).
 
 ## Points to watch while building
 

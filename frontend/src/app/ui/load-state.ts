@@ -12,4 +12,6 @@ import { TranslocoDirective } from '@jsverse/transloco';
 export class LoadState {
   readonly resource = input.required<ResourceRef<unknown>>();
   readonly failure = input.required<string>();
+  /** Also shows that it is loading while an old value is loaded again. */
+  readonly waiting = input(false);
 }
