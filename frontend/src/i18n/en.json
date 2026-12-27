@@ -62,7 +62,7 @@
       "title": "Household expense",
       "paidBy": "Paid by",
       "paidByName": "Paid by {{name}}",
-      "paidFromSharedAccount": "Paid from the shared account",
+      "paidFromSharedAccount": "Shared account",
       "yourShare": "your share {{amount}}",
       "noShare": "you have no share",
       "addedBy": "Added by {{name}}"

@@ -62,7 +62,7 @@
       "title": "Despesa da casa",
       "paidBy": "Pago por",
       "paidByName": "Pago por {{name}}",
-      "paidFromSharedAccount": "Pago pela conta conjunta",
+      "paidFromSharedAccount": "Conta conjunta",
       "yourShare": "a sua parte {{amount}}",
       "noShare": "sem parte para si",
       "addedBy": "Adicionado por {{name}}"

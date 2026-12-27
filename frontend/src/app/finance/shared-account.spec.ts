@@ -269,7 +269,7 @@ describe('Shared account', () => {
     expect(rows()[1]).toContain('Bruno added to the shared account');
     expect(rows()[2]).toContain('You took out of the shared account');
     expect(rows()[3]).toContain('Bruno took out of the shared account');
-    expect(rows()[4]).toContain('Paid from the shared account · your share €400.00');
+    expect(rows()[4]).toContain('Shared account · your share €400.00');
 
     await app.chooseLanguage('pt');
     await vi.waitFor(() => expect(rows()[0]).toContain('Pôs dinheiro na conta conjunta'));

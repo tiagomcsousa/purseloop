@@ -163,7 +163,7 @@ test('entries and a household with two members reach the database', async ({ bro
   await form.getByRole('button', { name: 'Shared account' }).click();
   await form.getByRole('button', { name: 'Add €' }).click();
   await expect(form).toBeHidden();
-  await expect(expense.filter({ hasText: 'Paid from the shared account' })).toHaveCount(1);
+  await expect(expense.filter({ hasText: 'Shared account ·' })).toHaveCount(1);
   await expect(toSettle).toContainText('Ana and Bruno still need to add to the shared account');
   await page.locator('pl-round-button').getByRole('button', { name: 'Settle up' }).click();
   await expect(settling.getByLabel('Amount', { exact: true })).toHaveValue('70.00');
