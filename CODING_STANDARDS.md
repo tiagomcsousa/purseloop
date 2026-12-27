@@ -16,7 +16,7 @@ What a review checks, because no tool can. The build already checks formatting, 
 ## Database
 
 - Writes go through `RetryingTransactions` and are safe to run twice. Large ones work in batches. See [AWS constraints](docs/aws-constraints.md).
-- Every query on a table with a `space_id` is limited to the user's spaces ([backend README](backend/README.md#space-isolation)).
+- Every query on a table with a `space_id` is limited to the user's spaces ([backend README](backend/README.md#space-isolation)). The only exception is a user's own shares, limited to their user ID (ADR-0018).
 
 ## Frontend
 

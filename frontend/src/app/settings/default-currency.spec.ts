@@ -48,6 +48,7 @@ describe('The default currency', () => {
     (await app.call(`${SPACE}/entries?period=2026-12`)).flush({
       entries: [],
       transfers: [],
+      shares: [],
       nextCursor: null,
     });
     (await app.call(`${SPACE}/summary?period=2026-12`)).flush(SUMMARY);

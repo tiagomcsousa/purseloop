@@ -1,29 +1,38 @@
 package io.github.tiagomcsousa.purseloop.finance.internal.domain;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Function;
+import java.util.stream.Stream;
 
-/** Entries and transfers share one order, newest first. The cursor is null on the last page. */
-public record EntryPage(List<Entry> entries, List<Transfer> transfers, EntryCursor nextCursor) {
+/** Entries, transfers and shares have one order, newest first. The cursor is null on the last page. */
+public record EntryPage(
+        List<Entry> entries, List<Transfer> transfers, List<PersonalShare> shares, EntryCursor nextCursor) {
 
-    /** Both lists start at the same place. Each needs one more than the size if it has more. */
-    public static EntryPage firstOf(List<Entry> entries, List<Transfer> transfers, int size) {
-        var places = new ArrayList<EntryCursor>();
-        entries.forEach(entry -> places.add(EntryCursor.at(entry)));
-        transfers.forEach(transfer -> places.add(EntryCursor.at(transfer)));
+    /** All lists start at the same place. Each needs one more than the size if it has more. */
+    public static EntryPage firstOf(
+            List<Entry> entries, List<Transfer> transfers, List<PersonalShare> shares, int size) {
+        var places = Stream.of(
+                        entries.stream().map(EntryCursor::at),
+                        transfers.stream().map(EntryCursor::at),
+                        shares.stream().map(EntryCursor::at))
+                .flatMap(Function.identity())
+                .sorted(Comparator.reverseOrder())
+                .toList();
         if (places.size() <= size) {
-            return new EntryPage(entries, transfers, null);
+            return new EntryPage(entries, transfers, shares, null);
         }
-        places.sort(Comparator.reverseOrder());
         var last = places.get(size - 1);
         return new EntryPage(
-                entries.stream()
-                        .filter(entry -> EntryCursor.at(entry).compareTo(last) >= 0)
-                        .toList(),
-                transfers.stream()
-                        .filter(transfer -> EntryCursor.at(transfer).compareTo(last) >= 0)
-                        .toList(),
+                upTo(last, entries, EntryCursor::at),
+                upTo(last, transfers, EntryCursor::at),
+                upTo(last, shares, EntryCursor::at),
                 last);
+    }
+
+    private static <T> List<T> upTo(EntryCursor last, List<T> rows, Function<T, EntryCursor> place) {
+        return rows.stream()
+                .filter(row -> place.apply(row).compareTo(last) >= 0)
+                .toList();
     }
 }

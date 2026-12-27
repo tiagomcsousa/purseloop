@@ -7,8 +7,8 @@ import java.util.Comparator;
 import java.util.UUID;
 
 /**
- * The place of an entry or a transfer in the list. The next page starts after it, even if something was added in the
- * meantime.
+ * The place of an entry, a transfer or a share in the list. The next page starts after it, even if something was added
+ * in the meantime.
  */
 public record EntryCursor(LocalDate date, UUID id) implements Comparable<EntryCursor> {
 
@@ -24,6 +24,10 @@ public record EntryCursor(LocalDate date, UUID id) implements Comparable<EntryCu
 
     static EntryCursor at(Transfer transfer) {
         return new EntryCursor(transfer.date(), transfer.id());
+    }
+
+    static EntryCursor at(PersonalShare share) {
+        return new EntryCursor(share.share().date(), share.share().entryId());
     }
 
     public static EntryCursor parse(String text) {

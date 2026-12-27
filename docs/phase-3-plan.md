@@ -17,7 +17,7 @@ Each step is one pull request and works from the database to the screen. The pro
 | 7 ✅ | **Other splits:** exact amounts, percentages and the usual split | 5 |
 | 8 ✅ | **To settle:** what each member still has to pay, and transfers between members | 5 |
 | 9 ✅ | **Shared account:** expenses paid from it, and transfers to and from it | 8 |
-| 10 | **Shares in the personal space:** in the list and in the summary | 8 |
+| 10 ✅ | **Shares in the personal space:** in the list and in the summary | 8 |
 | 11 | **Share with household:** the switch in the personal expense form, also for an expense already recorded | 7, 9, 10 |
 | 12 | **Leave a household:** leave, remove a member, change the owner | 7, 9, 10 |
 | 13 | **Close the household:** when its last member leaves | 12 |
@@ -87,7 +87,9 @@ This is the result of a design round with prototypes, which are not published.
 
 - **A share counts as spent,** not the amount paid. It has a household mark and opens the household expense ([ADR-0018](adr/0018-household-shares-in-personal-summaries.md)).
 - **The user's own transfers appear in the list but never count.** Otherwise the same money would count twice.
-- **Built-in categories are joined:** household groceries add to personal groceries. A category the household created appears under its own name, with the household mark.
+- **Built-in categories are joined:** household groceries add to personal groceries. A category the household created appears under its own name, with the household mark, and cannot be chosen for a personal entry.
+- **A built-in category always shows the user's own name, icon and colour,** even if the household renamed it or the user removed theirs. So a category that the household gave another meaning still counts under the original one.
+- **Own transfers disappear from the personal list after leaving,** because they belong to the household. Shares stay.
 - **A personal expense can be shared later.** It then moves to the household, and the other members see its full amount, place and description.
 - **Members never see each other's personal entries.**
 
@@ -111,7 +113,6 @@ This is the result of a design round with prototypes, which are not published.
 - **The invitation link is a secret.** Only a hash of it is stored, and it is never logged or sent in the path or query of a request. Neither are display names.
 - **The usual split must stay equal** after someone joins and then leaves. It remembers the members it was set for and only counts while they are the same, so without a rule in step 12 the old one would come back.
 - **`finance` still depends on `identity`,** never the other way round. Members and invitations belong to `identity`, and `identity` cannot ask `finance` whether something is left to settle. Step 12 settles how leaving checks it.
-- **A built-in category the household renamed** needs a rule for the name it has in the personal summary. Step 10 settles it.
 - **The access token has no name.** The browser prefills the display name from the ID token, where it may be missing.
 
 ## Left out

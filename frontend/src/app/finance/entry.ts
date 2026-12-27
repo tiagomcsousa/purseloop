@@ -1,4 +1,4 @@
-import { EntryKind } from './category';
+import { Category, categoryName, EntryKind, HouseholdCategory } from './category';
 import { Transfer } from './settling';
 
 interface EntryFields {
@@ -42,9 +42,40 @@ export interface Entry extends EntryFields {
   split: { method: SplitMethod; shares: Share[] } | null;
 }
 
-/** Transfers share the order and the pages of the entries, newest first. */
+/** What the user bears of a household expense. It only has what they can still see after they left. */
+export interface OwnShare extends Pick<
+  EntryFields,
+  'amount' | 'currency' | 'date' | 'categoryId' | 'counterparty' | 'description'
+> {
+  entryId: string;
+  spaceId: string;
+  /** Only when the household created the category. A built-in one is joined with the user's own. */
+  householdCategory: HouseholdCategory | null;
+}
+
+export type Row = Entry | Transfer | OwnShare;
+
+export const isTransfer = (row: Row): row is Transfer => 'fromId' in row;
+export const isOwnShare = (row: Row): row is OwnShare => 'entryId' in row;
+export const rowId = (row: Row) => (isOwnShare(row) ? row.entryId : row.id);
+
+/** The counterparty is the title. Without one, the category is. */
+export function titleAndDetails(
+  { counterparty, description }: Pick<EntryFields, 'counterparty' | 'description'>,
+  category: Category | undefined,
+  t: (key: string) => string,
+): { title: string; details: string } {
+  const name = category ? categoryName(category, t) : '';
+  return {
+    title: counterparty ?? name,
+    details: [counterparty && name, description].filter(Boolean).join(' · '),
+  };
+}
+
+/** All lists share one order and the pages, newest first. Only a personal space has shares. */
 export interface EntryPage {
   entries: Entry[];
   transfers: Transfer[];
+  shares: OwnShare[];
   nextCursor: string | null;
 }

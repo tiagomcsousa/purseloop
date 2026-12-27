@@ -27,6 +27,7 @@ const spent = (categoryId: string, amount: string, currency = 'EUR') => ({
   categoryId,
   currency,
   amount,
+  householdCategory: null,
 });
 const DECEMBER = {
   totals: [
@@ -75,6 +76,7 @@ describe('Household summary', () => {
     (await app.call(`${URL}/entries?${query}`)).flush({
       entries: found,
       transfers: [],
+      shares: [],
       nextCursor: null,
     });
   const summary = (period: string) => app.call(`${URL}/summary?period=${period}`);
@@ -182,6 +184,7 @@ describe('Household summary', () => {
     (await app.call('/api/spaces/space-id/entries?period=2026-12')).flush({
       entries: [],
       transfers: [],
+      shares: [],
       nextCursor: null,
     });
     (await app.call('/api/spaces/space-id/categories')).flush(CATEGORIES);

@@ -1,18 +1,17 @@
-import { HttpClient, httpResource } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AuthService } from '../auth/auth-service';
-import { Me, Space } from './me';
+import { Space } from './me';
+import { MeStore } from './me-store';
 import { Section } from './section';
 
-/** The user's spaces, and the one whose entries are on screen. */
+/** The user's spaces, and the shown one: the space on screen, or the household where `HOUSEHOLD_SIDE` is provided. */
 @Injectable({ providedIn: 'root' })
 export class CurrentSpace {
-  private readonly auth = inject(AuthService);
   private readonly http = inject(HttpClient);
   private readonly section = inject(Section);
 
-  readonly me = httpResource<Me>(() => (this.auth.signedIn() ? '/api/me' : undefined));
+  readonly me = inject(MeStore).resource;
   readonly space = computed(() => this.ofType('PERSONAL'));
   readonly household = computed(() => this.ofType('HOUSEHOLD'));
   readonly myId = computed(() => (this.me.hasValue() ? this.me.value().id : ''));
@@ -23,7 +22,7 @@ export class CurrentSpace {
   /** On its own, so that a changed setting does not load the data of the space again. */
   private readonly id = computed(() => this.shown()?.id);
 
-  /** The URL of something in the space on screen, or undefined while that is not known. */
+  /** The URL of something in the shown space, or undefined while that is not known. */
   url(path: string): string | undefined {
     const id = this.id();
     return id && `/api/spaces/${id}${path}`;

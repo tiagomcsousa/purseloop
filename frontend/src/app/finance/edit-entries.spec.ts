@@ -48,7 +48,7 @@ describe('Editing entries', () => {
   let app: AppHarness;
 
   const list = (period = '2026-12') => app.call(`${ENTRIES}?period=${period}`);
-  const page = (...entries: object[]) => ({ entries, transfers: [], nextCursor: null });
+  const page = (...entries: object[]) => ({ entries, transfers: [], shares: [], nextCursor: null });
   const row = (name: string) =>
     Array.from(app.page.querySelectorAll<HTMLButtonElement>('li button')).find((each) =>
       each.textContent!.includes(name),

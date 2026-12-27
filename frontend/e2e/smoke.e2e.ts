@@ -29,6 +29,7 @@ test('entries and a household with two members reach the database', async ({ bro
   await page.reload();
 
   const summary = page.locator('pl-summary');
+  const section = page.locator('pl-section-switch');
   await expect(summary.getByRole('button', { name: 'Spent' })).toContainText('€12.50');
   await expect(summary.getByRole('button', { name: 'Balance' })).toContainText('+€87.50');
   await expect(summary.getByRole('button', { name: 'Groceries, €12.50, 100%' })).toBeVisible();
@@ -50,14 +51,14 @@ test('entries and a household with two members reach the database', async ({ bro
     ['Expense', 'Groceries', '', '', '-12.50', 'EUR'],
   ]);
 
-  await page.getByRole('button', { name: 'Household' }).click();
+  await section.getByRole('button', { name: 'Household' }).click();
   await page.getByRole('button', { name: 'Create a household' }).click();
   const household = page.locator('pl-household-form');
   await household.getByLabel('Your name').fill('Ana');
   await household.getByRole('button', { name: 'Create a household' }).click();
   await expect(household).toBeHidden();
   await page.reload();
-  await page.getByRole('button', { name: 'Household' }).click();
+  await section.getByRole('button', { name: 'Household' }).click();
   await expect(page.locator('pl-household-members')).toContainText('Ana');
 
   await page.getByRole('button', { name: 'Invite someone' }).click();
@@ -85,7 +86,7 @@ test('entries and a household with two members reach the database', async ({ bro
   await brunosBrowser.close();
 
   await page.reload();
-  await page.getByRole('button', { name: 'Household' }).click();
+  await section.getByRole('button', { name: 'Household' }).click();
   await expect(page.locator('pl-household-members')).toContainText('Bruno');
 
   await page.locator('pl-round-button').getByRole('button', { name: 'Expense' }).click();
@@ -97,7 +98,7 @@ test('entries and a household with two members reach the database', async ({ bro
   await form.getByRole('button', { name: 'Add €' }).click();
   await expect(form).toBeHidden();
   await page.reload();
-  await page.getByRole('button', { name: 'Household' }).click();
+  await section.getByRole('button', { name: 'Household' }).click();
   const expense = page.locator('pl-entry-row');
   await expect(expense).toHaveCount(1);
   await expect(expense).toContainText('Paid by Bruno · your share €5.00');
@@ -132,7 +133,7 @@ test('entries and a household with two members reach the database', async ({ bro
   await expect(toSettle).toContainText('€4.00 to pay');
   await page.reload();
   await expect(page.getByLabel('Something is left to settle')).toBeVisible();
-  await page.getByRole('button', { name: 'Household' }).click();
+  await section.getByRole('button', { name: 'Household' }).click();
   const transfer = page.locator('pl-transfer-row');
   await expect(transfer).toContainText('You paid Bruno');
   await expect(summary).toContainText('Spent together €10.01');
@@ -141,6 +142,17 @@ test('entries and a household with two members reach the database', async ({ bro
   await settling.getByRole('button', { name: 'Save €' }).click();
   await expect(settling).toBeHidden();
   await expect(toSettle).toContainText('All settled');
+
+  await section.getByRole('button', { name: 'Personal' }).click();
+  await expect(summary.getByRole('button', { name: 'Spent' })).toContainText('€18.50');
+  await expect(summary.getByRole('button', { name: 'Bills, €6.00, 32%' })).toBeVisible();
+  await expect(transfer).toContainText('You paid Bruno');
+  await page.locator('pl-share-row').getByRole('button').click();
+  await form.getByLabel('Amount', { exact: true }).fill('20');
+  await form.getByRole('button', { name: 'Save €' }).click();
+  await expect(form).toBeHidden();
+  await expect(summary.getByRole('button', { name: 'Spent' })).toContainText('€24.50');
+  await section.getByRole('button', { name: 'Household' }).click();
 
   await page.getByRole('button', { name: 'Settings' }).click();
   const settings = page.locator('pl-settings-sheet');
@@ -155,7 +167,7 @@ test('entries and a household with two members reach the database', async ({ bro
   await settings.getByRole('button', { name: 'Close' }).click();
   await expect(settings).toBeHidden();
   await page.reload();
-  await page.getByRole('button', { name: 'Household' }).click();
+  await section.getByRole('button', { name: 'Household' }).click();
   await page.locator('pl-round-button').getByRole('button', { name: 'Expense' }).click();
   await expect(form.getByLabel('Share of Ana')).toHaveValue('70');
   await form.getByLabel('Amount', { exact: true }).fill('100');
@@ -166,7 +178,7 @@ test('entries and a household with two members reach the database', async ({ bro
   await expect(expense.filter({ hasText: 'Shared account ·' })).toHaveCount(1);
   await expect(toSettle).toContainText('Ana and Bruno still need to add to the shared account');
   await page.locator('pl-round-button').getByRole('button', { name: 'Settle up' }).click();
-  await expect(settling.getByLabel('Amount', { exact: true })).toHaveValue('70.00');
+  await expect(settling.getByLabel('Amount', { exact: true })).toHaveValue('76.00');
   await settling.getByRole('button', { name: 'Record €' }).click();
   await expect(settling).toBeHidden();
   await expect(toSettle).toContainText('Bruno still needs to add to the shared account');

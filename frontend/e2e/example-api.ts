@@ -25,6 +25,7 @@ const total = (kind: string, categoryId: string, amount: string, currency = 'EUR
   categoryId,
   currency,
   amount,
+  householdCategory: null as object | null,
 });
 const SUMMARY = {
   totals: [
@@ -134,6 +135,34 @@ const SHARED_ACCOUNT = {
   ],
 };
 
+const PETS = { name: 'Pets', icon: 'PAW', colour: 'RED' };
+const share = (entryId: string, amount: string, categoryId: string, shop: string) => ({
+  entryId,
+  spaceId: 'household',
+  amount,
+  currency: 'EUR',
+  date: new Date().toISOString().slice(0, 10),
+  categoryId,
+  householdCategory: categoryId === 'pets' ? PETS : null,
+  counterparty: shop,
+  description: null,
+});
+const SHARES = [
+  share('h1', '41.22', 'food', 'Supermarket'),
+  share('h4', '18.50', 'pets', 'Vet'),
+  // From a household that the user left.
+  { ...share('g1', '9.90', 'bills', 'Internet'), spaceId: 'former' },
+];
+const SUMMARY_WITH_SHARES = {
+  totals: [{ currency: 'EUR', spent: '128.57', earned: '1950.00' }],
+  categories: [
+    total('EXPENSE', 'food', '100.17'),
+    { ...total('EXPENSE', 'pets', '18.50'), householdCategory: PETS },
+    total('EXPENSE', 'bills', '9.90'),
+    total('INCOME', 'salary', '1950.00'),
+  ],
+};
+
 const HOUSEHOLD_SUMMARY = {
   totals: [
     { currency: 'EUR', spent: '960.35', earned: '0.00' },
@@ -183,22 +212,21 @@ const USUAL_SPLIT = {
 export const INVITATION_LINK = '/invitation#example';
 export const USED_LINK = '/invitation#used';
 
+const PERSONAL_ENTRIES = {
+  entries: [
+    entry('e1', 'EXPENSE', '58.95', 'food', 'Supermarket'),
+    entry('e2', 'INCOME', '1950.00', 'salary', 'Work'),
+  ],
+  transfers: [],
+  shares: [],
+  nextCursor: null,
+};
 const ANSWERS: [RegExp, unknown][] = [
   [/\/me$/, { id: 'user', spaces: [PERSONAL] }],
   [/\/categories$/, CATEGORIES],
   [/\/counterparties$/, []],
   [/\/summary$/, SUMMARY],
-  [
-    /\/entries$/,
-    {
-      entries: [
-        entry('e1', 'EXPENSE', '58.95', 'food', 'Supermarket'),
-        entry('e2', 'INCOME', '1950.00', 'salary', 'Work'),
-      ],
-      transfers: [],
-      nextCursor: null,
-    },
-  ],
+  [/\/entries$/, PERSONAL_ENTRIES],
 ];
 
 /** Made-up answers, so that the pictures are always the same and nothing is stored. */
@@ -238,7 +266,7 @@ export async function useExampleApi(
         ? SHARED_ACCOUNT
         : { entries: HOUSEHOLD_EXPENSES, transfers: TRANSFERS };
       const { entries, transfers } = options.alone ? { entries: [], transfers: [] } : recorded;
-      return route.fulfill({ json: { entries, transfers, nextCursor: null } });
+      return route.fulfill({ json: { entries, transfers, shares: [], nextCursor: null } });
     }
     if (pathname === '/api/spaces/household/positions') {
       return route.fulfill({
@@ -248,6 +276,15 @@ export async function useExampleApi(
     if (pathname === '/api/spaces/household/summary') {
       const nothing = { totals: [], categories: [] };
       return route.fulfill({ json: options.alone ? nothing : HOUSEHOLD_SUMMARY });
+    }
+    const expense = HOUSEHOLD_EXPENSES.find(({ id }) => pathname.endsWith(`/entries/${id}`));
+    if (expense) return route.fulfill({ json: expense });
+    if (!options.alone && pathname === '/api/spaces/space/entries') {
+      const personal = { ...PERSONAL_ENTRIES, transfers: TRANSFERS, shares: SHARES };
+      return route.fulfill({ json: personal });
+    }
+    if (!options.alone && pathname === '/api/spaces/space/summary') {
+      return route.fulfill({ json: SUMMARY_WITH_SHARES });
     }
     const answer = ANSWERS.find(([path]) => path.test(pathname));
     if (route.request().method() !== 'GET' || !answer) return route.abort();

@@ -56,6 +56,7 @@ describe('Category suggestions', () => {
     (await app.call(`${ENTRIES}?period=2026-12`)).flush({
       entries: [],
       transfers: [],
+      shares: [],
       nextCursor: null,
     });
     app.click(button);

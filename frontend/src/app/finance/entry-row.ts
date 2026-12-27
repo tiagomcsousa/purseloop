@@ -8,7 +8,7 @@ import { formatDay } from './calendar';
 import { categoryName } from './category';
 import { CategoryIcon } from './category-icon';
 import { CategoryStore } from './category-store';
-import { Entry } from './entry';
+import { Entry, titleAndDetails } from './entry';
 
 type Translate = (key: string, params?: object) => string;
 
@@ -48,17 +48,10 @@ export class EntryRow {
     return parts.filter(Boolean).join(', ');
   }
 
-  /** The counterparty is the title. Without one, the category is. */
   protected lines(t: Translate): { title: string; details: string } {
-    const { counterparty, description, split } = this.entry();
-    const category = this.category();
-    const name = category ? categoryName(category, t) : '';
-    return {
-      title: counterparty ?? name,
-      details: (split ? this.payerAndShare(t) : [counterparty && name, description])
-        .filter(Boolean)
-        .join(' · '),
-    };
+    const lines = titleAndDetails(this.entry(), this.category(), t);
+    if (!this.entry().split) return lines;
+    return { ...lines, details: this.payerAndShare(t).filter(Boolean).join(' · ') };
   }
 
   /** Who paid is left out until the member is known, because they may have joined a moment ago. */

@@ -1,0 +1,11 @@
+/* The form scrolls itself, so it must not become taller than the sheet. */
+:host {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+pl-entry-form {
+  flex: 1 1 auto;
+  min-height: 0;
+}

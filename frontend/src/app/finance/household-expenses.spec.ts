@@ -170,6 +170,7 @@ describe('Household expenses', () => {
     (await app.call(`${URL}/entries?period=2026-12`)).flush({
       entries: [DINNER],
       transfers: [],
+      shares: [],
       nextCursor: null,
     });
     await app.shows('Mercado Azul');
@@ -244,6 +245,7 @@ describe('Household expenses', () => {
     (await app.call(`${URL}/entries?period=2026-12`)).flush({
       entries: [],
       transfers: [],
+      shares: [],
       nextCursor: null,
     });
     await app.shows('Nothing here yet.');
@@ -356,6 +358,7 @@ describe('Household expenses', () => {
         },
       ],
       transfers: [],
+      shares: [],
       nextCursor: null,
     });
     (await app.call('/api/spaces/space-id/categories')).flush(CATEGORIES);

@@ -1,7 +1,7 @@
 import { httpResource } from '@angular/common/http';
-import { computed, effect, inject, Injectable } from '@angular/core';
+import { computed, effect, inject, Injectable, linkedSignal } from '@angular/core';
 import { CurrentSpace } from '../space/current-space';
-import { Category, EntryKind } from './category';
+import { Category, EntryKind, HouseholdCategory, ofHousehold } from './category';
 import { CategoryFilter } from './category-filter';
 import { CategoryStore } from './category-store';
 import { EntryStore } from './entry-store';
@@ -17,7 +17,14 @@ export interface Totals {
 interface Summary {
   totals: Totals[];
   /** Largest first within each kind and currency. */
-  categories: { kind: EntryKind; categoryId: string; currency: string; amount: string }[];
+  categories: {
+    kind: EntryKind;
+    categoryId: string;
+    currency: string;
+    amount: string;
+    /** Only when the household created the category, in the personal space. */
+    householdCategory: HouseholdCategory | null;
+  }[];
 }
 
 export interface CategoryShare {
@@ -58,6 +65,16 @@ export class SummaryStore {
   );
   readonly spending = computed(() => this.sharesOf('EXPENSE', this.main().spent));
   readonly earning = computed(() => this.sharesOf('INCOME', this.main().earned));
+  /** Those of the last summary, also while another period loads. */
+  private readonly householdCategories = linkedSignal<Summary | undefined, Category[]>({
+    source: this.summary,
+    computation: (summary, previous) =>
+      summary?.categories.flatMap(({ categoryId, householdCategory }) =>
+        householdCategory ? [ofHousehold(categoryId, householdCategory)] : [],
+      ) ??
+      previous?.value ??
+      [],
+  });
   readonly selected = computed(() =>
     [...this.spending(), ...this.earning()].find(
       ({ category }) => category.id === this.filter.id(),
@@ -71,11 +88,16 @@ export class SummaryStore {
     });
   }
 
+  /** Also finds a category that the household created. */
+  category(id: string): Category | undefined {
+    return this.categories.find(id) ?? this.householdCategories().find((each) => each.id === id);
+  }
+
   private sharesOf(kind: EntryKind, total: string): CategoryShare[] {
     return (this.summary()?.categories ?? [])
       .filter((each) => each.kind === kind && each.currency === this.currency())
       .map(({ categoryId, amount }) => ({
-        category: this.categories.find(categoryId) ?? unknownCategory(categoryId, kind),
+        category: this.category(categoryId) ?? unknownCategory(categoryId, kind),
         amount,
         share: Number(amount) / Number(total),
       }));

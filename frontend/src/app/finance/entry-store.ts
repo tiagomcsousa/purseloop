@@ -3,11 +3,10 @@ import { computed, inject, Injectable, linkedSignal, signal } from '@angular/cor
 import { firstValueFrom } from 'rxjs';
 import { CurrentSpace } from '../space/current-space';
 import { CategoryFilter } from './category-filter';
-import { Entry, EntryDetails, EntryPage } from './entry';
+import { Entry, EntryDetails, EntryPage, Row, rowId } from './entry';
 import { errorKey } from './error-message';
 import { reloadAfterChanges } from './reload-after-changes';
 import { SelectedPeriod } from './selected-period';
-import { Transfer } from './settling';
 
 interface LaterPages extends EntryPage {
   loading: boolean;
@@ -44,17 +43,21 @@ export class EntryStore {
     computation: (first) => ({
       entries: [],
       transfers: [],
+      shares: [],
       nextCursor: first?.nextCursor ?? null,
       loading: false,
       failed: false,
     }),
   });
 
-  /** Entries and transfers, newest first. */
+  /** Entries, transfers and the user's shares, newest first. */
   readonly rows = computed(() =>
-    merged(
-      [...(this.first()?.entries ?? []), ...this.later().entries],
-      [...(this.first()?.transfers ?? []), ...this.later().transfers],
+    merged<Row>(
+      merged<Row>(
+        [...(this.first()?.entries ?? []), ...this.later().entries],
+        [...(this.first()?.transfers ?? []), ...this.later().transfers],
+      ),
+      [...(this.first()?.shares ?? []), ...this.later().shares],
     ),
   );
   readonly hasMore = computed(() => this.later().nextCursor !== null);
@@ -85,6 +88,7 @@ export class EntryStore {
         ? {
             entries: [...before.entries, ...page.entries],
             transfers: [...before.transfers, ...page.transfers],
+            shares: [...before.shares, ...page.shares],
             nextCursor: page.nextCursor,
             loading: false,
             failed: false,
@@ -100,16 +104,15 @@ export class EntryStore {
     return entry;
   }
 
-  async update(id: string, details: EntryDetails): Promise<Entry> {
-    const entry = await this.reloadIfGone(
-      firstValueFrom(this.http.put<Entry>(`${this.url()}/${id}`, details)),
-    );
+  /** The URL has the space of the entry, because a household expense can be open in the personal space. */
+  async update(url: string, details: EntryDetails): Promise<Entry> {
+    const entry = await this.reloadIfGone(firstValueFrom(this.http.put<Entry>(url, details)));
     this.changed();
     return entry;
   }
 
-  async remove(id: string): Promise<void> {
-    await this.reloadIfGone(firstValueFrom(this.http.delete(`${this.url()}/${id}`)));
+  async remove(url: string): Promise<void> {
+    await this.reloadIfGone(firstValueFrom(this.http.delete(url)));
     this.changed();
   }
 
@@ -133,16 +136,16 @@ export class EntryStore {
 }
 
 /** Both are already in order. IDs follow the order of creation. */
-function merged(entries: Entry[], transfers: Transfer[]): (Entry | Transfer)[] {
-  const rows: (Entry | Transfer)[] = [];
+function merged<T extends Row>(rows: T[], others: T[]): T[] {
+  const all: T[] = [];
   let next = 0;
-  for (const entry of entries) {
-    while (next < transfers.length && isNewer(transfers[next], entry)) rows.push(transfers[next++]);
-    rows.push(entry);
+  for (const row of rows) {
+    while (next < others.length && isNewer(others[next], row)) all.push(others[next++]);
+    all.push(row);
   }
-  return [...rows, ...transfers.slice(next)];
+  return [...all, ...others.slice(next)];
 }
 
-function isNewer(a: Entry | Transfer, b: Entry | Transfer): boolean {
-  return a.date === b.date ? a.id > b.id : a.date > b.date;
+function isNewer(a: Row, b: Row): boolean {
+  return a.date === b.date ? rowId(a) > rowId(b) : a.date > b.date;
 }

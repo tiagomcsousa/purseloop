@@ -145,7 +145,7 @@ export class AppHarness {
           this.http.expectOne(({ url }) => url === `/api/spaces/household-id/${path}`),
         )
       ).flush(body);
-    await answer('entries', { entries, transfers, nextCursor: null });
+    await answer('entries', { entries, transfers, shares: [], nextCursor: null });
     await answer('categories', categories);
     await answer('summary', summary);
     // Asked for before the switch, and again after it if the first answer came in time.

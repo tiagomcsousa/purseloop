@@ -6,14 +6,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.tiagomcsousa.purseloop.IntegrationTest;
 import io.github.tiagomcsousa.purseloop.TestApi;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.Category;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.Entry;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.OwnShare;
 import jakarta.persistence.EntityManager;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,6 +29,9 @@ class SpaceFilterIntegrationTests {
 
     @Autowired
     TestApi api;
+
+    @Autowired
+    JdbcClient jdbc;
 
     private TestApi.Person ana;
     private TestApi.Person bruno;
@@ -54,6 +61,75 @@ class SpaceFilterIntegrationTests {
         assertThat(ana.get(brunoCategory)).hasStatus(404);
     }
 
+    @Test
+    void aQueryWithoutAUserConditionFindsOnlyTheUsersOwnShares() {
+        var expense = shareOneExpense();
+
+        assertThat(strings(json(ana.get("/test/shares")))).containsExactly(expense + " 7.00");
+        assertThat(strings(json(bruno.get("/test/shares")))).containsExactly(expense + " 3.00");
+        assertThat(json(api.signUp("carla").get("/test/shares"))).isEmpty();
+    }
+
+    @Test
+    void loadingAShareByIdFindsOnlyTheUsersOwn() {
+        var share = "/test/shares/" + shareOneExpense();
+
+        assertThat(json(ana.get(share)).asString()).endsWith(" 7.00");
+        assertThat(json(bruno.get(share)).asString()).endsWith(" 3.00");
+        assertThat(api.signUp("carla").get(share)).hasStatus(404);
+    }
+
+    @Test
+    void ownSharesHaveNoAccessToTheExpenseOnceTheUserHasLeft() {
+        var expense = shareOneExpense();
+        for (var table : List.of("household_member", "membership")) {
+            jdbc.sql("delete from " + table + " where user_id = :user and space_id <> :personal")
+                    .param("user", UUID.fromString(bruno.id()))
+                    .param("personal", UUID.fromString(bruno.spaceId()))
+                    .update();
+        }
+
+        assertThat(strings(json(bruno.get("/test/shares")))).containsExactly(expense + " 3.00");
+        assertThat(json(bruno.get("/test/entries"))).isEmpty();
+        assertThat(strings(json(ana.get("/test/entries")))).containsExactly(expense);
+    }
+
+    /** Of 10, with 7 for Ana and 3 for Bruno. */
+    private String shareOneExpense() {
+        var household = "/api/spaces/"
+                + json(ana.post("/api/households", Map.of("name", "Home", "displayName", "Ana")))
+                        .get("id")
+                        .asString();
+        var secret = json(ana.post(household + "/invitations", Map.of()))
+                .get("secret")
+                .asString();
+        assertThat(bruno.post("/api/invitations/join", Map.of("secret", secret, "displayName", "Bruno")))
+                .hasStatusOk();
+        var shares =
+                List.of(Map.of("memberId", ana.id(), "amount", "7"), Map.of("memberId", bruno.id(), "amount", "3"));
+        return json(ana.post(
+                        household + "/entries",
+                        Map.of(
+                                "saveId",
+                                UUID.randomUUID(),
+                                "kind",
+                                "EXPENSE",
+                                "amount",
+                                "10",
+                                "currency",
+                                "EUR",
+                                "date",
+                                "2026-12-19",
+                                "categoryId",
+                                ids(json(ana.get(household + "/categories"))).getFirst(),
+                                "payerId",
+                                ana.id(),
+                                "split",
+                                Map.of("method", "EXACT", "shares", shares))))
+                .get("id")
+                .asString();
+    }
+
     private static List<String> ids(JsonNode categories) {
         return categories
                 .valueStream()
@@ -79,6 +155,30 @@ class SpaceFilterIntegrationTests {
             return entityManager.createQuery("select c from Category c", Category.class).getResultList().stream()
                     .map(Category::id)
                     .toList();
+        }
+
+        @GetMapping("/test/shares")
+        List<String> allShares() {
+            return entityManager.createQuery("select s from OwnShare s", OwnShare.class).getResultList().stream()
+                    .map(UnscopedController::describe)
+                    .toList();
+        }
+
+        @GetMapping("/test/shares/{id}")
+        ResponseEntity<String> oneShare(@PathVariable UUID id) {
+            var share = entityManager.find(OwnShare.class, id);
+            return share == null ? ResponseEntity.notFound().build() : ResponseEntity.ok("\"" + describe(share) + "\"");
+        }
+
+        @GetMapping("/test/entries")
+        List<UUID> allEntries() {
+            return entityManager.createQuery("select e from Entry e", Entry.class).getResultList().stream()
+                    .map(Entry::id)
+                    .toList();
+        }
+
+        private static String describe(OwnShare share) {
+            return share.entryId() + " " + share.money().amount();
         }
 
         @GetMapping("/test/categories/{id}")

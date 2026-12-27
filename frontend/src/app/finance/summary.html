@@ -87,7 +87,7 @@
                 type="button"
                 [class.extra]="$index >= shortList && !expanded() && !isSelected"
                 [class.dim]="filter.id() && !isSelected"
-                [attr.aria-label]="name + ', ' + money(row.amount) + ', ' + share(row.share)"
+                [attr.aria-label]="barLabel(row, t)"
                 [attr.aria-pressed]="isSelected"
                 (click)="filter.toggle(row.category.id)"
               >
