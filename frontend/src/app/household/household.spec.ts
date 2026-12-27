@@ -43,6 +43,8 @@ describe('The household', () => {
   async function openSettings(): Promise<void> {
     app.click('Settings');
     await app.sheetShows('Your name');
+    // The sheet takes the focus once it is open, which could take it from the next step.
+    await vi.waitFor(() => expect(app.sheet()!.contains(document.activeElement)).toBe(true));
   }
 
   beforeEach(() => (app = new AppHarness()));
@@ -111,9 +113,8 @@ describe('The household', () => {
     await vi.waitFor(() => expect(app.sheet()).toBeNull());
     await app.answerHousehold();
     await vi.waitFor(() =>
-      expect(document.activeElement?.textContent).toContain('Nothing here yet.'),
+      expect(document.activeElement?.textContent?.trim()).toBe('Nothing here yet.'),
     );
-    expect(document.activeElement?.tagName).toBe('P');
   });
 
   it('needs a name for the user when the sign-in has none', async () => {
