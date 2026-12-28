@@ -18,7 +18,7 @@ Each step is one pull request and works from the database to the screen. The pro
 | 8 ✅ | **To settle:** what each member still has to pay, and transfers between members | 5 |
 | 9 ✅ | **Shared account:** expenses paid from it, and transfers to and from it | 8 |
 | 10 ✅ | **Shares in the personal space:** in the list and in the summary | 8 |
-| 11 | **Share with household:** the switch in the personal expense form, also for an expense already recorded | 7, 9, 10 |
+| 11 ✅ | **Share with household:** the switch in the personal expense form, also for an expense already recorded | 7, 9, 10 |
 | 12 ✅ | **Leave a household:** leave, remove a member, change the owner | 7, 9, 10 |
 | 13 | **Close the household:** when its last member leaves | 12 |
 | 14 ✅ | **Export:** household expenses, and shares in the personal export | 10 |

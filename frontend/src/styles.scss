@@ -130,6 +130,42 @@
   }
 }
 
+/* Inside a button with the role of a switch. */
+.pl-switch {
+  flex: none;
+  width: 50px;
+  height: 30px;
+  padding: 3px;
+  border-radius: 15px;
+  background: var(--pl-color-muted);
+  transition: background 0.2s;
+
+  &::before {
+    content: '';
+    display: block;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--pl-color-card);
+    transition: transform 0.2s;
+  }
+
+  [aria-checked='true'] > & {
+    background: var(--ion-color-primary);
+
+    &::before {
+      transform: translateX(20px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &,
+    &::before {
+      transition: none;
+    }
+  }
+}
+
 /* The top of a sheet, dark in both themes. */
 .pl-hero {
   --pl-button-background: #ffffff24;

@@ -179,6 +179,16 @@ test('every screen fits and has no errors', async ({ page }, { project }) => {
   await expect(shares).toHaveCount(3);
   await page.locator('pl-transfer-row').scrollIntoViewIfNeeded();
   await take('home-shares');
+  await page.locator('pl-entry-row').first().click();
+  await form.getByRole('switch', { name: 'Share with household' }).scrollIntoViewIfNeeded();
+  await take('share-expense-off');
+  await form.getByRole('switch', { name: 'Share with household' }).click();
+  await expect(form.getByRole('checkbox', { name: 'Bruno' })).toBeVisible();
+  await form.getByText('The other members will see').scrollIntoViewIfNeeded();
+  await take('share-expense');
+  await form.getByRole('button', { name: 'Share €' }).scrollIntoViewIfNeeded();
+  await take('share-expense-end');
+  await close(form);
   await open('Export');
   await expect(exporting.getByRole('button', { name: 'Export 5 entries' })).toBeEnabled();
   await take('export-with-shares');

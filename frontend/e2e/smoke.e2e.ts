@@ -227,5 +227,16 @@ test('entries and a household with two members reach the database', async ({ bro
     ['Income', 'Salary', '', '', '100.00', 'EUR', 'Personal'],
     ['Expense', 'Groceries', '', '', '-12.50', 'EUR', 'Personal'],
   ]);
+
+  await expense.filter({ hasText: 'Groceries' }).click();
+  await form.getByRole('switch', { name: 'Share with household' }).click();
+  await expect(form.getByRole('checkbox', { name: 'Ana' })).toContainText('€12.50');
+  await form.getByRole('button', { name: 'Share €' }).click();
+  await expect(form).toBeHidden();
+  await page.reload();
+  await expect(page.locator('pl-share-row').filter({ hasText: 'Groceries' })).toHaveCount(1);
+  await expect(expense).toHaveCount(1);
+  await section.getByRole('button', { name: 'Household' }).click();
+  await expect(expense.filter({ hasText: 'Groceries' })).toContainText('your share €12.50');
   expect(errors).toEqual([]);
 });

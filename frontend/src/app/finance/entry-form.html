@@ -4,7 +4,12 @@
       @if (!isHousehold) {
         <div class="kinds" role="group" [attr.aria-label]="t('entries.kindOfEntry')">
           @for (each of kinds; track each) {
-            <button type="button" [attr.aria-pressed]="kind() === each" (click)="chooseKind(each)">
+            <button
+              type="button"
+              [attr.aria-pressed]="kind() === each"
+              [attr.aria-disabled]="sharing() && spaceIsFixed()"
+              (click)="chooseKind(each)"
+            >
               {{ t('entries.kind.' + each) }}
             </button>
           }
@@ -32,8 +37,9 @@
       <pl-counterparty-field [kind]="kind()" [(counterparty)]="counterparty" />
       <pl-category-picker
         [kind]="kind()"
+        [store]="shownCategories()"
         [selected]="categoryId()"
-        (picked)="pickedCategoryId.set($event)"
+        (picked)="pickCategory($event)"
         [suggested]="!!suggestedCategory()"
         [original]="entry()?.categoryId"
       />
@@ -42,7 +48,33 @@
           {{ t('entries.suggestedCategory', { name: categoryName(category, t) }) }}
         }
       </p>
-      @if (isHousehold) {
+      @if (canShare()) {
+        <div>
+          <button
+            type="button"
+            class="share"
+            role="switch"
+            [attr.aria-checked]="sharing()"
+            [attr.aria-disabled]="spaceIsFixed()"
+            (click)="toggleSharing()"
+          >
+            <ion-icon aria-hidden="true" [icon]="householdIcon" />
+            {{ t('entries.sharing.title') }}
+            <span class="pl-switch"></span>
+          </button>
+          <div role="status">
+            @if (sharing()) {
+              <p class="sharing">
+                @if (entry()) {
+                  {{ t('entries.sharing.moves') }}
+                }
+                {{ t('entries.sharing.visible') }}
+              </p>
+            }
+          </div>
+        </div>
+      }
+      @if (hasSplit()) {
         <pl-split-fields
           [draft]="split"
           [currency]="currency()"
@@ -80,7 +112,7 @@
         />
       } @else {
         <button class="save" type="submit" [disabled]="!details() || saving.busy()">
-          {{ t(entry() ? 'entries.save' : 'entries.addAmount') }} {{ amountToSave() }}
+          {{ t(saveLabel()) }} {{ amountToSave() }}
         </button>
         @if (entry()) {
           <button

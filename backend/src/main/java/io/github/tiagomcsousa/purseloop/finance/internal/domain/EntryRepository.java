@@ -14,6 +14,9 @@ public interface EntryRepository extends Repository<Entry, UUID> {
 
     void delete(Entry entry);
 
+    /** In any space of the current user. Prefer the next one when the space is known. */
+    Optional<Entry> findById(UUID id);
+
     Optional<Entry> findByIdAndSpaceId(UUID id, UUID spaceId);
 
     Optional<Entry> findBySaveIdAndSpaceId(UUID saveId, UUID spaceId);

@@ -77,6 +77,45 @@ pl-day-calendar {
   clip-path: inset(50%);
 }
 
+.share {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 9px;
+  min-height: 50px;
+  margin: 0;
+  padding: 0 14px 0 15px;
+  border: 0;
+  border-radius: 18px;
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  color: inherit;
+  background: var(--pl-color-card);
+  cursor: pointer;
+
+  > ion-icon {
+    flex: none;
+    font-size: 20px;
+    color: var(--pl-color-muted);
+  }
+
+  > .pl-switch {
+    margin-inline-start: auto;
+  }
+
+  &[aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.sharing {
+  margin: 12px 4px 0;
+  font-size: 14px;
+  color: var(--pl-color-muted);
+}
+
 .added-by,
 .failure {
   margin: 0 4px;

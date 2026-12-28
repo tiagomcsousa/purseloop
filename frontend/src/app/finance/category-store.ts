@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { CurrentSpace } from '../space/current-space';
 import { Category, CategoryDetails, EntryKind, ofHousehold } from './category';
 import { OwnShare } from './entry';
+import { sameName } from './name-matching';
 
 /** The categories of the shown space, loaded when something first needs them. */
 @Injectable({ providedIn: 'root' })
@@ -23,6 +24,15 @@ export class CategoryStore {
   /** Finds archived categories too, because old entries keep them. */
   find(id: string): Category | undefined {
     return this.byId().get(id);
+  }
+
+  /** The one to offer in this space for a category of another one: the same built-in one, or one with the same name. */
+  matching({ kind, starterKey, name }: Category): Category | undefined {
+    return this.ofKind(kind).find((each) =>
+      starterKey
+        ? each.starterKey === starterKey
+        : !!each.name && sameName(each.name) === sameName(name!),
+    );
   }
 
   /** One that the household created is not among the user's own. */

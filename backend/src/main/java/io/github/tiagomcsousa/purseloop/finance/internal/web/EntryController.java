@@ -66,8 +66,13 @@ class EntryController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     EntryResponse add(@PathVariable UUID spaceId, @RequestBody EntryRequest request) {
+        var userId = currentUser.id();
+        var saveId = SaveId.parse(request.saveId());
+        var details = request.toDetails();
         return EntryResponse.unlocked(
-                entryService.add(spaceId, currentUser.id(), SaveId.parse(request.saveId()), request.toDetails()));
+                request.personalEntryId() == null
+                        ? entryService.add(spaceId, userId, saveId, details)
+                        : entryService.moveToHousehold(spaceId, userId, request.personalEntryId(), saveId, details));
     }
 
     @PutMapping("/{id}")
@@ -81,9 +86,10 @@ class EntryController {
         entryService.delete(spaceId, currentUser.id(), id);
     }
 
-    /** The save ID is only for a new entry. A change already names its entry. */
+    /** The save ID and the personal entry to move are only for a new entry. A change already names its entry. */
     record EntryRequest(
             String saveId,
+            UUID personalEntryId,
             EntryKind kind,
             BigDecimal amount,
             String currency,

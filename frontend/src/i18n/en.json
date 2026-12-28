@@ -393,6 +393,18 @@
       "EXPENSE": "Expense moved to {{month}}",
       "INCOME": "Income moved to {{month}}"
     },
+    "shared": {
+      "EXPENSE": "Expense shared with the household"
+    },
+    "sharedIn": {
+      "EXPENSE": "Expense shared with the household in {{month}}"
+    },
+    "sharing": {
+      "title": "Share with household",
+      "visible": "The other members will see the full amount, the place and the note.",
+      "moves": "It moves to the household and cannot come back.",
+      "save": "Share"
+    },
     "deleted": {
       "EXPENSE": "Expense deleted",
       "INCOME": "Income deleted"

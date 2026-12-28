@@ -7,8 +7,7 @@ import { CounterpartyStore } from './counterparty-store';
 
 /**
  * Lets a form change something of the household while the personal space is on screen. Every root service that depends
- * on the shown space and that the form uses must be in this list, or the form silently uses the personal space. Not for
- * new expenses, because `EntryStore.add` uses the space on screen.
+ * on the shown space and that the form uses must be in this list, or the form silently uses the personal space.
  */
 export const HOUSEHOLD_SIDE: Provider[] = [
   {

@@ -2,7 +2,10 @@ import {
   afterNextRender,
   Component,
   computed,
+  createEnvironmentInjector,
+  DestroyRef,
   ElementRef,
+  EnvironmentInjector,
   inject,
   Injector,
   input,
@@ -13,7 +16,7 @@ import {
 } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { createOutline } from 'ionicons/icons';
+import { createOutline, homeOutline } from 'ionicons/icons';
 import { HouseholdStore } from '../household/household-store';
 import { LanguageService } from '../language/language-service';
 import { CurrentSpace } from '../space/current-space';
@@ -22,7 +25,7 @@ import { SheetHeader } from '../ui/sheet-header';
 import { amountToType, formatAmount, parseAmount } from './amount';
 import { AmountField } from './amount-field';
 import { formatMonth, today } from './calendar';
-import { categoryName, EntryKind } from './category';
+import { Category, categoryName, EntryKind } from './category';
 import { CategoryPicker } from './category-picker';
 import { CategoryStore } from './category-store';
 import { CategorySuggester } from './category-suggester';
@@ -32,12 +35,24 @@ import { DayCalendar } from './day-calendar';
 import { Entry, EntryDetails } from './entry';
 import { EntryStore } from './entry-store';
 import { FormSaving } from './form-saving';
+import { HOUSEHOLD_SIDE } from './household-side';
 import { keepFirst } from './keep-first';
 import { SelectedPeriod } from './selected-period';
 import { SharedAccountStore } from './shared-account-store';
 import { SplitDraft } from './split-draft';
 import { SplitFields } from './split-fields';
 import { UsualSplitStore } from './usual-split-store';
+
+interface HouseholdCategories {
+  categories: CategoryStore;
+  suggester: CategorySuggester;
+}
+
+interface CategoryChoice {
+  id: string | null;
+  category: Category | undefined;
+  suggested?: boolean;
+}
 
 @Component({
   imports: [
@@ -66,9 +81,10 @@ export class EntryForm {
   private readonly locale = inject(LanguageService).locale;
   protected readonly kinds = ['EXPENSE', 'INCOME'] as const;
   protected readonly noteIcon = createOutline;
+  protected readonly householdIcon = homeOutline;
 
   protected readonly kind = linkedSignal(() => this.entry()?.kind ?? this.startKind());
-  protected readonly pickedCategoryId = linkedSignal(() => this.entry()?.categoryId ?? null);
+  private readonly pickedCategoryId = linkedSignal(() => this.entry()?.categoryId ?? null);
   protected readonly amount = linkedSignal(() => {
     const entry = this.entry();
     return entry ? amountToType(entry.amount, untracked(this.locale)) : '';
@@ -77,14 +93,31 @@ export class EntryForm {
   private readonly initialCurrency = this.currentSpace.defaultCurrency();
   protected readonly currency = linkedSignal(() => this.entry()?.currency ?? this.initialCurrency);
   protected readonly counterparty = linkedSignal(() => this.entry()?.counterparty ?? '');
-  protected readonly suggestedCategory = computed(() => {
-    if (this.pickedCategoryId()) return undefined;
-    const id = this.suggester.suggest(this.kind(), this.counterparty());
-    return id ? this.categories.find(id) : undefined;
+  private readonly choice = computed<CategoryChoice>(() => {
+    const picked = this.categories.find(this.pickedCategoryId() ?? '');
+    // The picked one is known before the categories are loaded.
+    if (this.pickedCategoryId()) return { id: this.pickedCategoryId(), category: picked };
+    return this.suggestFrom(this.categories, this.suggester);
   });
-  protected readonly categoryId = computed(
-    () => this.pickedCategoryId() ?? this.suggestedCategory()?.id ?? null,
+  private readonly sharedChoice = computed<CategoryChoice>(() => {
+    const { categories, suggester } = this.householdCategories()!;
+    const picked = this.pickedForHousehold();
+    if (picked) return { id: picked, category: categories.find(picked) };
+    const { category, suggested } = this.choice();
+    const match = category && categories.matching(category);
+    if (match && !suggested) return { id: match.id, category: match };
+    const suggestion = this.suggestFrom(categories, suggester);
+    if (suggestion.id || !match) return suggestion;
+    return { id: match.id, category: match, suggested: true };
+  });
+  private readonly shownChoice = computed(() =>
+    this.sharing() ? this.sharedChoice() : this.choice(),
   );
+  protected readonly categoryId = computed(() => this.shownChoice().id);
+  protected readonly suggestedCategory = computed(() => {
+    const { category, suggested } = this.shownChoice();
+    return suggested ? category : undefined;
+  });
   protected readonly categoryName = categoryName;
   protected readonly date = linkedSignal(() => this.entry()?.date ?? today());
   protected readonly description = linkedSignal(() => this.entry()?.description ?? '');
@@ -106,20 +139,40 @@ export class EntryForm {
     return id ? this.household.nameOf(id) : undefined;
   });
 
+  private readonly householdCategories = signal<HouseholdCategories | null>(null);
+  private readonly pickedForHousehold = signal<string | null>(null);
+  private readonly wantsToShare = signal(false);
+  protected readonly canShare = computed(
+    () => !this.isHousehold && !!this.currentSpace.household() && this.kind() === 'EXPENSE',
+  );
+  protected readonly sharing = computed(() => this.canShare() && this.wantsToShare());
+  protected readonly hasSplit = computed(() => this.isHousehold || this.sharing());
+
   private readonly usualSplit = inject(UsualSplitStore);
   private readonly firstUsualSplit = keepFirst(this.usualSplit.resource, this.usualSplit.value);
 
   protected readonly choosingDate = signal(false);
   protected readonly saving = inject(FormSaving);
+  /**
+   * A new expense may already be stored in the space it was sent to. Trying again in the other one would store it twice.
+   */
+  protected readonly spaceIsFixed = computed(
+    () => this.saving.busy() || (!this.entry() && this.saving.mayBeStored()),
+  );
 
   private readonly store = inject(EntryStore);
   private readonly categories = inject(CategoryStore);
+  protected readonly shownCategories = computed(() =>
+    this.sharing() ? this.householdCategories()!.categories : this.categories,
+  );
   private readonly suggester = inject(CategorySuggester);
   private readonly period = inject(SelectedPeriod);
   private readonly transloco = inject(TranslocoService);
   private readonly deleteButton = viewChild<ElementRef<HTMLElement>>('deleteButton');
   private readonly dateField = viewChild(DateField);
   private readonly injector = inject(Injector);
+  private readonly environment = inject(EnvironmentInjector);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly saveId = crypto.randomUUID();
 
   protected readonly parsedAmount = computed(
@@ -136,6 +189,10 @@ export class EntryForm {
   protected readonly amountToSave = computed(() => {
     const amount = this.parsedAmount();
     return amount ? formatAmount(amount, this.currency(), this.locale()) : '';
+  });
+  protected readonly saveLabel = computed(() => {
+    if (this.sharing()) return 'entries.sharing.save';
+    return this.entry() ? 'entries.save' : 'entries.addAmount';
   });
   /** What to send, or null while something is missing or wrong. */
   protected readonly details = computed<EntryDetails | null>(() => {
@@ -159,7 +216,7 @@ export class EntryForm {
     EntryDetails,
     'payerId' | 'paidFromSharedAccount' | 'split'
   > | null>(() => {
-    if (!this.isHousehold) return {};
+    if (!this.hasSplit()) return {};
     const { members } = this.household;
     const split = this.split.details();
     if (!members.hasValue() || members.isLoading() || !split) return null;
@@ -168,17 +225,38 @@ export class EntryForm {
   });
 
   constructor() {
-    if (this.isHousehold) {
-      this.household.reload();
-      this.usualSplit.resource.reload();
-      this.sharedAccount.resource.reload();
+    if (this.isHousehold) this.loadHousehold();
+  }
+
+  private loadHousehold(): void {
+    this.household.reload();
+    this.usualSplit.resource.reload();
+    this.sharedAccount.resource.reload();
+  }
+
+  protected toggleSharing(): void {
+    if (this.spaceIsFixed()) return;
+    if (!this.householdCategories()) {
+      const side = createEnvironmentInjector(HOUSEHOLD_SIDE, this.environment);
+      this.destroyRef.onDestroy(() => side.destroy());
+      this.householdCategories.set({
+        categories: side.get(CategoryStore),
+        suggester: side.get(CategorySuggester),
+      });
+      this.loadHousehold();
     }
+    this.wantsToShare.update((wanted) => !wanted);
+  }
+
+  protected pickCategory(id: string): void {
+    (this.sharing() ? this.pickedForHousehold : this.pickedCategoryId).set(id);
   }
 
   protected chooseKind(kind: EntryKind): void {
-    if (kind === this.kind()) return;
+    if (kind === this.kind() || (this.sharing() && this.spaceIsFixed())) return;
     this.kind.set(kind);
     this.pickedCategoryId.set(null);
+    this.pickedForHousehold.set(null);
   }
 
   protected closeCalendar(date = this.date()): void {
@@ -192,8 +270,15 @@ export class EntryForm {
     const before = this.entry();
     if (!details) return;
     await this.saving.send(async () => {
-      if (!before)
-        return this.describe('added', 'addedTo', await this.store.add(this.saveId, details));
+      if (this.sharing()) {
+        const url = this.household.url('/entries')!;
+        const shared = { ...details, personalEntryId: before?.id };
+        return this.describe('shared', 'sharedIn', await this.store.add(url, this.saveId, shared));
+      }
+      if (!before) {
+        const url = this.currentSpace.url('/entries')!;
+        return this.describe('added', 'addedTo', await this.store.add(url, this.saveId, details));
+      }
       return this.describe(
         'changed',
         'movedTo',
@@ -213,6 +298,11 @@ export class EntryForm {
   protected keep(): void {
     this.saving.confirming.set(false);
     afterNextRender(() => this.deleteButton()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  private suggestFrom(categories: CategoryStore, suggester: CategorySuggester): CategoryChoice {
+    const id = suggester.suggest(this.kind(), this.counterparty());
+    return { id, category: id ? categories.find(id) : undefined, suggested: !!id };
   }
 
   private urlOf({ id }: Entry): string {
