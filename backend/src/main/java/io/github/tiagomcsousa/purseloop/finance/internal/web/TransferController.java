@@ -33,19 +33,19 @@ class TransferController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     TransferResponse add(@PathVariable UUID spaceId, @RequestBody TransferRequest request) {
-        return TransferResponse.from(
+        return TransferResponse.unlocked(
                 settlingService.add(spaceId, currentUser.id(), SaveId.parse(request.saveId()), request.toDetails()));
     }
 
     @PutMapping("/{id}")
     TransferResponse change(@PathVariable UUID spaceId, @PathVariable UUID id, @RequestBody TransferRequest request) {
-        return TransferResponse.from(settlingService.change(spaceId, id, request.toDetails()));
+        return TransferResponse.unlocked(settlingService.change(spaceId, currentUser.id(), id, request.toDetails()));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable UUID spaceId, @PathVariable UUID id) {
-        settlingService.delete(spaceId, id);
+        settlingService.delete(spaceId, currentUser.id(), id);
     }
 
     /** The save ID is only for a new transfer. */

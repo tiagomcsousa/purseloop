@@ -39,6 +39,9 @@ public class UsualSplit extends SpaceOwned {
     // Written with every change, for the same reason as in Entry.
     private Instant changedAt;
 
+    // Set when a member left. The known members alone would bring it back when someone joins and leaves, or comes back.
+    private Instant resetAt;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "usual_split_member", joinColumns = @JoinColumn(name = "usual_split_id"))
     @MapKeyColumn(name = "user_id")
@@ -61,6 +64,7 @@ public class UsualSplit extends SpaceOwned {
                 "finance.entry.split_not_member");
         this.method = split.method();
         this.changedAt = Instant.now();
+        this.resetAt = null;
         members.keySet().retainAll(knownMembers);
         knownMembers.forEach(member -> members.put(
                 member,
@@ -68,6 +72,13 @@ public class UsualSplit extends SpaceOwned {
                         spaceId(),
                         split.memberIds().contains(member),
                         split.percentages().get(member))));
+    }
+
+    /** For good, until a member sets it again. */
+    public void reset() {
+        if (!wasEqualForAll()) {
+            this.resetAt = Instant.now();
+        }
     }
 
     public Split splitFor(List<UUID> currentMembers) {
@@ -79,12 +90,15 @@ public class UsualSplit extends SpaceOwned {
 
     /** Going from equal to equal is nothing to tell the members about. */
     public boolean wasResetFor(List<UUID> currentMembers) {
-        var wasEqualForAll = method == SplitMethod.EQUAL && inSplit().equals(members.keySet());
-        return !isSetFor(currentMembers) && !wasEqualForAll;
+        return !isSetFor(currentMembers) && !wasEqualForAll();
+    }
+
+    private boolean wasEqualForAll() {
+        return method == SplitMethod.EQUAL && inSplit().equals(members.keySet());
     }
 
     private boolean isSetFor(List<UUID> currentMembers) {
-        return members.keySet().equals(new HashSet<>(currentMembers));
+        return resetAt == null && members.keySet().equals(new HashSet<>(currentMembers));
     }
 
     private Set<UUID> inSplit() {

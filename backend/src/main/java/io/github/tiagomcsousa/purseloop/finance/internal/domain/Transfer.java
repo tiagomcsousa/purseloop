@@ -11,6 +11,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.hibernate.annotations.UuidGenerator;
@@ -63,6 +64,16 @@ public class Transfer extends SpaceOwned {
         this.money = details.money();
         this.date = details.date();
         this.changedAt = Instant.now();
+    }
+
+    /** Someone on either side has left the household. The members are the current ones. */
+    public boolean isLocked(Collection<UUID> members) {
+        return (fromId != null && !members.contains(fromId)) || (toId != null && !members.contains(toId));
+    }
+
+    /** Otherwise the position of whoever left would no longer be zero. */
+    public void requireUnlocked(Collection<UUID> members) {
+        require(!isLocked(members), "finance.transfer.locked");
     }
 
     public UUID id() {

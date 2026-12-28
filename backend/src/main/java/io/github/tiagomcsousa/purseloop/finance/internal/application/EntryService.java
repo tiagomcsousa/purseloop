@@ -65,13 +65,21 @@ public class EntryService {
         }
         var after = cursor == null ? EntryCursor.startOf(period) : cursor;
         var limit = Limit.of(size + 1);
-        var isHousehold = households.isHousehold(spaceId);
+        var members = households.memberIds(spaceId);
+        var isHousehold = !members.isEmpty();
+        // A transfer has no category.
+        var foundTransfers = categoryId != null
+                ? List.<Transfer>of()
+                : transfersAfter(spaceId, userId, isHousehold, period, after, limit);
         return EntryPage.firstOf(
                 entries.findAfter(
                         spaceId, period.firstDay(), period.lastDay(), categoryId, after.date(), after.id(), limit),
-                // A transfer has no category.
-                categoryId != null ? List.of() : transfersAfter(spaceId, userId, isHousehold, period, after, limit),
+                foundTransfers,
                 isHousehold ? List.of() : sharesAfter(spaceId, period, categoryId, after, limit),
+                // A user is in one household at most, so all their transfers are from the same one.
+                isHousehold || foundTransfers.isEmpty()
+                        ? members
+                        : households.memberIds(foundTransfers.getFirst().spaceId()),
                 size);
     }
 
@@ -110,16 +118,20 @@ public class EntryService {
         return find(spaceId, id);
     }
 
+    public boolean isLocked(Entry entry) {
+        return entry.isLocked(households.memberIds(entry.spaceId()));
+    }
+
     public Entry add(UUID spaceId, UUID userId, SaveId saveId, EntryDetails details) {
         return transactions.executeFindOrCreate(() -> {
+            var members = households.memberIdsForChange(spaceId, userId);
             var category = category(spaceId, details.categoryId());
             var saved = entries.findBySaveIdAndSpaceId(saveId.value(), spaceId);
             if (saved.isPresent()) {
                 // The user may have corrected something before trying again.
-                change(saved.get(), details, category);
+                change(saved.get(), details, category, members);
                 return saved.get();
             }
-            var members = households.memberIds(spaceId);
             if (members.isEmpty()) {
                 return entries.save(Entry.personal(spaceId, saveId, details, category));
             }
@@ -128,25 +140,28 @@ public class EntryService {
         });
     }
 
-    public Entry change(UUID spaceId, UUID id, EntryDetails details) {
+    public Entry change(UUID spaceId, UUID userId, UUID id, EntryDetails details) {
         return transactions.execute(() -> {
+            var members = households.memberIdsForChange(spaceId, userId);
             var entry = find(spaceId, id);
-            change(entry, details, category(spaceId, details.categoryId()));
+            change(entry, details, category(spaceId, details.categoryId()), members);
             return entry;
         });
     }
 
-    public void delete(UUID spaceId, UUID id) {
+    public void delete(UUID spaceId, UUID userId, UUID id) {
         transactions.execute(() -> {
+            var members = households.memberIdsForChange(spaceId, userId);
             var entry = find(spaceId, id);
+            entry.requireUnlocked(members);
             if (entry.isPaidFromSharedAccount()) sharedAccounts.use(spaceId);
             entries.delete(entry);
             return entry;
         });
     }
 
-    private void change(Entry entry, EntryDetails details, Category category) {
-        var members = households.memberIds(entry.spaceId());
+    private void change(Entry entry, EntryDetails details, Category category, List<UUID> members) {
+        entry.requireUnlocked(members);
         if (members.isEmpty()) {
             entry.change(details, category);
         } else {

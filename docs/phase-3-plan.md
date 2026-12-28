@@ -19,7 +19,7 @@ Each step is one pull request and works from the database to the screen. The pro
 | 9 ✅ | **Shared account:** expenses paid from it, and transfers to and from it | 8 |
 | 10 ✅ | **Shares in the personal space:** in the list and in the summary | 8 |
 | 11 | **Share with household:** the switch in the personal expense form, also for an expense already recorded | 7, 9, 10 |
-| 12 | **Leave a household:** leave, remove a member, change the owner | 7, 9, 10 |
+| 12 ✅ | **Leave a household:** leave, remove a member, change the owner | 7, 9, 10 |
 | 13 | **Close the household:** when its last member leaves | 12 |
 | 14 ✅ | **Export:** household expenses, and shares in the personal export | 10 |
 
@@ -31,7 +31,7 @@ Steps 3 to 14 are the tickets [#53](https://github.com/tiagomcsousa/purseloop/is
 
 - **A household is a space** ([ADR-0003](adr/0003-tenancy-personal-space-and-groups.md)) with its own section on screen. Other kinds of group can reuse the same model later.
 - **One household per user** at a time.
-- **People join with a link** that the owner shares. It works once, expires after 7 days, and only the owner can see and cancel it. The person signs in, sees which household it is, and confirms. No email is sent, so no AWS email service is needed.
+- **People join with a link** that the owner shares. It works once, expires after 7 days, and only the owner can see and cancel it. Every open link is also cancelled when someone leaves, so that they need a new one to come back. The person signs in, sees which household it is, and confirms. No email is sent, so no AWS email service is needed.
 - **Members have a display name,** confirmed when they create or join a household and prefilled from the sign-in when it has a name. Only members of the household see it. It has at most 50 characters, like the name of the household.
 - **Creating a household again,** as its owner, updates its names instead of failing.
 - **There is exactly one owner.** Only the owner renames the household, changes its default currency, invites and removes people, and turns the shared account on or off. Any member can add, change and delete any expense or transfer, and each one shows who added it. If two members change the same one, the last change wins.
@@ -97,8 +97,9 @@ This is the result of a design round with prototypes, which are not published.
 
 - **Only a member with nothing left to settle can leave or be removed,** in every currency, whether they are behind or ahead. If members agree to forget an amount, they record a transfer for it.
 - **The owner first makes another member the owner.** If the owner is the only member left, leaving closes the household for good, after a warning.
-- **Past summaries stay the same.** A former member keeps their shares, read-only, and cannot open the household.
-- **Expenses and transfers that involve a former member are locked** and cannot be deleted, so that their position stays at zero.
+- **Past summaries stay the same.** A former member keeps their shares, read-only, and cannot open the household. If the household later renames a category it created, they see the new name, but the amounts do not change.
+- **The household still sees the names of former members,** so that old expenses can say who paid. They are never offered for anything new.
+- **Expenses and transfers that involve a former member are locked** and cannot be deleted, so that their position stays at zero. They unlock if that person joins again.
 - **Account deletion is never blocked** by an open position. It comes later, and the name becomes "former member" ([ADR-0011](adr/0011-privacy-and-observability-baseline.md)).
 
 ### Summary and export
@@ -108,11 +109,11 @@ This is the result of a design round with prototypes, which are not published.
 
 ## Points to watch while building
 
-- **Two members act at the same time.** Adding an expense for someone who is leaving must fail or make the leaving fail. Aurora DSQL only detects conflicts between writes to the same rows, so both must touch a common one.
+- **Two members act at the same time.** Adding an expense for someone who is leaving must fail or make the leaving fail. Aurora DSQL only detects conflicts between writes to the same rows, so both write to the household's own row ([ADR-0019](adr/0019-checking-that-a-member-is-settled-before-they-leave.md)).
 - **Joining twice at once** must not put a user in two households, or let two people use one link.
 - **The invitation link is a secret.** Only a hash of it is stored, and it is never logged or sent in the path or query of a request. Neither are display names.
-- **The usual split must stay equal** after someone joins and then leaves. It remembers the members it was set for and only counts while they are the same, so without a rule in step 12 the old one would come back.
-- **`finance` still depends on `identity`,** never the other way round. Members and invitations belong to `identity`, and `identity` cannot ask `finance` whether something is left to settle. Step 12 settles how leaving checks it.
+- **The usual split must stay equal** after someone joins and then leaves. It remembers the members it was set for and only counts while they are the same, so leaving also resets it. Otherwise the old one would come back.
+- **`finance` still depends on `identity`,** never the other way round. Members and invitations belong to `identity`, so `identity` publishes an interface that `finance` implements to refuse who still has something to settle ([ADR-0019](adr/0019-checking-that-a-member-is-settled-before-they-leave.md)).
 - **The access token has no name.** The browser prefills the display name from the ID token, where it may be missing.
 
 ## Left out

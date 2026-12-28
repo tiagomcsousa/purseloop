@@ -43,7 +43,10 @@ public class InvitationService {
 
     public NewInvitation create(UUID spaceId, UUID userId) {
         return transactions.execute(() -> {
-            household(spaceId).requireHouseholdOwner(userId);
+            var household = household(spaceId);
+            household.pinMembers();
+            household.requireMember(userId);
+            household.requireHouseholdOwner(userId);
             var secret = InvitationSecret.random();
             return new NewInvitation(invitations.save(new Invitation(spaceId, secret)), secret);
         });

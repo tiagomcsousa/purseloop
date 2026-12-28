@@ -31,11 +31,6 @@ class IdentityExceptionHandler {
     }
 
     @ExceptionHandler
-    ProblemDetail spaceNotFound(SpaceNotFoundException exception) {
-        return problem(HttpStatus.NOT_FOUND, "identity.space.not_found");
-    }
-
-    @ExceptionHandler
     ProblemDetail ownerOnly(OwnerOnlyException exception) {
         return problem(HttpStatus.FORBIDDEN, "identity.space.owner_only");
     }

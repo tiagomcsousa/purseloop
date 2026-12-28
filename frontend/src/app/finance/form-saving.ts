@@ -1,8 +1,15 @@
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
+import { HouseholdStore } from '../household/household-store';
 import { Sheets } from '../ui/sheets';
 import { Toasts } from '../ui/toasts';
 import { errorKey } from './error-message';
+
+const NOT_MEMBER = [
+  'errors.finance.entry.payer_not_member',
+  'errors.finance.entry.split_not_member',
+  'errors.finance.transfer.not_member',
+];
 
 /** Sends what a form in a sheet saves or deletes. Provide one for each form. */
 @Injectable()
@@ -15,6 +22,7 @@ export class FormSaving {
   private readonly sheets = inject(Sheets);
   private readonly toasts = inject(Toasts);
   private readonly transloco = inject(TranslocoService);
+  private readonly household = inject(HouseholdStore);
   private open = true;
 
   constructor() {
@@ -35,6 +43,8 @@ export class FormSaving {
       this.failure.set(failure);
       this.busy.set(false);
       this.confirming.set(false);
+      // The form then no longer offers whoever left.
+      if (NOT_MEMBER.includes(failure)) this.household.reload();
       // The user may have closed the form before the answer came.
       if (!this.open) void this.toasts.show(this.transloco.translate(failure));
     }

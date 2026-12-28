@@ -3,7 +3,7 @@ import { INVITATION_LINK, useExampleApi, USED_LINK } from './example-api';
 import { errorsOf, signIn } from './sign-in';
 
 test('every screen fits and has no errors', async ({ page }, { project }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   const errors = errorsOf(page);
   const summary = page.locator('pl-summary');
   const form = page.locator('pl-entry-form');
@@ -101,6 +101,12 @@ test('every screen fits and has no errors', async ({ page }, { project }) => {
     .first()
     .click();
   await take('members-cancel');
+  await members.getByRole('button', { name: 'Remove Bruno' }).click();
+  await expect(members.locator('pl-unsettled')).toBeVisible();
+  await take('members-unsettled');
+  await members.getByRole('button', { name: 'Leave household' }).click();
+  await members.getByText('Make someone else the owner first.').scrollIntoViewIfNeeded();
+  await take('members-owner-first');
   await close(members);
   await take('household-members');
   await section.getByRole('button', { name: 'Personal' }).click();
@@ -214,6 +220,37 @@ test('every screen fits and has no errors', async ({ page }, { project }) => {
   await form.getByRole('group', { name: 'Paid by' }).scrollIntoViewIfNeeded();
   await take('household-expense-shared-account');
   await close(form);
+
+  example.settled = true;
+  await page.getByRole('button', { name: 'Members and invitations' }).click();
+  await members.getByRole('button', { name: 'Make owner: Bruno' }).click();
+  await take('members-make-owner');
+  await members.getByRole('button', { name: 'Cancel', exact: true }).first().click();
+  await members.getByRole('button', { name: 'Remove Bruno' }).click();
+  await take('members-remove');
+  await members.getByRole('button', { name: 'Yes, remove' }).click();
+  await expect(members.getByText('Bruno')).toHaveCount(0);
+  await close(members);
+  const locked = page.locator('pl-locked-record');
+  await page.locator('pl-entry-row').last().click();
+  await expect(locked.getByRole('definition').getByText('Bruno')).toBeVisible();
+  await take('locked-expense');
+  await close(locked);
+  await page.locator('pl-transfer-row').last().click();
+  await take('locked-transfer');
+  await close(locked);
+
+  example.brunoLeft = false;
+  example.brunoIsOwner = true;
+  await page.reload();
+  await section.getByRole('button', { name: 'Household' }).click();
+  await page.getByRole('button', { name: 'Members', exact: true }).click();
+  await members.getByRole('button', { name: 'Leave household' }).click();
+  await take('members-leave');
+  await members.getByRole('button', { name: 'Yes, leave' }).click();
+  await expect(members).toBeHidden();
+  await expect(page.locator('pl-share-row')).toHaveCount(3);
+  await take('home-after-leaving');
 
   await page.goto(INVITATION_LINK);
   await page.getByLabel('Your name').fill('Bruno');

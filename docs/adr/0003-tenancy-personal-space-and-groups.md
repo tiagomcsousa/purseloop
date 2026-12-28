@@ -45,4 +45,5 @@ Chosen option: **Option 1, spaces**.
 ## More information
 
 - Updated 2026-12-26: Phase 3 builds one kind of group, the household. Invitations and leaving are in the [Phase 3 plan](../phase-3-plan.md), and "who owes whom" is in [ADR-0017](0017-one-position-per-household-member.md).
+- Updated 2026-12-27: `user → memberships → spaces` no longer reaches everything about a user. The display name of a former member stays with the household, and so do their shares ([ADR-0018](0018-household-shares-in-personal-summaries.md)). Both are found by the user's ID.
 - [ADR-0018](0018-household-shares-in-personal-summaries.md) adds one exception to the space filter: users can always read their own shares of household expenses.

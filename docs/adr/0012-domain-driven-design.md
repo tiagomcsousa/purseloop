@@ -31,12 +31,14 @@ Chosen option: **Option 1**.
 - **Aggregates refer to each other by ID**, and a transaction normally changes one aggregate.
 - **Layout:** a module's public API is in its own package. The rest is in `internal/domain` (aggregates and repository interfaces), `internal/application` (use cases and transactions) and `internal/web`. Spring Modulith checks the boundaries.
 
-**Four actions are exceptions** and save several aggregates in one transaction. For the first three, events would add a half-created state plus an event table and a way to resend.
+**Six actions are exceptions** and save several aggregates in one transaction. For the first three, events would add a half-created state plus an event table and a way to resend.
 
 - **First sign-in** creates a `User` and their personal `Space`. A user without a personal space is never valid.
 - **Creating a household** creates its `Space` and its first `HouseholdMember`. A household without a named member is never valid. Creating it again changes the names of both, also in one transaction.
 - **Joining a household** uses its `Invitation`, and adds the user to its `Space` and as a `HouseholdMember`. A used invitation without its new member, or the other way round, is never valid.
 - **Recording, changing or deleting something with the shared account** also updates the `SharedAccount`. It can only be turned off when nothing is left to settle, and Aurora DSQL only detects conflicts between writes to the same rows. Without the common row, someone could turn it off while an expense paid from it is added.
+- **Leaving a household, or removing a member,** changes its `Space`, deletes the `HouseholdMember`, cancels each open `Invitation` and resets the `UsualSplit`. Someone who is only half gone, a link that lets them back in, or an old split that comes back, is never valid.
+- **Changing an expense, a transfer or the usual split of a household, or inviting someone to it,** also updates its `Space`, for the same reason as with the shared account: nobody may leave while something is recorded for them, or while a link is made ([ADR-0019](0019-checking-that-a-member-is-settled-before-they-leave.md)).
 
 ### Consequences
 
@@ -48,5 +50,5 @@ Chosen option: **Option 1**.
 ## More information
 
 - Updated 2026-12-26: creating a household is the second exception, and joining one is the third.
-- Updated 2026-12-27: recording something with the shared account is the fourth exception.
+- Updated 2026-12-27: recording something with the shared account is the fourth exception, leaving a household is the fifth, and changing something of a household is the sixth.
 - jMolecules can check DDD rules automatically. We can add it when there are enough modules to justify it.

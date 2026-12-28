@@ -35,6 +35,7 @@ const DINNER = {
   payerId: 'bruno-id',
   paidFromSharedAccount: false,
   addedBy: 'carla-id',
+  locked: false,
   split: { method: 'EQUAL', shares: [share('bruno-id', '5.00'), share('user-id', '5.00')] },
 };
 
@@ -365,6 +366,7 @@ describe('Household expenses', () => {
           payerId: null,
           paidFromSharedAccount: false,
           addedBy: null,
+          locked: false,
           split: null,
         },
       ],

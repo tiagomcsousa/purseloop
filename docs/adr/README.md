@@ -22,5 +22,6 @@ We record significant decisions using [MADR](https://adr.github.io/madr/). Copy 
 | [0016](0016-export-files-made-in-the-browser.md) | Export files made in the browser | Accepted |
 | [0017](0017-one-position-per-household-member.md) | One position per household member | Accepted |
 | [0018](0018-household-shares-in-personal-summaries.md) | Household shares in personal summaries | Accepted |
+| [0019](0019-checking-that-a-member-is-settled-before-they-leave.md) | Checking that a member is settled before they leave | Accepted |
 
 Statuses: Proposed, Accepted, Deprecated, Superseded by ADR-NNNN.

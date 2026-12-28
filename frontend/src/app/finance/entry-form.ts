@@ -169,7 +169,7 @@ export class EntryForm {
 
   constructor() {
     if (this.isHousehold) {
-      this.household.members.reload();
+      this.household.reload();
       this.usualSplit.resource.reload();
       this.sharedAccount.resource.reload();
     }

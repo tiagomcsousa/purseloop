@@ -1,6 +1,7 @@
 package io.github.tiagomcsousa.purseloop.identity.internal.web;
 
 import io.github.tiagomcsousa.purseloop.identity.CurrentUser;
+import io.github.tiagomcsousa.purseloop.identity.internal.domain.SpaceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.Map;

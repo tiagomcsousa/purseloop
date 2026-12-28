@@ -296,6 +296,7 @@ describe('Managing categories', () => {
           payerId: null,
           paidFromSharedAccount: false,
           addedBy: null,
+          locked: false,
           split: null,
         },
       ],

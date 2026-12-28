@@ -10,6 +10,8 @@ public interface HouseholdMemberRepository extends Repository<HouseholdMember, U
 
     HouseholdMember save(HouseholdMember member);
 
+    void delete(HouseholdMember member);
+
     Optional<HouseholdMember> findByUserId(UUID userId);
 
     Optional<HouseholdMember> findByUserIdAndSpaceId(UUID userId, UUID spaceId);

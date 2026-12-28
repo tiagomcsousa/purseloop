@@ -41,6 +41,10 @@ public class HouseholdMember implements Persistable<UUID> {
         this.displayName = displayName.value();
     }
 
+    public String displayName() {
+        return displayName;
+    }
+
     public boolean isIn(UUID householdId) {
         return spaceId.equals(householdId);
     }

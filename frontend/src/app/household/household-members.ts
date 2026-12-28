@@ -16,7 +16,7 @@ import { openMembers } from './open-members';
       @if (store.members.error()) {
         <p *transloco="let t" role="alert">
           {{ t('household.membersFailed') }}
-          <button type="button" class="retry" (click)="store.members.reload()">
+          <button type="button" class="retry" (click)="store.reload()">
             {{ t('common.tryAgain') }}
           </button>
         </p>
@@ -38,8 +38,8 @@ export class HouseholdMembers {
   private readonly sheets = inject(Sheets);
 
   constructor() {
-    // Someone may have joined since. Does nothing during the first load.
-    this.store.members.reload();
+    // Someone may have joined or left since. Does nothing during the first load.
+    this.store.reload();
   }
 
   protected open(): void {

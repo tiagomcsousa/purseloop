@@ -190,6 +190,22 @@ test('entries and a household with two members reach the database', async ({ bro
   await expect(settling).toBeHidden();
   await expect(toSettle).toContainText('Bruno still needs to add to the shared account');
 
+  await page.locator('pl-round-button').getByRole('button', { name: 'Settle up' }).click();
+  await settling.getByRole('button', { name: 'Record €' }).click();
+  await expect(settling).toBeHidden();
+  await expect(toSettle).toContainText('All settled');
+  await page.getByRole('button', { name: 'Members and invitations' }).click();
+  await members.getByRole('button', { name: 'Remove Bruno' }).click();
+  await members.getByRole('button', { name: 'Yes, remove' }).click();
+  await expect(members.getByRole('button', { name: 'Remove Bruno' })).toBeHidden();
+  await members.getByRole('button', { name: 'Close' }).click();
+  await expect(members).toBeHidden();
+  await expense.filter({ hasText: 'Shared account ·' }).click();
+  await expect(page.locator('pl-locked-record')).toContainText('Bruno');
+  await page.locator('pl-locked-record').getByRole('button', { name: 'Close' }).click();
+  await expect(page.locator('pl-locked-record')).toBeHidden();
+
+  // Bruno's name stays in the file after leaving.
   expect(await exportCsv(page, 2)).toEqual([
     [
       'Category',

@@ -25,16 +25,16 @@ public class UsualSplitService {
     }
 
     public CurrentUsualSplit get(UUID spaceId) {
-        var members = members(spaceId);
+        var members = inHousehold(households.memberIds(spaceId));
         return usualSplits
                 .findBySpaceId(spaceId)
                 .map(usual -> current(usual, members))
                 .orElseGet(() -> new CurrentUsualSplit(Split.equally(Set.copyOf(members)), false));
     }
 
-    public CurrentUsualSplit set(UUID spaceId, Split split, Set<UUID> knownMembers) {
+    public CurrentUsualSplit set(UUID spaceId, UUID userId, Split split, Set<UUID> knownMembers) {
         return transactions.executeFindOrCreate(() -> {
-            var members = members(spaceId);
+            var members = inHousehold(households.memberIdsForChange(spaceId, userId));
             var usual = usualSplits.findBySpaceId(spaceId).orElseGet(() -> new UsualSplit(spaceId));
             usual.change(split, knownMembers, members);
             return current(usualSplits.save(usual), members);
@@ -45,8 +45,7 @@ public class UsualSplitService {
         return new CurrentUsualSplit(usual.splitFor(members), usual.wasResetFor(members));
     }
 
-    private List<UUID> members(UUID spaceId) {
-        var members = households.memberIds(spaceId);
+    private static List<UUID> inHousehold(List<UUID> members) {
         if (members.isEmpty()) {
             throw new NotFoundException("finance.usual_split.not_in_household");
         }

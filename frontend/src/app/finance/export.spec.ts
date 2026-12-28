@@ -23,6 +23,7 @@ const entry = (date: string, amount: string, more: object = {}) => ({
   payerId: null,
   paidFromSharedAccount: false,
   addedBy: null,
+  locked: false,
   split: null,
   ...more,
 });

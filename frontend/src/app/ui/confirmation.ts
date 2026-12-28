@@ -1,12 +1,14 @@
 import { afterNextRender, Component, ElementRef, inject, input, output } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 
+let count = 0;
+
 /** Asks before something that cannot be undone, in the place of the button that started it. */
 @Component({
   imports: [TranslocoDirective],
   selector: 'pl-confirmation',
   template: `
-    <p id="pl-confirmation-question">{{ question() }}</p>
+    <p [id]="questionId">{{ question() }}</p>
     <div class="pl-line">
       <button *transloco="let t" type="button" [disabled]="busy()" (click)="cancelled.emit()">
         {{ keep() || t('common.cancel') }}
@@ -17,7 +19,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
     </div>
   `,
   styleUrl: './confirmation.scss',
-  host: { role: 'group', tabindex: '-1', 'aria-labelledby': 'pl-confirmation-question' },
+  host: { role: 'group', tabindex: '-1', '[attr.aria-labelledby]': 'questionId' },
 })
 export class Confirmation {
   readonly question = input.required<string>();
@@ -27,6 +29,9 @@ export class Confirmation {
   readonly busy = input(false);
   readonly confirmed = output();
   readonly cancelled = output();
+
+  /** More than one can be open. */
+  protected readonly questionId = `pl-question-${++count}`;
 
   constructor() {
     const host: HTMLElement = inject(ElementRef).nativeElement;

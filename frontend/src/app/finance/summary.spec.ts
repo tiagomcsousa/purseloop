@@ -45,6 +45,7 @@ const ENTRY = {
   payerId: null,
   paidFromSharedAccount: false,
   addedBy: null,
+  locked: false,
   split: null,
 };
 

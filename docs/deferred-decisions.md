@@ -8,7 +8,7 @@ Decisions we consciously postponed, with the trigger that should bring each one 
 | **Google sign-in** | Email and password in local Keycloak only. Planned through Cognito (ADR-0004). | Go-live, step G5 |
 | **License** | None. The public repository is "all rights reserved". | Before opening to the public or accepting contributions |
 | **Privacy policy and terms of service** | Not written | Same time as the license, before a public launch |
-| **Account deletion (GDPR right to erasure)** | Not implemented. The data model keeps all user data reachable from the user and their spaces, so deletion is a simple cascade. Planned approach: 30-day grace period, then hard delete; in shared groups, past entries remain attributed to "former member". | Legally required before a public launch |
+| **Account deletion (GDPR right to erasure)** | Not implemented. The data model keeps all user data reachable from the user and their spaces, or by the user's ID in the households they left (their display name in `former_member`, and their shares), so deletion is a cascade. Planned approach: 30-day grace period, then hard delete; in shared groups, past entries remain attributed to "former member". | Legally required before a public launch |
 | **Sign in with Apple** | Not enabled. Needs a paid Apple Developer account. | When the Apple Developer account exists (also needed for the App Store) |
 | **Staging environment** | Only local for now, then local and production | Before a public launch |
 | **PostgreSQL Row-Level Security** | Tenancy enforced in the application. RLS is likely unavailable in Aurora DSQL. | If we move to full PostgreSQL (Neon or RDS) |

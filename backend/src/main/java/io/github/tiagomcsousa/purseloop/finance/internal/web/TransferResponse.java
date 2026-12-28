@@ -13,9 +13,14 @@ record TransferResponse(
         String amount,
         String currency,
         LocalDate date,
-        UUID addedBy) {
+        UUID addedBy,
+        boolean locked) {
 
-    static TransferResponse from(Transfer transfer) {
+    static TransferResponse unlocked(Transfer transfer) {
+        return from(transfer, false);
+    }
+
+    static TransferResponse from(Transfer transfer, boolean locked) {
         return new TransferResponse(
                 transfer.id(),
                 transfer.fromId(),
@@ -25,6 +30,7 @@ record TransferResponse(
                 transfer.money().amount().toPlainString(),
                 transfer.money().currency().getCurrencyCode(),
                 transfer.date(),
-                transfer.addedBy());
+                transfer.addedBy(),
+                locked);
     }
 }

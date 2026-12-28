@@ -49,6 +49,10 @@ public record Positions(Currency currency, Map<UUID, BigDecimal> amounts) {
         amounts.computeIfPresent(total.memberId(), (member, before) -> before.add(amount));
     }
 
+    public boolean isSettledFor(UUID memberId) {
+        return amounts.get(memberId).signum() == 0;
+    }
+
     private boolean isUnsettled() {
         return amounts.values().stream().anyMatch(amount -> amount.signum() != 0);
     }

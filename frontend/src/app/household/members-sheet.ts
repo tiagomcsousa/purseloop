@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { errorKey } from '../finance/error-message';
+import { SettlingStore } from '../finance/settling-store';
 import { INVITATION_PATH } from '../invitation/invitation-guards';
 import { LanguageService } from '../language/language-service';
 import { Confirmation } from '../ui/confirmation';
@@ -21,11 +22,12 @@ import { shareLink, sharesFromMenu } from '../ui/share-link';
 import { SheetHeader } from '../ui/sheet-header';
 import { Toasts } from '../ui/toasts';
 import { HouseholdStore, Invitation } from './household-store';
+import { MemberActions } from './member-actions';
 import { MemberList } from './member-list';
 
-/** Who is in the household and, for its owner, the invitations to it. */
+/** Who is in the household, the way out of it and, for its owner, the invitations to it. */
 @Component({
-  imports: [Confirmation, LoadState, MemberList, SheetHeader, TranslocoDirective],
+  imports: [Confirmation, LoadState, MemberActions, MemberList, SheetHeader, TranslocoDirective],
   selector: 'pl-members-sheet',
   templateUrl: './members-sheet.html',
   styleUrl: './members-sheet.scss',
@@ -33,6 +35,7 @@ import { MemberList } from './member-list';
 })
 export class MembersSheet {
   protected readonly store = inject(HouseholdStore);
+  protected readonly me = computed(() => this.store.shownMembers().find(({ isMe }) => isMe));
   protected readonly invitations = httpResource<Invitation[]>(() =>
     this.store.isOwner() ? this.store.url('/invitations') : undefined,
   );
@@ -47,6 +50,7 @@ export class MembersSheet {
   private readonly toasts = inject(Toasts);
   private readonly transloco = inject(TranslocoService);
   private readonly injector = inject(Injector);
+  private readonly header = viewChild.required(SheetHeader);
   private readonly shareButton = viewChild<ElementRef<HTMLElement>>('shareButton');
   private readonly inviteButton = viewChild<ElementRef<HTMLElement>>('inviteButton');
   private readonly dates = computed(
@@ -62,8 +66,9 @@ export class MembersSheet {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.open = false));
-    // Someone may have joined since. Does nothing during the first load.
-    this.store.members.reload();
+    this.store.reload();
+    // Says who can leave.
+    inject(SettlingStore).resource.reload();
   }
 
   protected date(instant: string): string {
@@ -96,6 +101,13 @@ export class MembersSheet {
     this.focus(() => this.inviteButton()?.nativeElement);
   }
 
+  /** Without whoever left, the links that nobody had used no longer work. */
+  protected membersChanged(): void {
+    this.created.set(null);
+    this.invitations.reload();
+    this.header().focusTitle();
+  }
+
   protected keep(id: string): void {
     this.cancelling.set(null);
     this.focus(() => document.getElementById(this.cancelId(id)));
@@ -119,7 +131,7 @@ export class MembersSheet {
       this.busy.set(false);
       // Also after a failure: someone may just have used the invitation.
       if (this.open) this.invitations.reload();
-      this.store.members.reload();
+      this.store.reload();
     }
   }
 

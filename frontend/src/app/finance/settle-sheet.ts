@@ -142,7 +142,7 @@ export class SettleSheet implements OnInit {
   });
 
   constructor() {
-    this.household.members.reload();
+    this.household.reload();
     this.sharedAccount.resource.reload();
   }
 

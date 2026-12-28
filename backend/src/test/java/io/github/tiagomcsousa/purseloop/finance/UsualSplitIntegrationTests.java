@@ -91,6 +91,73 @@ class UsualSplitIntegrationTests {
     }
 
     @Test
+    void itGoesBackToEqualWhenSomeoneLeaves() {
+        set(ana, sixtyForty());
+
+        leave(bruno);
+
+        assertUsual("EQUAL", true, share(ana, null));
+    }
+
+    @Test
+    void itStaysEqualAfterSomeoneJoinsAndLeavesAgain() {
+        for (var split : List.of(sixtyForty(), equally(List.of(ana), ana, bruno))) {
+            set(ana, split);
+            var carla = api.signUp("carla");
+            join(carla, "Carla");
+            leave(carla);
+
+            assertUsual("EQUAL", true, share(ana, null), share(bruno, null));
+
+            assertThat(set(bruno, equally(List.of(ana, bruno), ana, bruno))).hasStatusOk();
+            assertUsual("EQUAL", false, share(ana, null), share(bruno, null));
+        }
+    }
+
+    @Test
+    void itStaysEqualWhenWhoeverItWasSetForComesBack() {
+        set(ana, sixtyForty());
+        leave(bruno);
+        join(bruno, "Bruno");
+
+        assertUsual("EQUAL", true, share(ana, null), share(bruno, null));
+
+        set(ana, sixtyForty());
+        assertUsual("PERCENTAGE", false, share(ana, "60"), share(bruno, "40"));
+    }
+
+    @Test
+    void nobodyIsToldWhenAnEqualSplitStaysEqualWithoutWhoeverLeft() {
+        set(ana, equally(List.of(ana, bruno), ana, bruno));
+        leave(bruno);
+
+        assertUsual("EQUAL", false, share(ana, null));
+    }
+
+    @Test
+    void settingItWhileSomeoneLeavesNeverBringsItBack() throws Exception {
+        for (int i = 0; i < 20; i++) {
+            var start = new CyclicBarrier(2);
+            try (var executor = Executors.newFixedThreadPool(2)) {
+                var setting = executor.submit(() -> {
+                    start.await();
+                    return set(ana, sixtyForty());
+                });
+                var leaving = executor.submit(() -> {
+                    start.await();
+                    return leave(bruno);
+                });
+                assertThat(leaving.get()).hasStatus(204);
+                if (setting.get().getResponse().getStatus() != 200) {
+                    assertProblem(setting.get(), 400, "finance.entry.split_not_member");
+                }
+            }
+            join(bruno, "Bruno");
+            assertThat(usual(ana).get("method").asString()).isEqualTo("EQUAL");
+        }
+    }
+
+    @Test
     void someoneWhoJoinsWhileItIsSetIsNotLeftOut() {
         var carla = api.signUp("carla");
         join(carla, "Carla");
@@ -230,6 +297,10 @@ class UsualSplitIntegrationTests {
                 ana.id(),
                 "split",
                 Map.of("method", "EQUAL", "memberIds", ids(ana, bruno)));
+    }
+
+    private MvcTestResult leave(TestApi.Person person) {
+        return person.delete(space("/members/" + person.id()));
     }
 
     private void join(TestApi.Person person, String displayName) {

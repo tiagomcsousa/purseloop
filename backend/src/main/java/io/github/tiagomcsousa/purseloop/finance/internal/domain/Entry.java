@@ -20,6 +20,7 @@ import jakarta.persistence.MapKeyColumn;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -121,6 +122,17 @@ public class Entry extends SpaceOwned {
         shares.keySet().retainAll(newShares.keySet());
         newShares.forEach(
                 (member, amount) -> shares.put(member, new EntryShare(spaceId(), amount, percentages.get(member))));
+    }
+
+    /** A payer or someone with a share has left the household. The members are the current ones. */
+    public boolean isLocked(Collection<UUID> members) {
+        return splitMethod != null
+                && ((payerId != null && !members.contains(payerId)) || !members.containsAll(shares.keySet()));
+    }
+
+    /** Otherwise the position of whoever left would no longer be zero. */
+    public void requireUnlocked(Collection<UUID> members) {
+        require(!isLocked(members), "finance.entry.locked");
     }
 
     private void changeDetails(EntryDetails details, Category category) {

@@ -9,7 +9,7 @@ import { SplitDetails, SplitMethod } from './entry';
 export interface UsualSplit {
   method: SplitMethod;
   shares: { memberId: string; percentage: string | null }[];
-  /** It went back to equal because someone joined, and nobody has set it since. */
+  /** It went back to equal because someone joined or left, and nobody has set it since. */
   wasReset: boolean;
 }
 

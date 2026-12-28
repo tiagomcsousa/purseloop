@@ -43,6 +43,7 @@ const expense = (split: object) => ({
   payerId: 'user-id',
   paidFromSharedAccount: false,
   addedBy: 'user-id',
+  locked: false,
   split,
 });
 const BY_PERCENTAGES = expense({
@@ -387,13 +388,13 @@ describe('Other splits', () => {
     await saves(true);
   });
 
-  it('say when someone joined while the usual one was set', async () => {
+  it('say when the members changed while the usual one was set', async () => {
     await start(SIXTY_FORTY);
     await openUsualSplit(SIXTY_FORTY);
     saveButton().click();
     (await request('PUT', `${URL}/usual-split`)).flush(RESET);
 
-    await app.sheetShows('Someone has just joined. Check the split and save it again.');
+    await app.sheetShows('Someone has just joined or left. Check the split and save it again.');
     await answer('/members', [ANA, BRUNO, CARLA]);
     await vi.waitFor(() =>
       expect(typed()).toEqual(['Share of Ana 60', 'Share of Bruno 40', 'Share of Carla ']),
@@ -401,6 +402,27 @@ describe('Other splits', () => {
     saveButton().click();
     expect((await request('PUT', `${URL}/usual-split`)).request.body).toMatchObject({
       householdMemberIds: ['user-id', 'bruno-id', 'carla-id'],
+    });
+  });
+
+  it('can set the usual one again after someone in it has left', async () => {
+    await start(EQUAL, [], [ANA, BRUNO, CARLA]);
+    await openUsualSplit(EQUAL, [ANA, BRUNO, CARLA]);
+    saveButton().click();
+    (await request('PUT', `${URL}/usual-split`)).flush(
+      { code: 'finance.entry.split_not_member' },
+      { status: 400, statusText: 'Bad Request' },
+    );
+
+    await app.sheetShows('Someone has just joined or left. Check the split and save it again.');
+    await answer('/members', [ANA, BRUNO]);
+    await vi.waitFor(() => expect(app.text(app.sheet())).not.toContain('Carla'));
+    await saves(true);
+    saveButton().click();
+    expect((await request('PUT', `${URL}/usual-split`)).request.body).toEqual({
+      method: 'EQUAL',
+      memberIds: ['user-id', 'bruno-id'],
+      householdMemberIds: ['user-id', 'bruno-id'],
     });
   });
 
