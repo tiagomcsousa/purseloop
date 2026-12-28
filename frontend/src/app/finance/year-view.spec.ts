@@ -240,6 +240,7 @@ describe('Year view', () => {
 
   it('is translated', async () => {
     await app.chooseLanguage('pt');
+    await app.shows('Exportar');
     await shows('dezembro de 2026');
 
     await app.choosePeriod('Todo o ano de 2026');
