@@ -4,7 +4,7 @@ Decisions we consciously postponed, with the trigger that should bring each one 
 
 | Topic | Current state | Revisit when |
 |---|---|---|
-| **Deployment to AWS** | Postponed on 2026-12-19. The app runs locally only. The architecture is unchanged, and code follows the [AWS constraints](aws-constraints.md). See the [go-live plan](go-live-plan.md). | When the MVP is complete (Phases 1 to 3) |
+| **Deployment to AWS** | Postponed on 2026-12-19. The app runs locally only. The architecture is unchanged, and code follows the [AWS constraints](aws-constraints.md). See the [go-live plan](go-live-plan.md). | After importing entries, now that the MVP (Phases 1 to 3) is complete |
 | **Google sign-in** | Email and password in local Keycloak only. Planned through Cognito (ADR-0004). | Go-live, step G5 |
 | **License** | None. The public repository is "all rights reserved". | Before opening to the public or accepting contributions |
 | **Privacy policy and terms of service** | Not written | Same time as the license, before a public launch |

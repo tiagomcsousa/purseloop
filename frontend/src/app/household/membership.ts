@@ -33,14 +33,14 @@ export class Membership {
   private checking?: Promise<void>;
 
   /** The backend refuses to close the household unless the user was asked about it. */
-  async leave(closes: boolean): Promise<void> {
+  async leave(mayClose: boolean): Promise<void> {
     const household = this.currentSpace.household();
     if (!household || this.leaving) return;
     this.leaving = true;
     try {
       const failure = await this.send(
         this.http.delete(this.memberUrl(this.currentSpace.myId()), {
-          params: closes ? { closeHousehold: true } : {},
+          params: mayClose ? { closeHousehold: true } : {},
         }),
       );
       await this.currentSpace.reload();
@@ -50,7 +50,7 @@ export class Membership {
         this.household.reload();
         throw failure.error;
       }
-      await this.showPersonal(household, closes ? 'closed' : 'left');
+      await this.showPersonal(household, mayClose ? 'closed' : 'left');
     } finally {
       this.leaving = false;
     }

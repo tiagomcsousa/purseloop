@@ -54,6 +54,7 @@ public class MembershipService {
             invitations.findOpen(spaceId, Instant.now()).forEach(Invitation::cancel);
             return false;
         });
+        // The user has left, but the space filter still finds the rest: CurrentUser keeps its spaces for the request.
         while (hasMoreToDelete) {
             hasMoreToDelete = transactions.execute(() -> deleteBatchAfterClosing(spaceId));
         }
