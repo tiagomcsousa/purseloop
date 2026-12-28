@@ -113,7 +113,9 @@ describe('Entries', () => {
 
       await app.chooseLanguage('pt');
 
-      await app.shows('dezembro de 2026');
+      // Dates change at once, but the texts only when their translation is loaded.
+      await app.shows('Supermercado');
+      expect(app.text()).toContain('dezembro de 2026');
       expect(days()).toEqual([
         {
           day: 'quinta-feira, 3 de dezembro',
