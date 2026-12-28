@@ -126,41 +126,6 @@ small {
   color: var(--pl-color-muted);
 }
 
-.switch {
-  flex: none;
-  width: 50px;
-  height: 30px;
-  padding: 3px;
-  border-radius: 15px;
-  background: var(--pl-color-muted);
-  transition: background 0.2s;
-
-  &::before {
-    content: '';
-    display: block;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: var(--pl-color-card);
-    transition: transform 0.2s;
-  }
-
-  [aria-checked='true'] > & {
-    background: var(--ion-color-primary);
-
-    &::before {
-      transform: translateX(20px);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    &,
-    &::before {
-      transition: none;
-    }
-  }
-}
-
 .failure {
   margin: 0 6px;
   font-size: 14px;

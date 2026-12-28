@@ -143,7 +143,7 @@
                     (click)="turnSharedAccount()"
                   >
                     <ng-container [ngTemplateOutlet]="account" />
-                    <span class="switch"></span>
+                    <span class="pl-switch"></span>
                   </button>
                   @if (turningFailed(); as failure) {
                     <p class="failure" role="alert" *transloco="let root">{{ root(failure) }}</p>

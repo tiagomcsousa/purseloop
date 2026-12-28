@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { HouseholdStore } from '../household/household-store';
@@ -19,6 +20,8 @@ export class FormSaving {
   readonly failure = signal<string | null>(null);
   /** True while the form asks whether to delete. */
   readonly confirming = signal(false);
+  /** An answer was lost, so what was sent may be stored. */
+  readonly mayBeStored = signal(false);
   private readonly sheets = inject(Sheets);
   private readonly toasts = inject(Toasts);
   private readonly transloco = inject(TranslocoService);
@@ -41,6 +44,7 @@ export class FormSaving {
     } catch (error) {
       const failure = errorKey(error, generalFailure);
       this.failure.set(failure);
+      if (!isRefusal(error)) this.mayBeStored.set(true);
       this.busy.set(false);
       this.confirming.set(false);
       // The form then no longer offers whoever left.
@@ -49,4 +53,8 @@ export class FormSaving {
       if (!this.open) void this.toasts.show(this.transloco.translate(failure));
     }
   }
+}
+
+function isRefusal(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && error.status >= 400 && error.status < 500;
 }

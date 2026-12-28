@@ -1,5 +1,7 @@
 package io.github.tiagomcsousa.purseloop.finance.internal.application;
 
+import static io.github.tiagomcsousa.purseloop.shared.BrokenRuleException.require;
+
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.Category;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.CategoryRepository;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.Entry;
@@ -123,21 +125,39 @@ public class EntryService {
     }
 
     public Entry add(UUID spaceId, UUID userId, SaveId saveId, EntryDetails details) {
+        return transactions.executeFindOrCreate(() -> findOrAdd(spaceId, userId, saveId, details));
+    }
+
+    /** In one transaction, so that the expense is never in both spaces or in neither. */
+    public Entry moveToHousehold(
+            UUID householdId, UUID userId, UUID personalEntryId, SaveId saveId, EntryDetails details) {
         return transactions.executeFindOrCreate(() -> {
-            var members = households.memberIdsForChange(spaceId, userId);
-            var category = category(spaceId, details.categoryId());
-            var saved = entries.findBySaveIdAndSpaceId(saveId.value(), spaceId);
-            if (saved.isPresent()) {
-                // The user may have corrected something before trying again.
-                change(saved.get(), details, category, members);
-                return saved.get();
+            require(households.isHousehold(householdId), "finance.entry.move_not_to_household");
+            var personal = entries.findById(personalEntryId).filter(entry -> !households.isHousehold(entry.spaceId()));
+            var hasMoved =
+                    entries.findBySaveIdAndSpaceId(saveId.value(), householdId).isPresent();
+            if (personal.isEmpty() && !hasMoved) {
+                throw entryNotFound();
             }
-            if (members.isEmpty()) {
-                return entries.save(Entry.personal(spaceId, saveId, details, category));
-            }
-            if (details.paidFromSharedAccount()) sharedAccounts.use(spaceId);
-            return entries.save(Entry.ofHousehold(spaceId, saveId, userId, details, category, members));
+            personal.ifPresent(entries::delete);
+            return findOrAdd(householdId, userId, saveId, details);
         });
+    }
+
+    private Entry findOrAdd(UUID spaceId, UUID userId, SaveId saveId, EntryDetails details) {
+        var members = households.memberIdsForChange(spaceId, userId);
+        var category = category(spaceId, details.categoryId());
+        var saved = entries.findBySaveIdAndSpaceId(saveId.value(), spaceId);
+        if (saved.isPresent()) {
+            // The user may have corrected something before trying again.
+            change(saved.get(), details, category, members);
+            return saved.get();
+        }
+        if (members.isEmpty()) {
+            return entries.save(Entry.personal(spaceId, saveId, details, category));
+        }
+        if (details.paidFromSharedAccount()) sharedAccounts.use(spaceId);
+        return entries.save(Entry.ofHousehold(spaceId, saveId, userId, details, category, members));
     }
 
     public Entry change(UUID spaceId, UUID userId, UUID id, EntryDetails details) {
@@ -173,8 +193,11 @@ public class EntryService {
     }
 
     private Entry find(UUID spaceId, UUID id) {
-        return entries.findByIdAndSpaceId(id, spaceId)
-                .orElseThrow(() -> new NotFoundException("finance.entry.not_found"));
+        return entries.findByIdAndSpaceId(id, spaceId).orElseThrow(EntryService::entryNotFound);
+    }
+
+    private static NotFoundException entryNotFound() {
+        return new NotFoundException("finance.entry.not_found");
     }
 
     private Category category(UUID spaceId, UUID categoryId) {

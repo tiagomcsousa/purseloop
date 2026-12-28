@@ -67,7 +67,7 @@ The shares of a household expense (`entry_share`) are read through their entry, 
 
 `OwnShare` is mapped to a native subselect over `entry_share`, `entry` and `category`. The space filter does not apply inside it, so the user filter around it is its only protection. The subselect must always select `user_id`, because that filter needs it.
 
-URLs of space data start with `/api/spaces/{spaceId}`. A space the user cannot access gives the same 404 as one that does not exist. A user can have several spaces, so queries also use the space from the URL. The user's own transfers in the personal list are the exception: they belong to the household, so that query is limited to the user and to the space filter. They disappear when the user leaves.
+URLs of space data start with `/api/spaces/{spaceId}`. A space the user cannot access gives the same 404 as one that does not exist. A user can have several spaces, so queries also use the space from the URL. A personal entry that moves to the household is one exception, see [API](#api). The user's own transfers in the personal list are the other: they belong to the household, so that query is limited to the user and to the space filter. They disappear when the user leaves.
 
 ## API
 
@@ -96,7 +96,7 @@ Every endpoint except the health check needs an access token. Errors are Problem
 | `GET /api/spaces/{spaceId}/entries?period=2026-12` | Returns the entries of a period, or all of them without a `period`, newest first. A household's `transfers` are next to its `entries`, in the same order and pages, except when `categoryId` is used. In a personal space, these are the `transfers` that the user made or received, and `shares` has their shares of household expenses, see below. A page has 50 of them all together, or up to 500 with `size`. Pass `nextCursor` as `cursor` to get the next page, and `categoryId` to see one category. |
 | `GET /api/spaces/{spaceId}/entries/{id}` | Returns one entry, for example the expense of a share |
 | `GET /api/spaces/{spaceId}/summary?period=2026-12` | Returns spent and earned for each currency, and the total of each category and currency: expenses, then incomes, largest first. In a personal space, the user's shares count as spent. |
-| `POST /api/spaces/{spaceId}/entries` | Adds an entry. Needs a `saveId`, see below. |
+| `POST /api/spaces/{spaceId}/entries` | Adds an entry. Needs a `saveId`, see below. With a `personalEntryId`, that personal entry moves to this household. |
 | `PUT /api/spaces/{spaceId}/entries/{id}` | Changes an entry. All fields are replaced, and the last change wins. |
 | `DELETE /api/spaces/{spaceId}/entries/{id}` | Deletes an entry for good |
 | `GET /api/spaces/{spaceId}/usual-split` | Returns the split that new expenses of a household start with, see below |
@@ -118,6 +118,8 @@ Every endpoint except the health check needs an access token. Errors are Problem
 | `PERCENTAGE` | `{"method": "PERCENTAGE", "shares": [{"memberId": ..., "percentage": "60"}, ...]}`, adding up to 100, with up to two decimals |
 
 Whoever has zero is left out. The answer also has `addedBy`, and `split.shares` with the `amount` of each member, and their `percentage` if the split has them. The backend calculates equal shares and percentages: they are rounded down, and what is left over goes to the payer, or to the member in the split who joined first. The payer and everyone in the split must be members. Incomes and income categories are refused. In a personal space, `payerId`, `split` and `addedBy` are `null`, and `paidFromSharedAccount` is `false`.
+
+**Sharing a personal expense** that is already recorded moves it to the household: `POST /api/spaces/{spaceId}/entries` with the details of the household expense and the `personalEntryId`. One transaction adds the expense and deletes the personal entry, so it is never in both places or in neither. Sending it again with the same `saveId` changes the household expense. If that was deleted in the meantime, the answer is `finance.entry.not_found`, and it does not come back. The entry is found through the space filter, without a space in the URL, and must be in a personal space.
 
 **Leaving a household** needs a position of zero in every currency. There is always exactly one owner, so they first make someone else the owner. The only member cannot leave yet. A former member keeps their shares in the personal space. If the household later renames a category it created, they see its new name. When someone leaves, the invitations that can still be used are cancelled, because they may have one of the links. They need a new one to come back.
 
@@ -180,6 +182,7 @@ Tests of the API use `@IntegrationTest` and `TestApi`, which signs up users and 
 - `HouseholdExpenseIntegrationTests`: household expenses and their shares, also changed in parallel, the household's categories and summary, and that former members and other users have no access.
 - `SettlingIntegrationTests`: positions, suggested transfers, transfers and their place in the list, also saved and deleted in parallel, and who has access.
 - `SharedAccountIntegrationTests`: turning the shared account on and off, also while something is recorded with it, its expenses and transfers, what they do to the positions and suggested transfers, and who has access.
+- `MovedExpenseIntegrationTests`: moving a personal expense to the household, also twice at once or while it is changed or someone leaves, and who can do it.
 - `PersonalShareIntegrationTests`: shares and own transfers in the personal list and summary, joined categories, pages, and what former members and others can see.
 - `UsualSplitIntegrationTests`: the usual split, also set in parallel, going back to equal when someone joins or leaves, and who can use it.
 - `DepartureIntegrationTests`: that nobody leaves with something to settle, also while something is recorded, changed or deleted, what is locked afterwards, and joining again.

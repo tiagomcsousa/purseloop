@@ -20,6 +20,10 @@ export interface EntryDetails extends EntryFields {
   split?: SplitDetails;
 }
 
+export interface NewEntry extends EntryDetails {
+  personalEntryId?: string;
+}
+
 export type SplitMethod = 'EQUAL' | 'EXACT' | 'PERCENTAGE';
 
 export type SplitDetails =

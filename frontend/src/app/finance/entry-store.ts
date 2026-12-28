@@ -3,7 +3,7 @@ import { computed, inject, Injectable, linkedSignal, signal } from '@angular/cor
 import { firstValueFrom } from 'rxjs';
 import { CurrentSpace } from '../space/current-space';
 import { CategoryFilter } from './category-filter';
-import { Entry, EntryDetails, EntryPage, merged, Row } from './entry';
+import { Entry, EntryDetails, EntryPage, merged, NewEntry, Row } from './entry';
 import { errorKey } from './error-message';
 import { reloadAfterChanges } from './reload-after-changes';
 import { SelectedPeriod } from './selected-period';
@@ -99,9 +99,12 @@ export class EntryStore {
     );
   }
 
-  /** Send the same save ID when trying again, so that the entry is stored once. */
-  async add(saveId: string, details: EntryDetails): Promise<Entry> {
-    const request = this.http.post<Entry>(this.url()!, { saveId, ...details });
+  /**
+   * Send the same save ID when trying again, so that the entry is stored once. The URL has its space, because a personal
+   * expense can be shared with the household.
+   */
+  async add(url: string, saveId: string, details: NewEntry): Promise<Entry> {
+    const request = this.http.post<Entry>(url, { saveId, ...details });
     const entry = await this.reloadIfOutdated(firstValueFrom(request));
     this.changed();
     return entry;
@@ -121,7 +124,7 @@ export class EntryStore {
 
   /**
    * The entry may have been deleted on another device, or someone in it may have left. A new one can only be locked if
-   * it was stored before and the answer was lost.
+   * it was stored before and the answer was lost, and only be missing if it was to move to the household.
    */
   private async reloadIfOutdated<T>(request: Promise<T>): Promise<T> {
     try {

@@ -18,7 +18,7 @@ import { CategoryStore } from './category-store';
   selector: 'pl-category-picker',
   template: `
     <ng-container *transloco="let t">
-      <pl-load-state [resource]="store.resource" [failure]="t('categories.loadFailed')" />
+      <pl-load-state [resource]="store().resource" [failure]="t('categories.loadFailed')" />
       <div class="grid" role="group" [attr.aria-label]="t('entries.category')">
         @for (category of categories(); track category.id) {
           <button
@@ -46,12 +46,13 @@ export class CategoryPicker {
   readonly picked = output<string>();
   /** Says that the selected category was not picked by the user. */
   readonly suggested = input(false);
-  protected readonly store = inject(CategoryStore);
+  /** Another one than that of the space, for an expense that is being shared. */
+  readonly store = input(inject(CategoryStore));
   /** An entry may keep its category after that was archived. */
   readonly original = input<string>();
   protected readonly categories = computed(() => {
-    const offered = this.store.ofKind(this.kind());
-    const original = this.store.find(this.original() ?? '');
+    const offered = this.store().ofKind(this.kind());
+    const original = this.store().find(this.original() ?? '');
     const isHidden = original?.archived && original.kind === this.kind();
     return isHidden ? [...offered, original] : offered;
   });

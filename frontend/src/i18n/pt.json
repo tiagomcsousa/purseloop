@@ -393,6 +393,18 @@
       "EXPENSE": "Despesa movida para {{month}}",
       "INCOME": "Receita movida para {{month}}"
     },
+    "shared": {
+      "EXPENSE": "Despesa partilhada com a casa"
+    },
+    "sharedIn": {
+      "EXPENSE": "Despesa partilhada com a casa em {{month}}"
+    },
+    "sharing": {
+      "title": "Partilhar com a casa",
+      "visible": "Os outros membros vão ver o valor total, o local e a nota.",
+      "moves": "Passa para a casa e não pode voltar.",
+      "save": "Partilhar"
+    },
     "deleted": {
       "EXPENSE": "Despesa eliminada",
       "INCOME": "Receita eliminada"
