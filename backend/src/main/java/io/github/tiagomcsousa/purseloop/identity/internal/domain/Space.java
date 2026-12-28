@@ -2,7 +2,6 @@ package io.github.tiagomcsousa.purseloop.identity.internal.domain;
 
 import static io.github.tiagomcsousa.purseloop.shared.BrokenRuleException.require;
 
-import io.github.tiagomcsousa.purseloop.shared.BrokenRuleException;
 import io.github.tiagomcsousa.purseloop.shared.NotFoundException;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -106,7 +105,8 @@ public class Space {
         }
     }
 
-    public void requireCanRemove(UUID removedBy, UUID userId) {
+    /** The last member can only leave if they know that this closes the household. */
+    public void requireCanRemove(UUID removedBy, UUID userId, boolean mayClose) {
         requireHousehold();
         requireMember(removedBy);
         if (!removedBy.equals(userId)) {
@@ -114,16 +114,26 @@ public class Space {
         }
         requireInHousehold(userId);
         if (isOwner(userId)) {
-            require(memberships.size() > 1, "identity.household.last_member");
-            throw new BrokenRuleException("identity.household.owner_cannot_leave");
+            require(memberships.size() == 1, "identity.household.owner_cannot_leave");
+            require(mayClose, "identity.household.last_member");
         }
     }
 
-    public void removeMember(UUID removedBy, UUID userId, String displayName) {
-        requireCanRemove(removedBy, userId);
+    public void removeMember(UUID removedBy, UUID userId, String displayName, boolean mayClose) {
+        requireCanRemove(removedBy, userId, mayClose);
         pinMembers();
-        memberships.remove(new Membership(userId, Role.MEMBER));
-        formerMembers.put(userId, displayName);
+        memberships.removeIf(membership -> membership.userId().equals(userId));
+        if (isClosed()) {
+            // Nobody can read them any more.
+            formerMembers.clear();
+        } else {
+            formerMembers.put(userId, displayName);
+        }
+    }
+
+    /** For good: without members, nobody can invite anyone. */
+    public boolean isClosed() {
+        return isHousehold() && memberships.isEmpty();
     }
 
     public void changeOwner(UUID changedBy, UUID newOwnerId) {

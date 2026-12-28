@@ -1,6 +1,6 @@
 # AWS constraints
 
-Purseloop runs only on the local stack until the MVP is complete, but it is built for AWS (ADRs 0004 and 0007 to 0011). This page lists what code must respect **now**, so that [going live](go-live-plan.md) is mostly configuration. Check it when planning any step that touches the database, sign-in, background work or files.
+Purseloop runs only on the local stack until go-live, but it is built for AWS (ADRs 0004 and 0007 to 0011). This page lists what code must respect **now**, so that [going live](go-live-plan.md) is mostly configuration. Check it when planning any step that touches the database, sign-in, background work or files.
 
 Where the local stack is more permissive than AWS, the stricter rule wins. None of this has been tested on AWS yet, that happens in the go-live phase.
 

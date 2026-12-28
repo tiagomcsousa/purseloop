@@ -120,12 +120,93 @@ class MembershipIntegrationTests {
     }
 
     @Test
-    void theOnlyMemberCannotLeaveYet() {
+    void theLastMemberMustSayThatTheHouseholdCloses() {
         leave(bruno);
         remove(ana, carla);
 
         assertProblem(leave(ana), 400, "identity.household.last_member");
         assertThat(names(ana)).containsExactly("Ana");
+
+        assertThat(close(ana)).hasStatus(204);
+        assertThat(spaces(ana)).hasSize(1);
+        assertNoAccess(ana);
+        assertProblem(close(ana), 404, "identity.space.not_found");
+    }
+
+    @Test
+    void aHouseholdWithOtherMembersNeverCloses() {
+        assertProblem(close(ana), 400, "identity.household.owner_cannot_leave");
+        assertThat(close(bruno)).hasStatus(204);
+        assertThat(names(ana)).containsExactly("Ana", "Carla");
+    }
+
+    @Test
+    void nobodyGetsBackIntoAClosedHousehold() {
+        var used = invite(ana, household);
+        assertThat(joinWith(api.signUp("dora"), used, "Dora")).hasStatusOk();
+        assertThat(makeOwner(ana, bruno)).hasStatus(204);
+        leave(ana);
+        for (var member : json(bruno.get(space("/members")))) {
+            var id = member.get("userId").asString();
+            if (!id.equals(bruno.id())) {
+                assertThat(bruno.delete(space("/members/" + id))).hasStatus(204);
+            }
+        }
+        var unused = invite(bruno, household);
+        assertThat(close(bruno)).hasStatus(204);
+
+        for (var secret : List.of(used, unused)) {
+            for (var person : List.of(ana, bruno, api.signUp("stranger"))) {
+                assertProblem(joinWith(person, secret, "x"), 404, "identity.invitation.not_found");
+                assertProblem(
+                        person.post("/api/invitations/preview", Map.of("secret", secret)),
+                        404,
+                        "identity.invitation.not_found");
+            }
+        }
+        assertThat(rowsOfHousehold("household_invitation")).isZero();
+        assertThat(rowsOfHousehold("former_member")).isZero();
+        assertNoAccess(ana);
+        assertNoAccess(bruno);
+    }
+
+    @Test
+    void whoeverClosedAHouseholdCanCreateOrJoinAnother() {
+        leave(bruno);
+        leave(carla);
+        close(ana);
+
+        var flat = createHousehold(ana, "Flat", "Ana F.");
+        assertThat(flat).isNotEqualTo(household);
+        assertThat(json(ana.get("/api/spaces/" + flat + "/members"))).hasSize(1);
+        assertThat(ana.delete("/api/spaces/" + flat + "/members/" + ana.id() + "?closeHousehold=true"))
+                .hasStatus(204);
+
+        join(bruno, createHousehold(bruno, "House", "Bruno"), ana, "Ana H.");
+        assertThat(spaces(ana)).hasSize(2);
+        assertNoAccess(ana);
+    }
+
+    @Test
+    void someoneJoinsOrTheHouseholdClosesButNeverBoth() throws Exception {
+        leave(bruno);
+        leave(carla);
+        for (int i = 0; i < 20; i++) {
+            var secret = invite(ana, household);
+
+            var results = atOnce(() -> joinWith(bruno, secret, "Bruno"), () -> close(ana));
+
+            if (results.get(0).getResponse().getStatus() == 200) {
+                assertProblem(results.get(1), 400, "identity.household.owner_cannot_leave");
+                assertThat(names(ana)).containsExactly("Ana", "Bruno");
+                leave(bruno);
+            } else {
+                assertProblem(results.get(0), 404, "identity.invitation.not_found");
+                assertThat(results.get(1)).hasStatus(204);
+                assertThat(spaces(bruno)).hasSize(1);
+                household = createHousehold(ana, "Home", "Ana");
+            }
+        }
     }
 
     @Test
@@ -333,6 +414,17 @@ class MembershipIntegrationTests {
 
     private MvcTestResult leave(TestApi.Person person) {
         return remove(person, person);
+    }
+
+    private MvcTestResult close(TestApi.Person person) {
+        return person.delete(space("/members/" + person.id() + "?closeHousehold=true"));
+    }
+
+    private int rowsOfHousehold(String table) {
+        return jdbc.sql("select count(*) from " + table + " where space_id = :spaceId")
+                .param("spaceId", UUID.fromString(household))
+                .query(Integer.class)
+                .single();
     }
 
     private MvcTestResult remove(TestApi.Person by, TestApi.Person person) {

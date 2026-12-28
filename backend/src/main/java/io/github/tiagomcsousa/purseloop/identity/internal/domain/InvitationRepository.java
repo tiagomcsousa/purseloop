@@ -11,6 +11,10 @@ public interface InvitationRepository extends Repository<Invitation, UUID> {
 
     Invitation save(Invitation invitation);
 
+    void delete(Invitation invitation);
+
+    List<Invitation> findBySpaceId(UUID spaceId);
+
     Optional<Invitation> findBySecretHash(String secretHash);
 
     Optional<Invitation> findByIdAndSpaceId(UUID id, UUID spaceId);

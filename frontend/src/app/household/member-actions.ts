@@ -21,6 +21,10 @@ import { Membership } from './membership';
 import { Unsettled } from './unsettled';
 
 type Action = 'leave' | 'remove' | 'makeOwner';
+/** The last member closes the household when they leave. */
+type Question = Action | 'close';
+
+const QUESTION_KEYS = { leave: 'Leave', close: 'Close', remove: 'Remove', makeOwner: 'MakeOwner' };
 
 const NOT_SETTLED = 'errors.finance.member.not_settled';
 
@@ -39,7 +43,8 @@ export class MemberActions {
   protected readonly actions = computed<Action[]>(() =>
     this.member().isMe ? ['leave'] : ['makeOwner', 'remove'],
   );
-  protected readonly asking = signal<Action | null>(null);
+  protected readonly asking = signal<Question | null>(null);
+  protected readonly questionKeys = QUESTION_KEYS;
   protected readonly busy = signal(false);
   /** The key of the message that says why it is not possible. */
   protected readonly failure = signal<string | null>(null);
@@ -69,9 +74,8 @@ export class MemberActions {
   protected ask(action: Action): void {
     this.failure.set(null);
     this.triedUnsettled.set(false);
-    if (action === 'leave' && this.household.ownerIsAlone()) {
-      this.failure.set('errors.identity.household.last_member');
-    } else if (action === 'leave' && this.household.isOwner()) {
+    const closes = action === 'leave' && this.household.ownerIsAlone();
+    if (action === 'leave' && this.household.isOwner() && !closes) {
       this.failure.set('household.leaving.ownerFirst');
     } else if (
       action !== 'makeOwner' &&
@@ -79,42 +83,44 @@ export class MemberActions {
     ) {
       this.showUnsettled();
     } else {
-      this.asking.set(action);
+      this.asking.set(closes ? 'close' : action);
     }
   }
 
   protected keep(): void {
-    const index = this.actions().indexOf(this.asking()!);
+    const question = this.asking()!;
     this.asking.set(null);
-    this.focus(index);
+    this.focus(question);
   }
 
-  protected async confirm(action: Action): Promise<void> {
+  protected async confirm(question: Question): Promise<void> {
     if (this.busy()) return;
     this.busy.set(true);
     const { userId } = this.member();
     const names = this.names();
     try {
-      if (action === 'leave') return await this.membership.leave();
-      await (action === 'remove'
+      if (question === 'leave' || question === 'close') {
+        return await this.membership.leave(question === 'close');
+      }
+      await (question === 'remove'
         ? this.membership.remove(userId)
         : this.membership.makeOwner(userId));
-      const done = action === 'remove' ? 'removed' : 'madeOwner';
+      const done = question === 'remove' ? 'removed' : 'madeOwner';
       void this.toasts.show(this.transloco.translate(`household.leaving.${done}`, names));
       if (this.open) this.changed.emit();
     } catch (error) {
-      this.fail(errorKey(error), this.actions().indexOf(action));
+      this.fail(errorKey(error), question);
     } finally {
       this.busy.set(false);
       this.asking.set(null);
     }
   }
 
-  private fail(key: string, index: number): void {
+  private fail(key: string, question: Question): void {
     if (key === NOT_SETTLED) this.showUnsettled();
     this.failure.set(key);
     // The user may have closed the sheet before the answer came.
-    if (this.open) this.focus(index);
+    if (this.open) this.focus(question);
     else void this.toasts.show(this.transloco.translate(key));
   }
 
@@ -124,7 +130,9 @@ export class MemberActions {
     this.settling.resource.reload();
   }
 
-  private focus(index: number): void {
+  /** The button that asked it. */
+  private focus(question: Question): void {
+    const index = this.actions().indexOf(question === 'close' ? 'leave' : question);
     afterNextRender(
       () => this.host.querySelectorAll<HTMLElement>('.actions button')[index]?.focus(),
       {

@@ -29,6 +29,7 @@ Chosen option: **Option 1**, `HouseholdDeparture`.
 - `identity` calls every implementation before a membership ends, in the same transaction. An exception keeps the member in the household.
 - `finance` refuses while the member has something to settle. Otherwise it resets the usual split.
 - `identity` also cancels the household's open invitations when someone leaves, because they may have one of the links.
+- When the last member leaves, the household closes ([ADR-0018](0018-household-shares-in-personal-summaries.md)). `identity` then deletes the invitations and the names of former members, which nobody can read any more, and asks every implementation to delete what only the members needed. `finance` deletes the transfers.
 - **The household's `Space` is the common row.** Leaving, removing a member, changing the owner and making an invitation write to it. So does every change to an expense, a transfer or the usual split of the household, through `Households.memberIdsForChange`. Of two changes at the same time, one is tried again and sees the result of the other.
 
 ### Consequences

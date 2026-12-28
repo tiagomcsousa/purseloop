@@ -16,7 +16,7 @@ test('every screen fits and has no errors', async ({ page }, { project }) => {
     expect(await tooWide(page), name).toEqual([]);
   }
   async function close(sheet: typeof form): Promise<void> {
-    await sheet.getByRole('button', { name: 'Close' }).click();
+    await sheet.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(sheet).toBeHidden();
   }
   const open = (label: string) =>
@@ -249,6 +249,11 @@ test('every screen fits and has no errors', async ({ page }, { project }) => {
   await page.locator('pl-transfer-row').last().click();
   await take('locked-transfer');
   await close(locked);
+  await page.getByRole('button', { name: 'Members and invitations' }).click();
+  await members.getByRole('button', { name: 'Leave household' }).click();
+  await members.getByRole('button', { name: 'Yes, close it' }).scrollIntoViewIfNeeded();
+  await take('members-close');
+  await close(members);
 
   example.brunoLeft = false;
   example.brunoIsOwner = true;
