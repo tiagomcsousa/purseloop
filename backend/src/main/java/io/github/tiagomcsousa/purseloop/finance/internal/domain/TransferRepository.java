@@ -18,6 +18,8 @@ public interface TransferRepository extends Repository<Transfer, UUID> {
 
     Optional<Transfer> findBySaveIdAndSpaceId(UUID saveId, UUID spaceId);
 
+    List<Transfer> findBySpaceId(UUID spaceId, Limit limit);
+
     /** In the same order as entries. */
     @Query("""
             select t from Transfer t

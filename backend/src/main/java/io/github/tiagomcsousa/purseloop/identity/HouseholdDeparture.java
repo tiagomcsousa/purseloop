@@ -10,4 +10,10 @@ public interface HouseholdDeparture {
      * exception keeps them in the household.
      */
     void beforeDeparture(UUID spaceId, UUID userId);
+
+    /**
+     * Deletes what a closed household no longer needs, and returns whether there is more. In batches, because Aurora
+     * DSQL limits the rows of a transaction. The first one is in the transaction that closes the household.
+     */
+    boolean deleteBatchAfterClosing(UUID spaceId);
 }

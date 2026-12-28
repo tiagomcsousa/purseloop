@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -47,11 +48,14 @@ class HouseholdController {
                 .toList();
     }
 
-    /** Removing oneself is leaving. */
+    /** Removing oneself is leaving. The last member must say that they want to close the household. */
     @DeleteMapping("/api/spaces/{spaceId}/members/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void remove(@PathVariable UUID spaceId, @PathVariable UUID userId) {
-        membershipService.remove(spaceId, currentUser.id(), userId);
+    void remove(
+            @PathVariable UUID spaceId,
+            @PathVariable UUID userId,
+            @RequestParam(defaultValue = "false") boolean closeHousehold) {
+        membershipService.remove(spaceId, currentUser.id(), userId, closeHousehold);
     }
 
     @GetMapping("/api/spaces/{spaceId}/former-members")

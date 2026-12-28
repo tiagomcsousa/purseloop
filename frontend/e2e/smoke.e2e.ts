@@ -238,5 +238,20 @@ test('entries and a household with two members reach the database', async ({ bro
   await expect(expense).toHaveCount(1);
   await section.getByRole('button', { name: 'Household' }).click();
   await expect(expense.filter({ hasText: 'Groceries' })).toContainText('your share €12.50');
+
+  await section.getByRole('button', { name: 'Personal' }).click();
+  const spent = summary.getByRole('button', { name: 'Spent' });
+  await expect(spent).toContainText('€94.50');
+  await section.getByRole('button', { name: 'Household' }).click();
+  await page.getByRole('button', { name: 'Members and invitations' }).click();
+  await members.getByRole('button', { name: 'Leave household' }).click();
+  await members.getByRole('button', { name: 'Yes, close it' }).click();
+  await expect(members).toBeHidden();
+  await page.reload();
+  await expect(spent).toContainText('€94.50');
+  await expect(page.locator('pl-share-row')).toHaveCount(3);
+  await expect(transfer).toHaveCount(0);
+  await section.getByRole('button', { name: 'Household' }).click();
+  await expect(page.getByRole('button', { name: 'Create a household' })).toBeVisible();
   expect(errors).toEqual([]);
 });

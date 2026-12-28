@@ -2,7 +2,7 @@
 
 **Goal:** the people who live together record the expenses they share, and see what each of them still has to pay.
 
-Phase 3 completes the MVP. It covers one kind of group, the household. Trips and friends come after go-live, see the [roadmap](roadmap.md). Everything runs on the local stack and follows the [AWS constraints](aws-constraints.md).
+**Status:** complete. Phase 3 completes the MVP. It covers one kind of group, the household. Trips and friends come after go-live, see the [roadmap](roadmap.md). Everything runs on the local stack and follows the [AWS constraints](aws-constraints.md).
 
 Each step is one pull request and works from the database to the screen. The prototype stays local.
 
@@ -20,7 +20,7 @@ Each step is one pull request and works from the database to the screen. The pro
 | 10 ✅ | **Shares in the personal space:** in the list and in the summary | 8 |
 | 11 ✅ | **Share with household:** the switch in the personal expense form, also for an expense already recorded | 7, 9, 10 |
 | 12 ✅ | **Leave a household:** leave, remove a member, change the owner | 7, 9, 10 |
-| 13 | **Close the household:** when its last member leaves | 12 |
+| 13 ✅ | **Close the household:** when its last member leaves | 12 |
 | 14 ✅ | **Export:** household expenses, and shares in the personal export | 10 |
 
 Steps 3 to 14 are the tickets [#53](https://github.com/tiagomcsousa/purseloop/issues/53) to [#64](https://github.com/tiagomcsousa/purseloop/issues/64), in the same order. The [spec](https://github.com/tiagomcsousa/purseloop/issues/52) has the user stories and how the phase is tested.

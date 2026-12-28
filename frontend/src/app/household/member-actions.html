@@ -1,11 +1,11 @@
 <ng-container *transloco="let t; prefix: 'household.leaving'">
-  @if (asking(); as action) {
-    @let key = action === 'leave' ? 'Leave' : action === 'remove' ? 'Remove' : 'MakeOwner';
+  @if (asking(); as question) {
+    @let key = questionKeys[question];
     <pl-confirmation
       [question]="t('confirm' + key, names())"
       [action]="t('yes' + key)"
       [busy]="busy()"
-      (confirmed)="confirm(action)"
+      (confirmed)="confirm(question)"
       (cancelled)="keep()"
     />
   } @else {

@@ -321,13 +321,99 @@ describe('Leaving a household', () => {
     app.http.expectNone({ method: 'DELETE' });
   });
 
-  it('is not possible yet for the only member', async () => {
-    await openMembers([owner(ANA)]);
+  describe('as its last member', () => {
+    const CLOSE = `${HOME}/members/user-id?closeHousehold=true`;
 
-    app.clickInSheet('Leave household');
+    async function confirmClosing(): Promise<void> {
+      app.clickInSheet('Leave household');
+      await sheetShows('Close “Home” for good?');
+      app.clickInSheet('Yes, close it');
+    }
 
-    await sheetShows('You cannot leave yet, because you are the only member.');
-    app.http.expectNone({ method: 'DELETE' });
+    it('warns that it closes for good, and then shows the personal space', async () => {
+      await openMembers([owner(ANA)]);
+      app.clickInSheet('Leave household');
+      await sheetShows('Close “Home” for good?');
+      await sheetShows('nobody can open it again');
+      app.http.expectNone({ method: 'DELETE' });
+
+      app.clickInSheet('Yes, close it');
+      const closing = await request('DELETE', CLOSE);
+      outside();
+      closing.flush(null, done);
+
+      await toasts('“Home” is closed');
+      await isInPersonalSpace();
+    });
+
+    it('changes nothing when the user cancels, and keeps the focus', async () => {
+      await openMembers([owner(ANA)]);
+      app.clickInSheet('Leave household');
+      await sheetShows('Close “Home” for good?');
+
+      app.clickInSheet('Cancel');
+
+      await eventually(() =>
+        expect(app.text(document.activeElement as HTMLElement)).toContain('Leave household'),
+      );
+      app.http.expectNone({ method: 'DELETE' });
+    });
+
+    it('works when the answer was lost', async () => {
+      await openMembers([owner(ANA)]);
+      await confirmClosing();
+      const closing = await request('DELETE', CLOSE);
+      outside();
+      closing.flush(null, UNAVAILABLE);
+
+      await toasts('“Home” is closed');
+      await isInPersonalSpace();
+    });
+
+    it('needs everything settled with the shared account first', async () => {
+      await openMembers([owner(ANA)], {
+        [`${HOME}/shared-account`]: { enabled: true },
+        [`${HOME}/positions`]: [
+          {
+            currency: 'EUR',
+            positions: [{ memberId: 'user-id', amount: '5.00' }],
+            suggestedTransfers: [],
+          },
+        ],
+      });
+
+      app.clickInSheet('Leave household');
+
+      await sheetShows('€5.00 ahead');
+      app.http.expectNone({ method: 'DELETE' });
+    });
+
+    it('does not close when someone has just joined, and shows them', async () => {
+      await openMembers([owner(ANA)]);
+      await confirmClosing();
+      answers[`${HOME}/members`] = [owner(ANA), BRUNO];
+      (await request('DELETE', CLOSE)).flush(...refused('identity.household.owner_cannot_leave'));
+
+      await sheetShows('The owner cannot leave while there are other members.');
+      await eventually(() => expect(buttons(app.sheet())).toContain('Remove Bruno'));
+    });
+
+    it('is asked again when the others left and the app did not know', async () => {
+      await openMembers([owner(BRUNO), ANA]);
+      await confirmLeaving();
+      answers['/api/me'] = household({ role: 'OWNER' });
+      answers[`${HOME}/members`] = [owner(ANA)];
+      (await request('DELETE', `${HOME}/members/user-id`)).flush(
+        ...refused('identity.household.last_member'),
+      );
+
+      await sheetShows('You are now the only member');
+      await eventually(() =>
+        expect(app.text(app.sheet()!.querySelector('pl-member-list'))).not.toContain('Bruno'),
+      );
+      await confirmClosing();
+      await request('DELETE', CLOSE);
+    });
   });
 
   it('is not offered to a member for others', async () => {
@@ -711,5 +797,15 @@ describe('Leaving a household', () => {
     app.clickInSheet('Remover Bruno');
 
     await sheetShows('Remover Bruno?');
+  });
+
+  it('warns in Portuguese too that the household closes', async () => {
+    await openMembers([owner(ANA)]);
+    await app.chooseLanguage('pt');
+    await sheetShows('Sair da casa');
+
+    app.clickInSheet('Sair da casa');
+
+    await sheetShows('Fechar a casa “Home” para sempre?');
   });
 });

@@ -20,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import tools.jackson.databind.JsonNode;
 
@@ -33,6 +34,9 @@ class DepartureIntegrationTests {
 
     @Autowired
     TestApi api;
+
+    @Autowired
+    JdbcClient jdbc;
 
     private TestApi.Person ana;
     private TestApi.Person bruno;
@@ -306,6 +310,111 @@ class DepartureIntegrationTests {
     }
 
     @Test
+    void closingKeepsThePersonalSummariesAndDeletesTheTransfers() {
+        var custom = json(ana.post(
+                        space("/categories"),
+                        Map.of(
+                                "saveId",
+                                UUID.randomUUID(),
+                                "kind",
+                                "EXPENSE",
+                                "name",
+                                "Pets",
+                                "icon",
+                                "DOTS",
+                                "colour",
+                                "GREY")))
+                .get("id")
+                .asString();
+        var pets = expense(bruno, "7", ana, bruno);
+        pets.put("categoryId", custom);
+        add(ana, pets);
+        add(ana, expense(ana, "10", ana, bruno, carla));
+        settleWithTransfers();
+        var before = List.of(summary(ana), summary(bruno), summary(carla));
+        var shares = List.of(shares(ana), shares(bruno), shares(carla));
+        leave(bruno);
+        leave(carla);
+
+        assertThat(close(ana)).hasStatus(204);
+
+        assertThat(List.of(summary(ana), summary(bruno), summary(carla))).isEqualTo(before);
+        assertThat(List.of(shares(ana), shares(bruno), shares(carla))).isEqualTo(shares);
+        assertThat(shares(ana)).hasSize(2);
+        assertThat(json(ana.get(ana.space("/entries"))).get("transfers")).isEmpty();
+        assertThat(transfersStored()).isZero();
+        assertProblem(ana.get(space("/entries")), 404, "identity.space.not_found");
+    }
+
+    @Test
+    void theLastMemberMustSettleWithTheSharedAccountFirst() {
+        turnOnTheSharedAccount();
+        leave(bruno);
+        leave(carla);
+        record(ana, transfer(ana, ACCOUNT, "5"));
+
+        assertProblem(close(ana), 400, NOT_SETTLED);
+        assertThat(transfersStored()).isEqualTo(1);
+
+        record(ana, transfer(ACCOUNT, ana, "5"));
+        assertThat(close(ana)).hasStatus(204);
+    }
+
+    @Test
+    void closingDeletesMoreTransfersThanFitInOneTransaction() {
+        turnOnTheSharedAccount();
+        leave(bruno);
+        leave(carla);
+        jdbc.sql("""
+                insert into transfer (id, space_id, from_user_id, to_user_id, amount, currency, transfer_date,
+                    added_by, save_id, changed_at)
+                select gen_random_uuid(), :spaceId, case when n % 2 = 0 then :userId end,
+                    case when n % 2 = 1 then :userId end, 1, 'EUR', date '2026-12-20', :userId, gen_random_uuid(), now()
+                from generate_series(1, 3200) n
+                """)
+                .param("spaceId", UUID.fromString(household))
+                .param("userId", UUID.fromString(ana.id()))
+                .update();
+
+        assertThat(close(ana)).hasStatus(204);
+
+        assertThat(transfersStored()).isZero();
+    }
+
+    @Test
+    void recordingSomethingWhileTheHouseholdClosesNeverKeepsBoth() throws Exception {
+        turnOnTheSharedAccount();
+        leave(bruno);
+        leave(carla);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            for (int i = 0; i < TRIES; i++) {
+                var start = new CyclicBarrier(2);
+                var recording = executor.submit(() -> {
+                    start.await();
+                    return ana.post(space("/transfers"), transfer(ana, ACCOUNT, "5"));
+                });
+                var closing = executor.submit(() -> {
+                    start.await();
+                    return close(ana);
+                });
+
+                if (recording.get().getResponse().getStatus() == 201) {
+                    assertProblem(closing.get(), 400, NOT_SETTLED);
+                    settleEverything();
+                } else {
+                    assertProblem(recording.get(), 404, "identity.space.not_found");
+                    assertThat(closing.get()).hasStatus(204);
+                    assertThat(transfersStored()).isZero();
+                    household = json(ana.post("/api/households", Map.of("name", "Home", "displayName", "Ana")))
+                            .get("id")
+                            .asString();
+                    turnOnTheSharedAccount();
+                }
+            }
+        }
+    }
+
+    @Test
     void nothingPrivateIsLogged(CapturedOutput output) {
         add(ana, expense(ana, "987.65", bruno));
         leave(bruno);
@@ -369,6 +478,42 @@ class DepartureIntegrationTests {
 
     private MvcTestResult leave(TestApi.Person person) {
         return remove(person, person);
+    }
+
+    private MvcTestResult close(TestApi.Person person) {
+        return person.delete(space("/members/" + person.id() + "?closeHousehold=true"));
+    }
+
+    private void settleWithTransfers() {
+        for (var suggested : json(ana.get(space("/positions"))).get(0).get("suggestedTransfers")) {
+            var body = new HashMap<String, Object>(Map.of(
+                    "saveId",
+                    UUID.randomUUID(),
+                    "amount",
+                    suggested.get("amount").asString(),
+                    "currency",
+                    "EUR",
+                    "date",
+                    "2026-12-20"));
+            body.put("fromId", suggested.get("fromId").asString());
+            body.put("toId", suggested.get("toId").asString());
+            record(ana, body);
+        }
+    }
+
+    private int transfersStored() {
+        return jdbc.sql("select count(*) from transfer where space_id = :spaceId")
+                .param("spaceId", UUID.fromString(household))
+                .query(Integer.class)
+                .single();
+    }
+
+    private static JsonNode summary(TestApi.Person person) {
+        return json(person.get(person.space("/summary?period=2026-12")));
+    }
+
+    private static JsonNode shares(TestApi.Person person) {
+        return json(person.get(person.space("/entries"))).get("shares");
     }
 
     private MvcTestResult remove(TestApi.Person by, TestApi.Person person) {

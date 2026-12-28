@@ -63,6 +63,9 @@
       "confirmLeave": "Sair de “{{household}}”? As suas partes continuam no seu espaço pessoal, e o seu nome continua nas despesas antigas da casa. Para voltar, precisa de um novo convite.",
       "yesLeave": "Sim, sair",
       "left": "Saiu de “{{household}}”",
+      "confirmClose": "Fechar a casa “{{household}}” para sempre? Não há mais ninguém na casa, por isso, quando sair, ela fecha e ninguém a pode voltar a abrir. As transferências e os links por usar são apagados. Quem fez parte da casa mantém as suas partes no espaço pessoal.",
+      "yesClose": "Sim, fechar",
+      "closed": "A casa “{{household}}” foi fechada",
       "removedByOther": "Já não faz parte de “{{household}}”",
       "ownerFirst": "Torne primeiro outra pessoa responsável pela casa.",
       "settleFirst": "Pode sair quando não tiver contas por acertar.",
@@ -500,7 +503,7 @@
         "display_name_too_long": "O seu nome pode ter até 50 caracteres.",
         "name_missing": "Escreva um nome para a casa.",
         "name_too_long": "O nome pode ter até 50 caracteres.",
-        "last_member": "Ainda não pode sair, porque não há mais ninguém na casa.",
+        "last_member": "Já não há mais ninguém na casa, por isso ela fecha quando sair. Tente novamente se a quiser fechar.",
         "member_not_found": "Esta pessoa já não faz parte da casa.",
         "owner_cannot_leave": "Quem é responsável pela casa não pode sair enquanto houver outros membros. Torne primeiro outra pessoa responsável.",
         "owner_missing": "Escolha a nova pessoa responsável pela casa."

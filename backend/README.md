@@ -49,7 +49,7 @@ Each direct subpackage of the base package is a module ([ADR-0012](../docs/adr/0
 
 | Module | Contents |
 |---|---|
-| `identity` | Users, sign-in identities, spaces and memberships, households with their members and invitations, and the API's security. Other modules use `CurrentUser` to get the user's ID and the spaces they can access, `Households` to get the members of a household and to refuse anyone but its owner, `HouseholdDeparture` to refuse that a member leaves ([ADR-0019](../docs/adr/0019-checking-that-a-member-is-settled-before-they-leave.md)), and `SpaceOwned` or, for a user's own shares, `UserOwned` as the base class of their entities. |
+| `identity` | Users, sign-in identities, spaces and memberships, households with their members and invitations, and the API's security. Other modules use `CurrentUser` to get the user's ID and the spaces they can access, `Households` to get the members of a household and to refuse anyone but its owner, `HouseholdDeparture` to refuse that a member leaves and to clean up when the household closes ([ADR-0019](../docs/adr/0019-checking-that-a-member-is-settled-before-they-leave.md)), and `SpaceOwned` or, for a user's own shares, `UserOwned` as the base class of their entities. |
 | `finance` | Categories and entries of a space. The starter categories are created the first time they are needed. A household only has expenses, each with a payer and a split, and remembers its usual split and whether it has a shared account. Its expenses and transfers give each member's position, which is calculated and never stored ([ADR-0017](../docs/adr/0017-one-position-per-household-member.md)). The personal list and summary also read the user's shares of household expenses ([ADR-0018](../docs/adr/0018-household-shares-in-personal-summaries.md)). |
 | `shared` | `RetryingTransactions`, which every write goes through ([ADR-0013](../docs/adr/0013-persistence-with-jpa-on-aurora-dsql.md)), `Money` ([ADR-0005](../docs/adr/0005-money-and-time-representation.md)), `Text`, which cleans what a user typed, and the exceptions that become 400 and 404 answers with a code |
 
@@ -81,7 +81,7 @@ Every endpoint except the health check needs an access token. Errors are Problem
 | `PUT /api/spaces/{spaceId}/display-name` | Changes the name that the members of a household see for the user |
 | `GET /api/spaces/{spaceId}/members` | Returns the `userId`, `displayName` and `role` of each member of a household, in the order they joined |
 | `GET /api/spaces/{spaceId}/former-members` | Returns the `userId` and `displayName` of everyone who left the household, for old expenses. Someone who joins again is no longer in it. |
-| `DELETE /api/spaces/{spaceId}/members/{userId}` | Leaves the household, or removes another member, see below. Only the owner can remove others. |
+| `DELETE /api/spaces/{spaceId}/members/{userId}` | Leaves the household, or removes another member, see below. Only the owner can remove others. The last member also needs `?closeHousehold=true`. |
 | `PUT /api/spaces/{spaceId}/owner` | Makes the member with this `userId` the owner instead. Only for the owner. |
 | `GET /api/spaces/{spaceId}/invitations` | Returns the invitations that can still be used, without their secrets. Only for the owner. |
 | `POST /api/spaces/{spaceId}/invitations` | Creates an invitation that works once and for 7 days. Its `secret` is only in this answer. Only for the owner. |
@@ -121,7 +121,9 @@ Whoever has zero is left out. The answer also has `addedBy`, and `split.shares` 
 
 **Sharing a personal expense** that is already recorded moves it to the household: `POST /api/spaces/{spaceId}/entries` with the details of the household expense and the `personalEntryId`. One transaction adds the expense and deletes the personal entry, so it is never in both places or in neither. Sending it again with the same `saveId` changes the household expense. If that was deleted in the meantime, the answer is `finance.entry.not_found`, and it does not come back. The entry is found through the space filter, without a space in the URL, and must be in a personal space.
 
-**Leaving a household** needs a position of zero in every currency. There is always exactly one owner, so they first make someone else the owner. The only member cannot leave yet. A former member keeps their shares in the personal space. If the household later renames a category it created, they see its new name. When someone leaves, the invitations that can still be used are cancelled, because they may have one of the links. They need a new one to come back.
+**Leaving a household** needs a position of zero in every currency. There is always exactly one owner, so they first make someone else the owner. A former member keeps their shares in the personal space. If the household later renames a category it created, they see its new name. When someone leaves, the invitations that can still be used are cancelled, because they may have one of the links. They need a new one to come back.
+
+**Closing a household** is what happens when its last member leaves. They must send `closeHousehold=true`, so that nobody closes it without knowing. Otherwise the answer is `identity.household.last_member`. While there are other members, the flag changes nothing. Without members, nobody can open the household or invite anyone, so it cannot be opened again. Its invitations, its transfers and the names of its former members are deleted, but its expenses and categories stay for the shares that people still see. `finance` deletes the transfers in batches, because of the [row limit](../docs/aws-constraints.md#database-aurora-dsql). The first batch is in the transaction that closes the household, so for almost everyone it is all or nothing.
 
 An expense or a transfer is `locked` while its payer, one of its sides or someone with a share is no longer a member. It cannot be changed or deleted, so that their position stays at zero. Who added it does not matter. It unlocks when they join again.
 
@@ -149,7 +151,7 @@ A `saveId` is a UUID that the client makes once per form. Sending it again chang
 | 400 | `finance.member.not_settled` | The member cannot leave or be removed, because they have something to settle |
 | 400 | `finance.entry.locked`, `finance.transfer.locked` | It involves a former member, so it cannot be changed or deleted |
 | 400 | `identity.household.owner_cannot_leave` | The owner must first make someone else the owner |
-| 400 | `identity.household.last_member` | The only member cannot leave yet |
+| 400 | `identity.household.last_member` | The last member leaves without `closeHousehold=true`, which would close the household |
 | 400 | `identity.household.owner_missing` | A change of owner needs a `userId` |
 | 401 | `identity.token.invalid` | The token is missing, expired or not meant for this API |
 | 403 | `identity.user.not_provisioned` | The token is valid, but `GET /api/me` has not been called yet |

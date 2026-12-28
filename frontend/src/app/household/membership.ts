@@ -32,18 +32,25 @@ export class Membership {
   private leaving = false;
   private checking?: Promise<void>;
 
-  async leave(): Promise<void> {
+  /** The backend refuses to close the household unless the user was asked about it. */
+  async leave(closes: boolean): Promise<void> {
     const household = this.currentSpace.household();
     if (!household || this.leaving) return;
     this.leaving = true;
     try {
-      const failure = await this.send(this.http.delete(this.memberUrl(this.currentSpace.myId())));
+      const failure = await this.send(
+        this.http.delete(this.memberUrl(this.currentSpace.myId()), {
+          params: closes ? { closeHousehold: true } : {},
+        }),
+      );
       await this.currentSpace.reload();
       const isMember = this.currentSpace.household()?.id === household.id;
       if (failure && isMember && errorKey(failure.error) !== 'errors.identity.space.not_found') {
+        // Someone may have just joined or left.
+        this.household.reload();
         throw failure.error;
       }
-      await this.showPersonal(household, 'left');
+      await this.showPersonal(household, closes ? 'closed' : 'left');
     } finally {
       this.leaving = false;
     }

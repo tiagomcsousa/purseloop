@@ -36,19 +36,33 @@ public class MembershipService {
         this.transactions = transactions;
     }
 
-    public void remove(UUID spaceId, UUID removedBy, UUID userId) {
-        transactions.execute(() -> {
+    /** The household closes when its last member leaves, which they can only do with {@code mayClose}. */
+    public void remove(UUID spaceId, UUID removedBy, UUID userId, boolean mayClose) {
+        boolean hasMoreToDelete = transactions.execute(() -> {
             var household = find(spaceId);
-            household.requireCanRemove(removedBy, userId);
+            household.requireCanRemove(removedBy, userId, mayClose);
             departures.forEach(departure -> departure.beforeDeparture(spaceId, userId));
             // Several aggregates in one transaction: nobody is half in a household (ADR-0012).
             var member = members.findByUserIdAndSpaceId(userId, spaceId).orElseThrow(HouseholdNotFoundException::new);
-            household.removeMember(removedBy, userId, member.displayName());
+            household.removeMember(removedBy, userId, member.displayName(), mayClose);
             members.delete(member);
+            if (household.isClosed()) {
+                invitations.findBySpaceId(spaceId).forEach(invitations::delete);
+                return deleteBatchAfterClosing(spaceId);
+            }
             // They may still have one, and need a new one to come back.
             invitations.findOpen(spaceId, Instant.now()).forEach(Invitation::cancel);
-            return household;
+            return false;
         });
+        while (hasMoreToDelete) {
+            hasMoreToDelete = transactions.execute(() -> deleteBatchAfterClosing(spaceId));
+        }
+    }
+
+    private boolean deleteBatchAfterClosing(UUID spaceId) {
+        return departures.stream()
+                .map(departure -> departure.deleteBatchAfterClosing(spaceId))
+                .reduce(false, Boolean::logicalOr);
     }
 
     public void changeOwner(UUID spaceId, UUID changedBy, UUID newOwnerId) {
