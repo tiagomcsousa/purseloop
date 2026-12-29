@@ -1,13 +1,8 @@
-import { AppHarness, ME, UNAVAILABLE } from '../../testing/app-harness';
+import { AppHarness, ME, meWith, UNAVAILABLE } from '../../testing/app-harness';
+import { householdSpace } from '../../testing/household-data';
+import { waitFor } from '../../testing/wait-for';
 
-const HOUSEHOLD = {
-  id: 'household-id',
-  type: 'HOUSEHOLD',
-  role: 'OWNER',
-  defaultCurrency: 'EUR',
-  name: 'Home',
-  displayName: 'Ana Test',
-};
+const HOUSEHOLD = householdSpace('OWNER', { displayName: 'Ana Test' });
 const DONE = { status: 204, statusText: 'No Content' };
 
 describe('The household', () => {
@@ -20,19 +15,13 @@ describe('The household', () => {
     Array.from(app.sheet()!.querySelectorAll<HTMLElement>('.row')).find((each) =>
       app.text(each).includes(label),
     )!;
-  const change = (path: string) =>
-    vi.waitFor(() =>
-      app.http.expectOne({ method: 'PUT', url: `/api/spaces/household-id/${path}` }),
-    );
+  const change = (path: string) => app.request('PUT', `/api/spaces/household-id/${path}`);
 
   async function start(household?: object): Promise<void> {
-    app.oidc.session = { access: 'access-1', refresh: 'refresh-1' };
-    await app.start();
-    const spaces = household ? [...ME.spaces, { ...HOUSEHOLD, ...household }] : ME.spaces;
-    (await app.call('/api/me')).flush({ ...ME, spaces });
+    await app.signIn(household ? meWith({ ...HOUSEHOLD, ...household }) : ME);
     await app.shows('Personal');
     app.click('Household');
-    await vi.waitFor(() => expect(pressed()).toBe('Household'));
+    await waitFor(() => expect(pressed()).toBe('Household'));
   }
 
   async function openForm(): Promise<void> {
@@ -43,8 +32,6 @@ describe('The household', () => {
   async function openSettings(): Promise<void> {
     app.click('Settings');
     await app.sheetShows('Your name');
-    // The sheet takes the focus once it is open, which could take it from the next step.
-    await vi.waitFor(() => expect(app.sheet()!.contains(document.activeElement)).toBe(true));
   }
 
   beforeEach(() => (app = new AppHarness()));
@@ -56,7 +43,7 @@ describe('The household', () => {
     await app.shows('Share the expenses of your home');
     expect(app.page.querySelector('pl-summary')).toBeNull();
     app.click('Personal');
-    await vi.waitFor(() => expect(app.page.querySelector('pl-summary')).not.toBeNull());
+    await waitFor(() => expect(app.page.querySelector('pl-summary')).not.toBeNull());
   });
 
   it.each([
@@ -81,7 +68,7 @@ describe('The household', () => {
     expect(call.request.body).toEqual({ name: 'Home', displayName: 'Ana Test' });
     call.flush(HOUSEHOLD);
     await app.toasts('Household created');
-    await vi.waitFor(() => expect(app.sheet()).toBeNull());
+    await app.sheetCloses();
     await app.answerHousehold();
     await app.shows('Nothing here yet.');
     expect(app.text(app.page.querySelector('pl-household-members'))).toContain('Ana Test');
@@ -110,9 +97,9 @@ describe('The household', () => {
 
     (await creation()).flush(HOUSEHOLD);
 
-    await vi.waitFor(() => expect(app.sheet()).toBeNull());
+    await app.sheetCloses();
     await app.answerHousehold();
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(document.activeElement?.textContent?.trim()).toBe('Nothing here yet.'),
     );
   });
@@ -126,7 +113,7 @@ describe('The household', () => {
 
     app.type('Your name', ' Ana ');
 
-    await vi.waitFor(() => expect(button.disabled).toBe(false));
+    await waitFor(() => expect(button.disabled).toBe(false));
     button.click();
     expect((await creation()).request.body).toEqual({ name: 'Home', displayName: 'Ana' });
   });
@@ -162,7 +149,7 @@ describe('The household', () => {
     await start({});
     await openSettings();
     row('Name of the household').click();
-    await vi.waitFor(() => expect(app.field('Name of the household')).not.toBeNull());
+    await waitFor(() => expect(app.field('Name of the household')).not.toBeNull());
     app.type('Name of the household', ' Beach house ');
     app.clickInSheet('Save');
 
@@ -170,7 +157,7 @@ describe('The household', () => {
     expect(call.request.body).toEqual({ name: 'Beach house' });
     call.flush(null, DONE);
     await app.sheetShows('Beach house');
-    await vi.waitFor(() => expect(document.activeElement).toBe(row('Name of the household')));
+    await waitFor(() => expect(document.activeElement).toBe(row('Name of the household')));
   });
 
   it('keeps a name being typed when an earlier change is saved late', async () => {
@@ -178,7 +165,7 @@ describe('The household', () => {
     await openSettings();
     const edit = async (name: string) => {
       row('Your name').click();
-      await vi.waitFor(() => expect(app.field('Your name')).not.toBeNull());
+      await waitFor(() => expect(app.field('Your name')).not.toBeNull());
       app.type('Your name', name);
     };
     await edit('Aninhas');
@@ -198,7 +185,7 @@ describe('The household', () => {
     await start({});
     await openSettings();
     row('Name of the household').click();
-    await vi.waitFor(() => expect(app.field('Name of the household')).not.toBeNull());
+    await waitFor(() => expect(app.field('Name of the household')).not.toBeNull());
     app.clickInSheet('Save');
 
     (await change('name')).flush(
@@ -213,7 +200,7 @@ describe('The household', () => {
     await start({});
     await openSettings();
     row('Your name').click();
-    await vi.waitFor(() => expect(app.field('Your name')).not.toBeNull());
+    await waitFor(() => expect(app.field('Your name')).not.toBeNull());
     app.type('Your name', 'Aninhas');
     app.clickInSheet('Save');
 
@@ -237,7 +224,7 @@ describe('The household', () => {
     const call = await change('default-currency');
     expect(call.request.body).toEqual({ currency: 'CHF' });
     call.flush(null, DONE);
-    await vi.waitFor(() => expect(row('Swiss Franc')).toBeDefined());
+    await waitFor(() => expect(row('Swiss Franc')).toBeDefined());
     expect(row('Euro')).toBeDefined();
   });
 

@@ -1,25 +1,9 @@
-import { AppHarness, ME, UNAVAILABLE } from '../../testing/app-harness';
+import { AppHarness, meWith, UNAVAILABLE } from '../../testing/app-harness';
+import { BRUNO, CARLA, category, householdSpace, member } from '../../testing/household-data';
+import { waitFor } from '../../testing/wait-for';
 
-const HOUSEHOLD = {
-  id: 'household-id',
-  type: 'HOUSEHOLD',
-  role: 'OWNER',
-  defaultCurrency: 'GBP',
-  name: 'Home',
-  displayName: 'Ana',
-};
-const ANA = { userId: 'user-id', displayName: 'Ana', role: 'OWNER' };
-const BRUNO = { userId: 'bruno-id', displayName: 'Bruno', role: 'MEMBER' };
-const CARLA = { userId: 'carla-id', displayName: 'Carla', role: 'MEMBER' };
-const category = (id: string, starterKey: string) => ({
-  id,
-  kind: 'EXPENSE',
-  starterKey,
-  name: null,
-  icon: 'DOTS',
-  colour: 'GREY',
-  archived: false,
-});
+const HOUSEHOLD = householdSpace('OWNER', { defaultCurrency: 'GBP' });
+const ANA = member('user-id', 'Ana', 'OWNER');
 const CATEGORIES = [category('food', 'GROCERIES'), category('bills', 'BILLS')];
 const URL = '/api/spaces/household-id';
 const share = (memberId: string, amount: string) => ({ memberId, amount, percentage: null });
@@ -59,39 +43,22 @@ describe('Household expenses', () => {
     )!;
   const payer = () =>
     app.text(app.sheet()!.querySelector('.people [aria-pressed="true"] span')).trim();
-  const request = (method: string, url: string) =>
-    vi.waitFor(() => app.http.expectOne({ method, url }));
 
-  /** Reloads at once share an answer, so this answers whatever is waiting. */
-  async function answerMembers(members: object[]): Promise<void> {
-    await vi.waitFor(() => {
-      const calls = app.http.match(`${URL}/members`).filter(({ cancelled }) => !cancelled);
-      expect(calls).not.toEqual([]);
-      calls.forEach((call) => call.flush(members));
-    });
-  }
+  const answerMembers = (members: object[]) => app.answer(`${URL}/members`, members);
 
   async function answerUsualSplit(members: { userId: string }[]): Promise<void> {
     const shares = members.map(({ userId }) => ({ memberId: userId, percentage: null }));
-    await vi.waitFor(() => {
-      const calls = app.http.match(`${URL}/usual-split`).filter(({ cancelled }) => !cancelled);
-      expect(calls).not.toEqual([]);
-      calls.forEach((call) => call.flush({ method: 'EQUAL', shares, wasReset: false }));
-    });
+    await app.answer(`${URL}/usual-split`, { method: 'EQUAL', shares, wasReset: false });
   }
 
   async function start(entries: object[] = [], members = [ANA, BRUNO, CARLA]): Promise<void> {
-    app.oidc.session = { access: 'access-1', refresh: 'refresh-1' };
-    await app.start();
-    (await app.call('/api/me')).flush({ ...ME, spaces: [...ME.spaces, HOUSEHOLD] });
-    await app.shows('Personal');
-    app.click('Household');
+    await app.openHousehold(HOUSEHOLD);
     await answerMembers(members);
     await app.answerHousehold(entries, CATEGORIES);
     // What the personal side asked for was cancelled by the switch.
     app.http.match(({ url }) => url.includes('/space-id/'));
     await app.shows(entries.length ? 'Mercado Azul' : 'Nothing here yet.');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       app.http.match(`${URL}/members`).forEach((call) => call.flush(members));
       expect(app.text(app.page.querySelector('pl-household-members'))).toContain(
         members[members.length - 1].displayName,
@@ -159,7 +126,7 @@ describe('Household expenses', () => {
     app.type('Amount', '10');
     app.clickInSheet('Groceries');
 
-    await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+    await waitFor(() => expect(saveButton().disabled).toBe(false));
     expect(payer()).toBe('Ana');
     expect(people()).toEqual([
       { name: 'Ana', isIn: true, share: '£3.34' },
@@ -169,7 +136,7 @@ describe('Household expenses', () => {
     expect(app.sheet()!.querySelector('.kinds')).toBeNull();
     saveButton().click();
 
-    const save = await request('POST', `${URL}/entries`);
+    const save = await app.request('POST', `${URL}/entries`);
     expect(save.request.body).toMatchObject({
       kind: 'EXPENSE',
       amount: '10',
@@ -196,12 +163,12 @@ describe('Household expenses', () => {
     payerButton('Bruno').click();
     person('Bruno').click();
 
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(people().map(({ share }) => share)).toEqual(['£0.03', '£0.00', '£0.02']),
     );
     saveButton().click();
 
-    expect((await request('POST', `${URL}/entries`)).request.body).toMatchObject({
+    expect((await app.request('POST', `${URL}/entries`)).request.body).toMatchObject({
       payerId: 'bruno-id',
       split: { memberIds: ['user-id', 'carla-id'] },
     });
@@ -212,7 +179,7 @@ describe('Household expenses', () => {
     await openForm([ANA]);
     app.type('Amount', '10');
     app.clickInSheet('Groceries');
-    await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+    await waitFor(() => expect(saveButton().disabled).toBe(false));
 
     person('Ana').click();
 
@@ -230,12 +197,10 @@ describe('Household expenses', () => {
 
     app.type('Amount', '12');
     person('Carla').click();
-    await vi.waitFor(() =>
-      expect(people()[2]).toEqual({ name: 'Carla', isIn: true, share: '€4.00' }),
-    );
+    await waitFor(() => expect(people()[2]).toEqual({ name: 'Carla', isIn: true, share: '€4.00' }));
     saveButton().click();
 
-    const save = await request('PUT', `${URL}/entries/e1`);
+    const save = await app.request('PUT', `${URL}/entries/e1`);
     expect(save.request.body).toMatchObject({
       amount: '12',
       payerId: 'bruno-id',
@@ -250,7 +215,7 @@ describe('Household expenses', () => {
     await app.sheetShows('Delete this entry?');
     app.clickInSheet('Yes, delete');
 
-    (await request('DELETE', `${URL}/entries/e1`)).flush(null, {
+    (await app.request('DELETE', `${URL}/entries/e1`)).flush(null, {
       status: 204,
       statusText: 'No Content',
     });
@@ -269,9 +234,9 @@ describe('Household expenses', () => {
     app.type('Amount', '10');
     app.clickInSheet('Groceries');
     person('Carla').click();
-    await vi.waitFor(() => expect(people()[2].isIn).toBe(false));
+    await waitFor(() => expect(people()[2].isIn).toBe(false));
     saveButton().click();
-    const first = await request('POST', `${URL}/entries`);
+    const first = await app.request('POST', `${URL}/entries`);
     first.flush(null, UNAVAILABLE);
     await app.sheetShows('We could not save it.');
 
@@ -279,7 +244,7 @@ describe('Household expenses', () => {
     expect(people()[2].isIn).toBe(false);
     saveButton().click();
 
-    expect((await request('POST', `${URL}/entries`)).request.body).toEqual(first.request.body);
+    expect((await app.request('POST', `${URL}/entries`)).request.body).toEqual(first.request.body);
   });
 
   it('cannot be saved while the members are not known', async () => {
@@ -295,7 +260,7 @@ describe('Household expenses', () => {
     app.clickInSheet('Try again');
     await answerMembers([ANA, BRUNO, CARLA]);
     await answerUsualSplit([ANA, BRUNO, CARLA]);
-    await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+    await waitFor(() => expect(saveButton().disabled).toBe(false));
   });
 
   it('get a category from what the household used before', async () => {
@@ -320,20 +285,18 @@ describe('Household expenses', () => {
   });
 
   it('do not get a personal category that is saved after the switch', async () => {
-    app.oidc.session = { access: 'access-1', refresh: 'refresh-1' };
-    await app.start();
-    (await app.call('/api/me')).flush({ ...ME, spaces: [...ME.spaces, HOUSEHOLD] });
+    await app.signIn(meWith(HOUSEHOLD));
     (await app.call('/api/spaces/space-id/categories')).flush(CATEGORIES);
     app.click('Categories');
     await app.sheetShows('Groceries');
     app.clickInSheet('New expense category');
-    await vi.waitFor(() => expect(app.field('Name')).not.toBeNull());
+    await waitFor(() => expect(app.field('Name')).not.toBeNull());
     app.type('Name', 'Pets');
-    await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+    await waitFor(() => expect(saveButton().disabled).toBe(false));
     saveButton().click();
-    const save = await request('POST', '/api/spaces/space-id/categories');
+    const save = await app.request('POST', '/api/spaces/space-id/categories');
     app.clickInSheet('Close');
-    await vi.waitFor(() => expect(app.sheet()).toBeNull());
+    await app.sheetCloses();
     app.click('Household');
     await app.answerHousehold([], CATEGORIES);
 

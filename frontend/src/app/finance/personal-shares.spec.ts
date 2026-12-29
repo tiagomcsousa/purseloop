@@ -1,26 +1,9 @@
-import { AppHarness, ME, UNAVAILABLE } from '../../testing/app-harness';
+import { AppHarness, ME, meWith, UNAVAILABLE } from '../../testing/app-harness';
+import { category, householdSpace, member, page } from '../../testing/household-data';
+import { waitFor } from '../../testing/wait-for';
 
-const HOUSEHOLD = {
-  id: 'household-id',
-  type: 'HOUSEHOLD',
-  role: 'MEMBER',
-  defaultCurrency: 'EUR',
-  name: 'Home',
-  displayName: 'Ana',
-};
-const MEMBERS = [
-  { userId: 'bruno-id', displayName: 'Bruno', role: 'OWNER' },
-  { userId: 'user-id', displayName: 'Ana', role: 'MEMBER' },
-];
-const category = (id: string, starterKey: string | null, name: string | null = null) => ({
-  id,
-  kind: 'EXPENSE',
-  starterKey,
-  name,
-  icon: 'DOTS',
-  colour: 'GREY',
-  archived: false,
-});
+const HOUSEHOLD = householdSpace('MEMBER');
+const MEMBERS = [member('bruno-id', 'Bruno', 'OWNER'), member('user-id', 'Ana')];
 const CATEGORIES = [category('food', 'GROCERIES', 'My groceries'), category('bills', 'BILLS')];
 const HOUSEHOLD_CATEGORIES = [
   category('shared-food', 'GROCERIES', 'Food at home'),
@@ -103,13 +86,6 @@ const SUMMARY = {
   totals: [{ currency: 'EUR', spent: '23.00', earned: '0.00' }],
   categories: [spent('pets', '15.00', PETS), spent('food', '8.00')],
 };
-const page = (changes: object = {}) => ({
-  entries: [],
-  transfers: [],
-  shares: [],
-  nextCursor: null,
-  ...changes,
-});
 const EVERYTHING = page({
   entries: [ENTRY],
   transfers: [TRANSFER],
@@ -127,26 +103,15 @@ describe('Shares in the personal space', () => {
     Array.from(app.page.querySelectorAll(selector), (each) => each.getAttribute('aria-label'));
   const openShare = () => app.page.querySelector<HTMLElement>('pl-share-row button')!.click();
   const saveButton = () => app.sheet()!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-  const request = (method: string, url: string) =>
-    vi.waitFor(() => app.http.expectOne({ method, url }));
   const entries = async (body: object, query = 'period=2026-12') =>
     (await app.call(`${PERSONAL}/entries?${query}`)).flush(body);
   const summary = async (body: object = SUMMARY) =>
     (await app.call(`${PERSONAL}/summary?period=2026-12`)).flush(body);
 
-  async function answerMembers(): Promise<void> {
-    await vi.waitFor(() => {
-      const calls = app.http.match(`${SHARED}/members`).filter(({ cancelled }) => !cancelled);
-      expect(calls).not.toEqual([]);
-      calls.forEach((call) => call.flush(MEMBERS));
-    });
-  }
+  const answerMembers = () => app.answer(`${SHARED}/members`, MEMBERS);
 
   async function start(first: object = EVERYTHING, isMember = true): Promise<void> {
-    app.oidc.session = { access: 'access-1', refresh: 'refresh-1' };
-    await app.start();
-    const spaces = isMember ? [...ME.spaces, HOUSEHOLD] : ME.spaces;
-    (await app.call('/api/me')).flush({ ...ME, spaces });
+    await app.signIn(isMember ? meWith(HOUSEHOLD) : ME);
     (await app.call(`${PERSONAL}/categories`)).flush(CATEGORIES);
     await entries(first);
     await summary();
@@ -155,12 +120,12 @@ describe('Shares in the personal space', () => {
       (await app.call(`${SHARED}/positions`)).flush([]);
     }
     await app.shows('Spent €23.00');
-    await vi.waitFor(() => expect(rows()).not.toEqual([]));
+    await waitFor(() => expect(rows()).not.toEqual([]));
   }
 
   async function openDinner(): Promise<void> {
     openShare();
-    (await request('GET', `${SHARED}/entries/e4`)).flush(DINNER);
+    (await app.request('GET', `${SHARED}/entries/e4`)).flush(DINNER);
     (await app.call(`${SHARED}/categories`)).flush(HOUSEHOLD_CATEGORIES);
     await answerMembers();
     await app.sheetShows('Equally');
@@ -179,7 +144,7 @@ describe('Shares in the personal space', () => {
   it('are listed with entries and own transfers, newest first', async () => {
     await start();
 
-    await vi.waitFor(() => expect(rows()[2]).toContain('You paid Bruno'));
+    await waitFor(() => expect(rows()[2]).toContain('You paid Bruno'));
     expect(rows()[0]).toMatch(/^Mercado Azul\s*My groceries · Dinner\s*−€5\.00$/);
     expect(rows()[1]).toContain('Bakery');
     expect(rows()[3]).toMatch(/^Pets\s*−€15\.00$/);
@@ -204,7 +169,7 @@ describe('Shares in the personal space', () => {
       'period=2026-12&cursor=next',
     );
 
-    await vi.waitFor(() => expect(rows()).toHaveLength(4));
+    await waitFor(() => expect(rows()).toHaveLength(4));
     expect(rows()[0]).toContain('Mercado Azul');
     expect(rows()[1]).toContain('Bakery');
     expect(rows()[2]).toContain('You paid');
@@ -222,10 +187,10 @@ describe('Shares in the personal space', () => {
     app.page.querySelector<HTMLElement>('pl-summary .bars button')!.click();
 
     await entries(page({ shares: [PET_SHARE] }), 'period=2026-12&categoryId=pets');
-    await vi.waitFor(() => expect(rows()).toHaveLength(1));
+    await waitFor(() => expect(rows()).toHaveLength(1));
     app.click('Clear filter: Pets, household category');
     await entries(EVERYTHING);
-    await vi.waitFor(() => expect(rows()).toHaveLength(4));
+    await waitFor(() => expect(rows()).toHaveLength(4));
   });
 
   it('never offer the categories of the household for personal entries', async () => {
@@ -234,7 +199,7 @@ describe('Shares in the personal space', () => {
     await app.sheetShows('My groceries');
     expect(app.text(app.sheet())).not.toContain('Pets');
     app.clickInSheet('Close');
-    await vi.waitFor(() => expect(app.sheet()).toBeNull());
+    await app.sheetCloses();
 
     app.click('Categories');
     await app.sheetShows('My groceries');
@@ -249,10 +214,10 @@ describe('Shares in the personal space', () => {
     expect(app.text(app.sheet())).not.toContain('My groceries');
 
     app.type('Amount', '30');
-    await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+    await waitFor(() => expect(saveButton().disabled).toBe(false));
     saveButton().click();
 
-    const save = await request('PUT', `${SHARED}/entries/e4`);
+    const save = await app.request('PUT', `${SHARED}/entries/e4`);
     expect(save.request.body).toMatchObject({
       amount: '30',
       categoryId: 'shared-food',
@@ -267,7 +232,7 @@ describe('Shares in the personal space', () => {
       categories: [spent('food', '18.00')],
     });
     await app.shows('Spent €18.00');
-    await vi.waitFor(() => expect(rows()[0]).toContain('−€15.00'));
+    await waitFor(() => expect(rows()[0]).toContain('−€15.00'));
   });
 
   it('are gone after the expense is deleted', async () => {
@@ -277,33 +242,33 @@ describe('Shares in the personal space', () => {
     await app.sheetShows('Delete this entry?');
     app.clickInSheet('Yes, delete');
 
-    (await request('DELETE', `${SHARED}/entries/e4`)).flush(null);
+    (await app.request('DELETE', `${SHARED}/entries/e4`)).flush(null);
     await entries(page({ entries: [ENTRY] }));
-    await vi.waitFor(() => expect(rows()).toHaveLength(1));
+    await waitFor(() => expect(rows()).toHaveLength(1));
   });
 
   it('can try again when the expense cannot be loaded', async () => {
     await start();
     openShare();
-    (await request('GET', `${SHARED}/entries/e4`)).flush(null, UNAVAILABLE);
+    (await app.request('GET', `${SHARED}/entries/e4`)).flush(null, UNAVAILABLE);
     await app.sheetShows('We could not load your entries.');
     app.clickInSheet('Try again');
 
-    (await request('GET', `${SHARED}/entries/e4`)).flush(DINNER);
-    await vi.waitFor(() => expect(app.field('Amount').value).toBe('10.00'));
+    (await app.request('GET', `${SHARED}/entries/e4`)).flush(DINNER);
+    await waitFor(() => expect(app.field('Amount').value).toBe('10.00'));
   });
 
   it('say so when another member has just deleted the expense', async () => {
     await start();
     openShare();
-    (await request('GET', `${SHARED}/entries/e4`)).flush(
+    (await app.request('GET', `${SHARED}/entries/e4`)).flush(
       { code: 'finance.entry.not_found' },
       { status: 404, statusText: 'Not Found' },
     );
 
     await app.sheetShows('This entry no longer exists.');
     await entries(page({ entries: [ENTRY] }));
-    await vi.waitFor(() => expect(rows()).toHaveLength(1));
+    await waitFor(() => expect(rows()).toHaveLength(1));
   });
 
   it('are read-only for a former member', async () => {
@@ -319,14 +284,14 @@ describe('Shares in the personal space', () => {
     app.page.querySelector<HTMLElement>('pl-transfer-row button')!.click();
     await app.sheetShows('Transfer');
     await answerMembers();
-    await vi.waitFor(() => expect(app.field('Amount').value).toBe('20.00'));
+    await waitFor(() => expect(app.field('Amount').value).toBe('20.00'));
     app.type('Amount', '25');
-    await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+    await waitFor(() => expect(saveButton().disabled).toBe(false));
     saveButton().click();
 
-    (await request('PUT', `${SHARED}/transfers/e2`)).flush({ ...TRANSFER, amount: '25.00' });
+    (await app.request('PUT', `${SHARED}/transfers/e2`)).flush({ ...TRANSFER, amount: '25.00' });
     await entries(page({ transfers: [{ ...TRANSFER, amount: '25.00' }] }));
-    await vi.waitFor(() => expect(rows()[0]).toContain('€25.00'));
+    await waitFor(() => expect(rows()[0]).toContain('€25.00'));
   });
 
   it('are next to own transfers to and from the shared account', async () => {
@@ -344,7 +309,7 @@ describe('Shares in the personal space', () => {
     await start();
     openShare();
     const paidByAccount = { ...DINNER, payerId: null, paidFromSharedAccount: true };
-    (await request('GET', `${SHARED}/entries/e4`)).flush(paidByAccount);
+    (await app.request('GET', `${SHARED}/entries/e4`)).flush(paidByAccount);
     (await app.call(`${SHARED}/categories`)).flush(HOUSEHOLD_CATEGORIES);
     await answerMembers();
     await app.sheetShows('Shared account');
@@ -366,7 +331,7 @@ describe('Shares in the personal space', () => {
     });
     await app.call(`${SHARED}/positions`);
     await app.shows('Spent €7.00');
-    await vi.waitFor(() => expect(rows()[0]).toContain('−€7.00'));
+    await waitFor(() => expect(rows()[0]).toContain('−€7.00'));
   });
 
   it('are next to transfers with someone who joined while the user was away', async () => {
@@ -374,20 +339,20 @@ describe('Shares in the personal space', () => {
     document.dispatchEvent(new Event('visibilitychange'));
 
     await entries(page({ transfers: [{ ...TRANSFER, fromId: 'carla-id', toId: 'user-id' }] }));
-    await vi.waitFor(() => expect(rows()[0]).toContain('Someone paid you'));
+    await waitFor(() => expect(rows()[0]).toContain('Someone paid you'));
     (await app.call(`${SHARED}/members`)).flush([
       ...MEMBERS,
       { userId: 'carla-id', displayName: 'Carla', role: 'MEMBER' },
     ]);
 
-    await vi.waitFor(() => expect(rows()[0]).toContain('Carla paid you'));
+    await waitFor(() => expect(rows()[0]).toContain('Carla paid you'));
   });
 
   it('address the user formally in Portuguese', async () => {
     await start();
     await app.chooseLanguage('pt');
 
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(labels('pl-share-row button')[0]).toContain('A sua parte de uma despesa da casa'),
     );
     expect(rows()[2]).toContain('Pagou a Bruno');

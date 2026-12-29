@@ -96,6 +96,9 @@ Authorization Code with PKCE, through `angular-auth-oidc-client` ([ADR-0004](../
 
 Tests run the whole app with a fake sign-in provider and a fake API, and check what the user sees. `AppHarness` (`src/testing/`) starts the app, answers API calls, and clicks and types by label. jsdom has no layout, so tests say what scrolls into view with `scrollTo` and `scrollPast`. Add a spec file for each feature.
 
+- **Waiting:** use the methods of `AppHarness` (`shows`, `sheetShows`, `sheetCloses`, `call`, `request`, `answer`), and `waitFor` from `wait-for.ts` for anything else. The lint forbids `vi.waitFor`, because it stops after a second, which is too short on a busy computer. `sheetShows` also waits until the sheet is open. When a test finds a sheet in another way, call `sheetOpens` before using it. `chooseLanguage` waits for the translation.
+- **Shared data:** a household, its members, its categories and an empty page of entries are in `household-data.ts`. Keep what matters to a test in its own file.
+
 Two more tests run in the installed Chrome with Playwright (`e2e/`). Both need Docker and start what they need. The smoke test also needs JDK 25. They use the app on port 4200 if it already runs.
 
 - **`npm run e2e`** is the smoke test. It proves that the app and the backend agree on the API, which the fake API cannot. The backend runs on port 8090 with a database that is thrown away, so your own data is safe. CI runs it.

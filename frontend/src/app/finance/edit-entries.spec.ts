@@ -1,4 +1,5 @@
 import { AppHarness, UNAVAILABLE } from '../../testing/app-harness';
+import { waitFor } from '../../testing/wait-for';
 
 const category = (id: string, kind: string, starterKey: string, archived = false) => ({
   id,
@@ -54,8 +55,7 @@ describe('Editing entries', () => {
     Array.from(app.page.querySelectorAll<HTMLButtonElement>('li button')).find((each) =>
       each.textContent!.includes(name),
     );
-  const sent = (method: string, id = 'e1') =>
-    vi.waitFor(() => app.http.expectOne({ method, url: `${ENTRIES}/${id}` }));
+  const sent = (method: string, id = 'e1') => app.request(method, `${ENTRIES}/${id}`);
   const saveButton = () => app.sheet()!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
   const offered = () =>
     Array.from(app.sheet()!.querySelectorAll('pl-category-picker button'), (each) =>
@@ -63,24 +63,24 @@ describe('Editing entries', () => {
     );
   const chosen = () =>
     app.text(app.sheet()!.querySelector('pl-category-picker [aria-pressed="true"]')).trim();
-  const closed = () => vi.waitFor(() => expect(app.sheet()).toBeNull());
+  const closed = () => app.sheetCloses();
 
   async function start(...entries: object[]): Promise<void> {
     await app.startSignedIn();
     (await app.call('/api/spaces/space-id/categories')).flush(CATEGORIES);
     (await list()).flush(page(...entries));
-    await vi.waitFor(() => expect(app.page.querySelector('li')).not.toBeNull());
+    await waitFor(() => expect(app.page.querySelector('li')).not.toBeNull());
   }
 
   async function open(name = 'Mercado Azul'): Promise<void> {
     row(name)!.focus();
     row(name)!.click();
     await app.sheetShows('Delete');
-    await vi.waitFor(() => expect(app.sheet()!.contains(document.activeElement)).toBe(true));
+    await waitFor(() => expect(app.sheet()!.contains(document.activeElement)).toBe(true));
   }
 
   async function save(): Promise<void> {
-    await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+    await waitFor(() => expect(saveButton().disabled).toBe(false));
     saveButton().click();
   }
 
@@ -136,7 +136,7 @@ describe('Editing entries', () => {
     await app.shows('−€1,000.00');
     await app.toasts('Expense saved');
     await closed();
-    await vi.waitFor(() => expect(document.activeElement).toBe(row('Mercado Azul')));
+    await waitFor(() => expect(document.activeElement).toBe(row('Mercado Azul')));
   });
 
   it('never replaces the category of the entry with a suggestion', async () => {
@@ -171,7 +171,7 @@ describe('Editing entries', () => {
     app.clickInSheet('Other day, Jan 15, 1900');
 
     const month = (label: string) => app.field(label) as unknown as HTMLButtonElement;
-    await vi.waitFor(() => expect(month('Previous month').disabled).toBe(true));
+    await waitFor(() => expect(month('Previous month').disabled).toBe(true));
     expect(month('Next month').disabled).toBe(false);
   });
 
@@ -186,7 +186,7 @@ describe('Editing entries', () => {
     (await list()).flush(page(BUS));
     await app.toasts('Expense moved to February 2027');
     await closed();
-    await vi.waitFor(() => expect(document.activeElement).toBe(row('Metro')));
+    await waitFor(() => expect(document.activeElement).toBe(row('Metro')));
   });
 
   it('keeps the form when a change fails', async () => {
@@ -240,7 +240,7 @@ describe('Editing entries', () => {
     (await list()).flush(page(BUS));
     await app.toasts('Expense deleted');
     await closed();
-    await vi.waitFor(() => expect(document.activeElement).toBe(row('Metro')));
+    await waitFor(() => expect(document.activeElement).toBe(row('Metro')));
     expect(row('Mercado Azul')).toBeUndefined();
   });
 
@@ -255,7 +255,7 @@ describe('Editing entries', () => {
     await closed();
     (await list()).flush(page());
 
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(document.activeElement?.textContent?.trim()).toBe('Nothing here yet.'),
     );
   });
@@ -268,8 +268,8 @@ describe('Editing entries', () => {
 
     app.clickInSheet('Cancel');
 
-    await vi.waitFor(() => expect(saveButton()).not.toBeNull());
-    await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe('Delete'));
+    await waitFor(() => expect(saveButton()).not.toBeNull());
+    await waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe('Delete'));
     app.http.expectNone({ method: 'DELETE' });
   });
 

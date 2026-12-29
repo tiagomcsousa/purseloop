@@ -1,4 +1,5 @@
 import { AppHarness, UNAVAILABLE } from '../../testing/app-harness';
+import { waitFor } from '../../testing/wait-for';
 
 const URL = '/api/spaces/space-id/categories';
 const starter = (id: string, kind: string, starterKey: string, icon: string, colour: string) => ({
@@ -37,8 +38,6 @@ describe('Managing categories', () => {
     app.click('Categories');
     (await app.call(URL)).flush(categories);
     await app.sheetShows('Expenses');
-    // The sheet takes the focus once it is open, which could take it from the next step.
-    await vi.waitFor(() => expect(app.sheet()!.contains(document.activeElement)).toBe(true));
   }
 
   async function edit(name: string): Promise<void> {
@@ -57,13 +56,13 @@ describe('Managing categories', () => {
     await openCategories(GROCERIES, OTHER, SALARY);
     app.clickInSheet('New expense category');
     await app.sheetShows('New category');
-    await vi.waitFor(() => expect(focused()).toBe('New category'));
+    await waitFor(() => expect(focused()).toBe('New category'));
     expect(button('Save')!.disabled).toBe(true);
 
     app.type('Name', ' Pets ');
     pick('Red');
     pick('Paw');
-    await vi.waitFor(() => expect(button('Save')!.disabled).toBe(false));
+    await waitFor(() => expect(button('Save')!.disabled).toBe(false));
     app.clickInSheet('Save');
     app.clickInSheet('Save');
 
@@ -80,7 +79,7 @@ describe('Managing categories', () => {
     await app.sheetShows('Expenses');
     expect(names(0)).toEqual(['Groceries', 'Pets', 'Other', 'New']);
     expect(names(1)).toEqual(['Salary', 'New']);
-    await vi.waitFor(() => expect(focused()).toBe('Pets'));
+    await waitFor(() => expect(focused()).toBe('Pets'));
   });
 
   it('creates an income category from the incomes', async () => {
@@ -88,7 +87,7 @@ describe('Managing categories', () => {
     app.clickInSheet('New income category');
     await app.sheetShows('New category');
     app.type('Name', 'Rent');
-    await vi.waitFor(() => expect(button('Save')!.disabled).toBe(false));
+    await waitFor(() => expect(button('Save')!.disabled).toBe(false));
     app.clickInSheet('Save');
 
     expect((await app.call(URL)).request.body).toMatchObject({ kind: 'INCOME', name: 'Rent' });
@@ -119,7 +118,7 @@ describe('Managing categories', () => {
 
     app.type('Name', 'Tobacco');
     pick('Cigarette');
-    await vi.waitFor(() => expect(button('Save')!.disabled).toBe(false));
+    await waitFor(() => expect(button('Save')!.disabled).toBe(false));
     app.clickInSheet('Save');
 
     expect((await app.call(URL)).request.body).toMatchObject({ icon: 'CIGARETTE' });
@@ -178,7 +177,7 @@ describe('Managing categories', () => {
 
     app.type('Name', '  ');
 
-    await vi.waitFor(() => expect(button('Save')!.disabled).toBe(true));
+    await waitFor(() => expect(button('Save')!.disabled).toBe(true));
   });
 
   it('removes a category only after a confirmation', async () => {
@@ -187,8 +186,8 @@ describe('Managing categories', () => {
     app.clickInSheet('Remove');
     await app.sheetShows('Entries that use it keep it.');
     app.clickInSheet('Cancel');
-    await vi.waitFor(() => expect(app.text(app.sheet())).not.toContain('Entries that use it'));
-    await vi.waitFor(() => expect(focused()).toBe('Remove'));
+    await waitFor(() => expect(app.text(app.sheet())).not.toContain('Entries that use it'));
+    await waitFor(() => expect(focused()).toBe('Remove'));
     app.http.expectNone(`${URL}/c4`);
 
     app.clickInSheet('Remove');
@@ -238,7 +237,7 @@ describe('Managing categories', () => {
 
     await app.sheetShows('Expenses');
     expect(names(0)).toEqual(['Groceries', 'New']);
-    await vi.waitFor(() => expect(focused()).toBe('Groceries'));
+    await waitFor(() => expect(focused()).toBe('Groceries'));
   });
 
   it('sends the same save ID when trying again, and a new one for the next category', async () => {
@@ -249,7 +248,7 @@ describe('Managing categories', () => {
       app.type('Name', 'Pets');
     };
     const save = async () => {
-      await vi.waitFor(() => expect(button('Save')!.disabled).toBe(false));
+      await waitFor(() => expect(button('Save')!.disabled).toBe(false));
       app.clickInSheet('Save');
       return app.call(URL);
     };
@@ -273,7 +272,7 @@ describe('Managing categories', () => {
     app.clickInSheet('Save');
     const call = await app.call(`${URL}/c1`);
     app.clickInSheet('Close');
-    await vi.waitFor(() => expect(app.sheet()).toBeNull());
+    await app.sheetCloses();
 
     call.flush(null, UNAVAILABLE);
 
@@ -282,7 +281,7 @@ describe('Managing categories', () => {
 
   it('keeps a removed category on old entries but not for new ones', async () => {
     (await app.call(URL)).flush([GROCERIES, { ...PETS, archived: true }]);
-    (await vi.waitFor(() => app.http.expectOne(({ url }) => url.endsWith('/entries')))).flush({
+    (await waitFor(() => app.http.expectOne(({ url }) => url.endsWith('/entries')))).flush({
       entries: [
         {
           id: 'e1',

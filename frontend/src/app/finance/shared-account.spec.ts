@@ -1,30 +1,13 @@
-import { AppHarness, ME, UNAVAILABLE } from '../../testing/app-harness';
+import { AppHarness, UNAVAILABLE } from '../../testing/app-harness';
+import { BRUNO, category, householdSpace, member } from '../../testing/household-data';
+import { waitFor } from '../../testing/wait-for';
 
-const HOUSEHOLD = {
-  id: 'household-id',
-  type: 'HOUSEHOLD',
-  role: 'OWNER',
-  defaultCurrency: 'EUR',
-  name: 'Home',
-  displayName: 'Ana',
-};
-const ANA = { userId: 'user-id', displayName: 'Ana', role: 'OWNER' };
-const BRUNO = { userId: 'bruno-id', displayName: 'Bruno', role: 'MEMBER' };
+const ANA = member('user-id', 'Ana', 'OWNER');
 const BRUNO_OWNS = [
   { ...ANA, role: 'MEMBER' },
   { ...BRUNO, role: 'OWNER' },
 ];
-const CATEGORIES = [
-  {
-    id: 'home',
-    kind: 'EXPENSE',
-    starterKey: 'HOUSING',
-    name: null,
-    icon: 'DOTS',
-    colour: 'GREY',
-    archived: false,
-  },
-];
+const CATEGORIES = [category('home', 'HOUSING')];
 const URL = '/api/spaces/household-id';
 const RENT = {
   id: 'e1',
@@ -116,36 +99,18 @@ describe('Shared account', () => {
       .click();
   const arrow = () => app.sheet()!.querySelector('.way ion-icon')!.getAttribute('aria-label');
   const setting = () => app.sheet()!.querySelector<HTMLButtonElement>('[role="switch"]');
-  const request = (method: string, url: string) =>
-    vi.waitFor(() => app.http.expectOne({ method, url }));
 
-  /** Reloads at once share an answer, so this answers whatever is waiting. */
-  async function answer(path: string, body: object): Promise<void> {
-    await vi.waitFor(() => {
-      const calls = app.http
-        .match({ method: 'GET', url: URL + path })
-        .filter(({ cancelled }) => !cancelled);
-      expect(calls).not.toEqual([]);
-      calls.forEach((call) => call.flush(body));
-    });
-  }
+  const answer = (path: string, body: object) => app.answer(URL + path, body);
 
   async function start(
     enabled: boolean,
     { role = 'OWNER', people = [ANA, BRUNO], ...data }: Options = {},
   ): Promise<void> {
-    app.oidc.session = { access: 'access-1', refresh: 'refresh-1' };
-    await app.start();
-    (await app.call('/api/me')).flush({
-      ...ME,
-      spaces: [...ME.spaces, { ...HOUSEHOLD, role }],
-    });
-    await app.shows('Personal');
-    app.click('Household');
+    await app.openHousehold(householdSpace(role));
     await answer('/shared-account', { enabled });
     await answer('/members', people);
     await app.answerHousehold(data.entries, CATEGORIES, undefined, data);
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(rows()).toHaveLength((data.entries ?? []).length + (data.transfers ?? []).length),
     );
   }
@@ -173,7 +138,7 @@ describe('Shared account', () => {
     await answer('/positions', positions);
     await answer('/members', people);
     await answer('/shared-account', { enabled });
-    await vi.waitFor(() => expect(picker('From')).not.toBeNull());
+    await waitFor(() => expect(picker('From')).not.toBeNull());
   }
 
   async function openSettings(): Promise<void> {
@@ -193,25 +158,25 @@ describe('Shared account', () => {
   it('is turned on by the owner in the settings', async () => {
     await start(false);
     await openSettings();
-    await vi.waitFor(() => expect(setting()?.getAttribute('aria-checked')).toBe('false'));
+    await waitFor(() => expect(setting()?.getAttribute('aria-checked')).toBe('false'));
     expect(app.text(setting())).toContain('Shared account');
 
     setting()!.click();
-    const save = await request('PUT', `${URL}/shared-account`);
+    const save = await app.request('PUT', `${URL}/shared-account`);
     expect(save.request.body).toEqual({ enabled: true });
     save.flush({ enabled: true });
 
-    await vi.waitFor(() => expect(setting()!.getAttribute('aria-checked')).toBe('true'));
+    await waitFor(() => expect(setting()!.getAttribute('aria-checked')).toBe('true'));
   });
 
   it('stays on while something is left to settle, and says why', async () => {
     await start(true, { positions: [BOTH_OWE_THE_RENT] });
     await openSettings();
     await answer('/shared-account', { enabled: true });
-    await vi.waitFor(() => expect(setting()).not.toBeNull());
+    await waitFor(() => expect(setting()).not.toBeNull());
 
     setting()!.click();
-    (await request('PUT', `${URL}/shared-account`)).flush(
+    (await app.request('PUT', `${URL}/shared-account`)).flush(
       { code: 'finance.shared_account.not_settled' },
       { status: 400, statusText: 'Bad Request' },
     );
@@ -237,11 +202,11 @@ describe('Shared account', () => {
     await openForm(false, BRUNO_OWNS);
     expect(offered('Paid by')).toEqual(['Ana', 'Bruno']);
     app.clickInSheet('Close');
-    await vi.waitFor(() => expect(app.sheet()).toBeNull());
+    await app.sheetCloses();
     await openSheet(false, [toSettle('5.00', '-5.00')], BRUNO_OWNS);
     expect(offered('From')).toEqual(['Ana', 'Bruno']);
     app.clickInSheet('Close');
-    await vi.waitFor(() => expect(app.sheet()).toBeNull());
+    await app.sheetCloses();
     await openSettings();
 
     expect(app.text(document.body)).not.toMatch(/shared account/i);
@@ -254,14 +219,14 @@ describe('Shared account', () => {
     app.clickInSheet('Housing');
     expect(chosen('Paid by')).toBe('Ana');
     choose('Paid by', 'Bruno');
-    await vi.waitFor(() => expect(app.text(app.sheet())).toMatch(/Bruno\s*€5\.01/));
+    await waitFor(() => expect(app.text(app.sheet())).toMatch(/Bruno\s*€5\.01/));
     choose('Paid by', 'Shared account');
 
-    await vi.waitFor(() => expect(chosen('Paid by')).toBe('Shared account'));
+    await waitFor(() => expect(chosen('Paid by')).toBe('Shared account'));
     expect(app.text(app.sheet())).toMatch(/Ana\s*€5\.01/);
     saveButton().click();
 
-    expect((await request('POST', `${URL}/entries`)).request.body).toMatchObject({
+    expect((await app.request('POST', `${URL}/entries`)).request.body).toMatchObject({
       payerId: null,
       paidFromSharedAccount: true,
       split: { method: 'EQUAL', memberIds: ['user-id', 'bruno-id'] },
@@ -286,7 +251,7 @@ describe('Shared account', () => {
     expect(rows()[4]).toContain('Shared account · your share €400.00');
 
     await app.chooseLanguage('pt');
-    await vi.waitFor(() => expect(rows()[0]).toContain('Pôs dinheiro na conta conjunta'));
+    await waitFor(() => expect(rows()[0]).toContain('Pôs dinheiro na conta conjunta'));
   });
 
   it.each([
@@ -304,7 +269,7 @@ describe('Shared account', () => {
   ])('leaves to settle "%s"', async (expected, positions) => {
     await start(true, { positions: [positions] });
 
-    await vi.waitFor(() => expect(header()).toBe(expected));
+    await waitFor(() => expect(header()).toBe(expected));
   });
 
   it('is filled with the suggested transfer, and says what is left', async () => {
@@ -319,15 +284,15 @@ describe('Shared account', () => {
     expect(chosen('To')).toBe('Shared account');
     expect(arrow()).toBe('to');
     choose('To', 'Bruno');
-    await vi.waitFor(() => expect(arrow()).toBe('pays'));
+    await waitFor(() => expect(arrow()).toBe('pays'));
     choose('To', 'Shared account');
-    await vi.waitFor(() => expect(arrow()).toBe('to'));
+    await waitFor(() => expect(arrow()).toBe('to'));
     expect(after()).toContain('Bruno still needs to add to the shared account €400.00');
     app.type('Amount', '300');
-    await vi.waitFor(() => expect(after()).toContain('Ana and Bruno still need to add'));
+    await waitFor(() => expect(after()).toContain('Ana and Bruno still need to add'));
     saveButton().click();
 
-    expect((await request('POST', `${URL}/transfers`)).request.body).toMatchObject({
+    expect((await app.request('POST', `${URL}/transfers`)).request.body).toMatchObject({
       ...sides('user-id', null),
       amount: '300',
     });
@@ -338,16 +303,16 @@ describe('Shared account', () => {
     await openSheet(true, []);
     expect(offered('From')).toEqual(['Ana', 'Bruno', 'Shared account']);
     choose('To', 'Shared account');
-    await vi.waitFor(() => expect(chosen('To')).toBe('Shared account'));
+    await waitFor(() => expect(chosen('To')).toBe('Shared account'));
     choose('From', 'Shared account');
 
-    await vi.waitFor(() => expect(chosen('To')).toBe('Ana'));
+    await waitFor(() => expect(chosen('To')).toBe('Ana'));
     expect(offered('To')).toEqual(['Ana', 'Bruno']);
     app.type('Amount', '20');
-    await vi.waitFor(() => expect(after()).toContain('You still need to add'));
+    await waitFor(() => expect(after()).toContain('You still need to add'));
     saveButton().click();
 
-    expect((await request('POST', `${URL}/transfers`)).request.body).toMatchObject(
+    expect((await app.request('POST', `${URL}/transfers`)).request.body).toMatchObject(
       sides(null, 'user-id'),
     );
   });
@@ -358,22 +323,22 @@ describe('Shared account', () => {
     await app.sheetShows('Household expense');
     await answer('/members', [ANA, BRUNO]);
     await answer('/shared-account', { enabled: false });
-    await vi.waitFor(() => expect(chosen('Paid by')).toBe('Shared account'));
-    await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+    await waitFor(() => expect(chosen('Paid by')).toBe('Shared account'));
+    await waitFor(() => expect(saveButton().disabled).toBe(false));
     saveButton().click();
-    (await request('PUT', `${URL}/entries/e1`)).flush(
+    (await app.request('PUT', `${URL}/entries/e1`)).flush(
       { code: 'finance.shared_account.off' },
       { status: 400, statusText: 'Bad Request' },
     );
     await app.sheetShows('The owner has to turn it on again in the settings.');
     app.clickInSheet('Close');
-    await vi.waitFor(() => expect(app.sheet()).toBeNull());
+    await app.sheetCloses();
 
     app.page.querySelector<HTMLElement>('pl-transfer-row button')!.click();
     await app.sheetShows('Transfer');
     await answer('/members', [ANA, BRUNO]);
     await answer('/shared-account', { enabled: false });
-    await vi.waitFor(() => expect(chosen('To')).toBe('Shared account'));
+    await waitFor(() => expect(chosen('To')).toBe('Shared account'));
   });
 
   it('can be loaded again after a failure, which does not mention it', async () => {
@@ -382,23 +347,23 @@ describe('Shared account', () => {
     await app.sheetShows('Settle up');
     await answer('/positions', []);
     await answer('/members', [ANA, BRUNO]);
-    (await request('GET', `${URL}/shared-account`)).flush(null, UNAVAILABLE);
+    (await app.request('GET', `${URL}/shared-account`)).flush(null, UNAVAILABLE);
     await app.sheetShows('We could not load some household settings.');
     expect(app.text(document.body)).not.toMatch(/shared account/i);
     app.clickInSheet('Close');
-    await vi.waitFor(() => expect(app.sheet()).toBeNull());
+    await app.sheetCloses();
 
     app.click('Expense');
     await app.sheetShows('Household expense');
     await answer('/members', [ANA, BRUNO]);
-    (await request('GET', `${URL}/shared-account`)).flush(null, UNAVAILABLE);
+    (await app.request('GET', `${URL}/shared-account`)).flush(null, UNAVAILABLE);
     await app.sheetShows('We could not load some household settings.');
     expect(app.text(document.body)).not.toMatch(/shared account/i);
     app.clickInSheet('Close');
-    await vi.waitFor(() => expect(app.sheet()).toBeNull());
+    await app.sheetCloses();
 
     await openSettings();
-    (await request('GET', `${URL}/shared-account`)).flush(null, UNAVAILABLE);
+    (await app.request('GET', `${URL}/shared-account`)).flush(null, UNAVAILABLE);
     await app.sheetShows('We could not load some household settings.');
     expect(app.text(document.body)).not.toMatch(/shared account/i);
     app.clickInSheet('Try again');
@@ -414,6 +379,6 @@ describe('Shared account', () => {
     await answer('/members', [ANA]);
     await answer('/shared-account', { enabled: true });
 
-    await vi.waitFor(() => expect(chosen('To')).toBe('Shared account'));
+    await waitFor(() => expect(chosen('To')).toBe('Shared account'));
   });
 });

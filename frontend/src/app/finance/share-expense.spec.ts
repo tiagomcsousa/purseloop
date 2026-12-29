@@ -1,23 +1,9 @@
-import { AppHarness, ME, UNAVAILABLE } from '../../testing/app-harness';
+import { AppHarness, ME, meWith, UNAVAILABLE } from '../../testing/app-harness';
+import { BRUNO, category, householdSpace, member, page } from '../../testing/household-data';
+import { waitFor } from '../../testing/wait-for';
 
-const HOUSEHOLD = {
-  id: 'household-id',
-  type: 'HOUSEHOLD',
-  role: 'OWNER',
-  defaultCurrency: 'EUR',
-  name: 'Home',
-  displayName: 'Ana',
-};
-const MEMBERS = [
-  { userId: 'user-id', displayName: 'Ana', role: 'OWNER' },
-  { userId: 'bruno-id', displayName: 'Bruno', role: 'MEMBER' },
-];
-const category = (
-  id: string,
-  starterKey: string | null,
-  name: string | null = null,
-  kind = 'EXPENSE',
-) => ({ id, kind, starterKey, name, icon: 'DOTS', colour: 'GREY', archived: false });
+const HOUSEHOLD = householdSpace('OWNER');
+const MEMBERS = [member('user-id', 'Ana', 'OWNER'), BRUNO];
 const CATEGORIES = [
   category('food', 'GROCERIES', 'My groceries'),
   category('dog', null, 'pets'),
@@ -79,13 +65,6 @@ const SHARE = {
   counterparty: 'Mercado Azul',
   description: 'Dinner',
 };
-const page = (changes: object = {}) => ({
-  entries: [],
-  transfers: [],
-  shares: [],
-  nextCursor: null,
-  ...changes,
-});
 const spent = (amount: string) => ({
   totals: [{ currency: 'EUR', spent: amount, earned: '0.00' }],
   categories: [
@@ -109,22 +88,11 @@ describe('Sharing an expense with the household', () => {
       .find((button) => app.text(button).includes(name))!
       .click();
   const pick = (name: string) => choose('pl-category-picker', name);
-  const request = (method: string, url: string) =>
-    vi.waitFor(() => app.http.expectOne({ method, url }));
 
-  /** Every open call for it: some are sent when the app starts, and again when the form needs the latest. */
-  const answer = (path: string, body: object) =>
-    vi.waitFor(() => {
-      const calls = app.http.match(`${SHARED}${path}`).filter(({ cancelled }) => !cancelled);
-      expect(calls).not.toEqual([]);
-      calls.forEach((call) => call.flush(body));
-    });
+  const answer = (path: string, body: object) => app.answer(SHARED + path, body);
 
   async function start({ isMember = true, entries = [ENTRY] as object[] } = {}): Promise<void> {
-    app.oidc.session = { access: 'access-1', refresh: 'refresh-1' };
-    await app.start();
-    const spaces = isMember ? [...ME.spaces, HOUSEHOLD] : ME.spaces;
-    (await app.call('/api/me')).flush({ ...ME, spaces });
+    await app.signIn(isMember ? meWith(HOUSEHOLD) : ME);
     (await app.call(`${PERSONAL}/categories`)).flush(CATEGORIES);
     (await app.call(`${PERSONAL}/entries?period=2026-12`)).flush(page({ entries }));
     (await app.call(`${PERSONAL}/summary?period=2026-12`)).flush(spent('20.00'));
@@ -137,7 +105,7 @@ describe('Sharing an expense with the household', () => {
   }
 
   async function openEntry(): Promise<void> {
-    await vi.waitFor(() => expect(app.page.querySelector('pl-entry-row button')).not.toBeNull());
+    await waitFor(() => expect(app.page.querySelector('pl-entry-row button')).not.toBeNull());
     app.page.querySelector<HTMLElement>('pl-entry-row button')!.click();
     await app.sheetShows('My groceries');
   }
@@ -158,7 +126,7 @@ describe('Sharing an expense with the household', () => {
   }
 
   async function save(): Promise<void> {
-    await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+    await waitFor(() => expect(saveButton().disabled).toBe(false));
     saveButton().click();
   }
 
@@ -188,12 +156,12 @@ describe('Sharing an expense with the household', () => {
 
     app.clickInSheet('Income');
 
-    await vi.waitFor(() => expect(sharing()).toBeNull());
+    await waitFor(() => expect(sharing()).toBeNull());
     expect(app.text(app.sheet())).not.toContain('Paid by');
     pick('Salary');
     app.type('Amount', '5');
     await save();
-    const add = await request('POST', `${PERSONAL}/entries`);
+    const add = await app.request('POST', `${PERSONAL}/entries`);
     expect(add.request.body.split).toBeUndefined();
   });
 
@@ -212,7 +180,7 @@ describe('Sharing an expense with the household', () => {
     expect(app.text(saveButton())).toContain('Share €20.00');
     await save();
 
-    const add = await request('POST', `${SHARED}/entries`);
+    const add = await app.request('POST', `${SHARED}/entries`);
     expect(add.request.body).toEqual({
       saveId: expect.any(String),
       kind: 'EXPENSE',
@@ -244,7 +212,7 @@ describe('Sharing an expense with the household', () => {
     expect(pressed('pl-category-picker')).toEqual(['Food at home']);
     await save();
 
-    const move = await request('POST', `${SHARED}/entries`);
+    const move = await app.request('POST', `${SHARED}/entries`);
     expect(move.request.body).toMatchObject({
       personalEntryId: 'e1',
       amount: '20.00',
@@ -258,7 +226,7 @@ describe('Sharing an expense with the household', () => {
     (await app.call(`${PERSONAL}/entries?period=2026-12`)).flush(page({ shares: [SHARE] }));
     (await app.call(`${PERSONAL}/summary?period=2026-12`)).flush(spent('12.00'));
     await app.shows('Spent €12.00');
-    await vi.waitFor(() => expect(app.page.querySelector('pl-share-row')).not.toBeNull());
+    await waitFor(() => expect(app.page.querySelector('pl-share-row')).not.toBeNull());
     expect(app.page.querySelector('pl-entry-row')).toBeNull();
   });
 
@@ -267,14 +235,14 @@ describe('Sharing an expense with the household', () => {
     await openEntry();
     await turnOn();
     await save();
-    const first = await request('POST', `${SHARED}/entries`);
+    const first = await app.request('POST', `${SHARED}/entries`);
     first.flush(null, UNAVAILABLE);
     await app.sheetShows('We could not save it.');
     expect(sharing()!.getAttribute('aria-checked')).toBe('true');
 
     await save();
 
-    const second = await request('POST', `${SHARED}/entries`);
+    const second = await app.request('POST', `${SHARED}/entries`);
     expect(second.request.body).toEqual(first.request.body);
   });
 
@@ -284,14 +252,14 @@ describe('Sharing an expense with the household', () => {
     app.type('Amount', '20');
     pick('My groceries');
     await save();
-    (await request('POST', `${PERSONAL}/entries`)).flush(null, UNAVAILABLE);
+    (await app.request('POST', `${PERSONAL}/entries`)).flush(null, UNAVAILABLE);
     await app.sheetShows('We could not save it.');
 
     expect(sharing()!.getAttribute('aria-disabled')).toBe('true');
     sharing()!.click();
     await save();
 
-    await request('POST', `${PERSONAL}/entries`);
+    await app.request('POST', `${PERSONAL}/entries`);
   });
 
   it('does not turn a shared expense into an income when the answer is lost', async () => {
@@ -301,14 +269,14 @@ describe('Sharing an expense with the household', () => {
     pick('My groceries');
     await turnOn();
     await save();
-    (await request('POST', `${SHARED}/entries`)).flush(null, UNAVAILABLE);
+    (await app.request('POST', `${SHARED}/entries`)).flush(null, UNAVAILABLE);
     await app.sheetShows('We could not save it.');
 
     app.clickInSheet('Income');
     sharing()!.click();
     await save();
 
-    await request('POST', `${SHARED}/entries`);
+    await app.request('POST', `${SHARED}/entries`);
   });
 
   it('can be turned off again after the household refused it', async () => {
@@ -318,7 +286,7 @@ describe('Sharing an expense with the household', () => {
     pick('My groceries');
     await turnOn();
     await save();
-    (await request('POST', `${SHARED}/entries`)).flush(
+    (await app.request('POST', `${SHARED}/entries`)).flush(
       { code: 'finance.entry.split_not_member' },
       { status: 400, statusText: 'Bad Request' },
     );
@@ -326,10 +294,10 @@ describe('Sharing an expense with the household', () => {
 
     sharing()!.click();
 
-    await vi.waitFor(() => expect(app.text(app.sheet())).not.toContain('Paid by'));
+    await waitFor(() => expect(app.text(app.sheet())).not.toContain('Paid by'));
     expect(pressed('pl-category-picker')).toEqual(['My groceries']);
     await save();
-    const add = await request('POST', `${PERSONAL}/entries`);
+    const add = await app.request('POST', `${PERSONAL}/entries`);
     expect(add.request.body.categoryId).toBe('food');
     expect(add.request.body.payerId).toBeUndefined();
   });
@@ -342,7 +310,7 @@ describe('Sharing an expense with the household', () => {
     pick('Bills');
     await save();
 
-    const move = await request('POST', `${SHARED}/entries`);
+    const move = await app.request('POST', `${SHARED}/entries`);
     expect(move.request.body).toMatchObject({
       categoryId: 'shared-bills',
       payerId: 'bruno-id',
@@ -365,7 +333,7 @@ describe('Sharing an expense with the household', () => {
       { kind: 'EXPENSE', name: 'Mercado Azul', categoryId: 'shared-pets' },
     ]);
 
-    await vi.waitFor(() => expect(pressed('pl-category-picker')).toEqual(['Pets Suggested']));
+    await waitFor(() => expect(pressed('pl-category-picker')).toEqual(['Pets Suggested']));
   });
 
   it('waits for a category when the household has none that matches', async () => {
@@ -377,7 +345,7 @@ describe('Sharing an expense with the household', () => {
     expect(saveButton().disabled).toBe(true);
     pick('Bills');
     await save();
-    const move = await request('POST', `${SHARED}/entries`);
+    const move = await app.request('POST', `${SHARED}/entries`);
     expect(move.request.body.categoryId).toBe('shared-bills');
   });
 
@@ -394,7 +362,7 @@ describe('Sharing an expense with the household', () => {
   it('is explained in Portuguese', async () => {
     await start();
     await app.chooseLanguage('pt');
-    await vi.waitFor(() => expect(document.documentElement.lang).toBe('pt-PT'));
+    await waitFor(() => expect(document.documentElement.lang).toBe('pt-PT'));
     await openEntry();
 
     expect(app.text(sharing()!)).toContain('Partilhar com a casa');

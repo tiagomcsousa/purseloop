@@ -1,4 +1,5 @@
 import { AppHarness, UNAVAILABLE } from '../../testing/app-harness';
+import { waitFor } from '../../testing/wait-for';
 import { csvLines, excelRows, SavedFiles } from '../../testing/saved-files';
 
 const category = (id: string, kind: string, starterKey: string) => ({
@@ -68,12 +69,12 @@ describe('Export', () => {
   let saved: File[];
 
   const card = () => app.text(app.sheet()!.querySelector('.file'));
-  const cardShows = (expected: string) => vi.waitFor(() => expect(card()).toContain(expected));
+  const cardShows = (expected: string) => waitFor(() => expect(card()).toContain(expected));
   const main = () => app.sheet()!.querySelector<HTMLButtonElement>('.main')!;
   const save = async () => {
-    await vi.waitFor(() => expect(main().disabled).toBe(false));
+    await waitFor(() => expect(main().disabled).toBe(false));
     main().click();
-    await vi.waitFor(() => expect(saved).toHaveLength(1));
+    await waitFor(() => expect(saved).toHaveLength(1));
     return saved[0];
   };
 
@@ -88,7 +89,8 @@ describe('Export', () => {
 
   async function open(label = 'Export'): Promise<void> {
     app.click(label);
-    await vi.waitFor(() => expect(app.sheet()?.querySelector('.main')).toBeTruthy());
+    await waitFor(() => expect(app.sheet()?.querySelector('.main')).toBeTruthy());
+    await app.sheetOpens();
   }
 
   beforeEach(async () => {
@@ -105,12 +107,12 @@ describe('Export', () => {
   });
 
   afterEach(() => {
-    app.http.verify();
     app.cleanUp();
     Reflect.deleteProperty(navigator, 'canShare');
     Reflect.deleteProperty(navigator, 'share');
     vi.restoreAllMocks();
     vi.useRealTimers();
+    app.http.verify();
   });
 
   it('starts with the month on screen and says what the file will have', async () => {
@@ -139,7 +141,7 @@ describe('Export', () => {
       ['46357', 'Income', 'Salary', '', '', '1950.00', 'EUR'],
     ]);
     await app.toasts('Saved as purseloop-2026-12.xlsx');
-    await vi.waitFor(() => expect(app.sheet()).toBeNull());
+    await app.sheetCloses();
   });
 
   it('saves a CSV file in the language of the app, where no text can run as a formula', async () => {
@@ -326,7 +328,7 @@ describe('Export', () => {
       );
       await open();
       await answer('period=2026-12&size=500', DECEMBER);
-      await vi.waitFor(() => expect(main().disabled).toBe(false));
+      await waitFor(() => expect(main().disabled).toBe(false));
     });
 
     it('opens the share menu', async () => {
@@ -334,7 +336,7 @@ describe('Export', () => {
 
       main().click();
 
-      await vi.waitFor(() => expect(app.sheet()).toBeNull());
+      await app.sheetCloses();
       expect(share.mock.calls[0][0].files[0].name).toBe('purseloop-2026-12.xlsx');
       expect(saved).toEqual([]);
     });
@@ -344,7 +346,7 @@ describe('Export', () => {
 
       main().click();
 
-      await vi.waitFor(() => expect(share).toHaveBeenCalled());
+      await waitFor(() => expect(share).toHaveBeenCalled());
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(app.sheet()).not.toBeNull();
       expect(saved).toEqual([]);

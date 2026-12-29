@@ -1,19 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { AppHarness, ME, UNAVAILABLE } from '../../testing/app-harness';
+import { AppHarness, ME, meWith, UNAVAILABLE } from '../../testing/app-harness';
+import { householdSpace, member } from '../../testing/household-data';
 
 const LINK = '/invitation#the-secret';
-const HOUSEHOLD = {
-  id: 'household-id',
-  type: 'HOUSEHOLD',
-  role: 'MEMBER',
-  defaultCurrency: 'EUR',
-  name: 'Home',
-  displayName: 'Ana Test',
-};
-const MEMBERS = [
-  { userId: 'bruno-id', displayName: 'Bruno', role: 'OWNER' },
-  { userId: 'user-id', displayName: 'Ana Test', role: 'MEMBER' },
-];
+const HOUSEHOLD = householdSpace('MEMBER', { displayName: 'Ana Test' });
+const MEMBERS = [member('bruno-id', 'Bruno', 'OWNER'), member('user-id', 'Ana Test')];
 const refusal = (code: string, status: number): [object, object] => [
   { code: `identity.invitation.${code}` },
   { status, statusText: 'Refused' },
@@ -27,9 +18,7 @@ describe('An invitation', () => {
   const nameField = () => app.page.querySelector<HTMLInputElement>('[aria-label="Your name"]')!;
 
   async function open(link = LINK): Promise<void> {
-    app.oidc.session = { access: 'access-1', refresh: 'refresh-1' };
-    await app.start(link);
-    (await app.call('/api/me')).flush(ME);
+    await app.signIn(ME, link);
   }
 
   async function openAndSee(): Promise<void> {
@@ -91,9 +80,7 @@ describe('An invitation', () => {
     TestBed.resetTestingModule();
 
     // The provider sends the browser back to the start page.
-    app.oidc.session = { access: 'access-1', refresh: 'refresh-1' };
-    await app.start('/');
-    (await app.call('/api/me')).flush(ME);
+    await app.signIn(ME);
 
     expect((await preview()).request.body).toEqual({ secret: 'the-secret' });
     expect(app.address()).toBe('/invitation');
@@ -130,9 +117,7 @@ describe('An invitation', () => {
   });
 
   it('leads a member of the same household there', async () => {
-    app.oidc.session = { access: 'access-1', refresh: 'refresh-1' };
-    await app.start(LINK);
-    (await app.call('/api/me')).flush({ ...ME, spaces: [...ME.spaces, HOUSEHOLD] });
+    await app.signIn(meWith(HOUSEHOLD), LINK);
 
     (await preview()).flush(...refusal('already_member', 409));
 

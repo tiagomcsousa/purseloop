@@ -1,5 +1,6 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { AppHarness, UNAVAILABLE } from '../../testing/app-harness';
+import { waitFor } from '../../testing/wait-for';
 
 const CATEGORIES = [
   { id: 'c1', kind: 'EXPENSE', starterKey: 'GROCERIES', icon: 'CART', colour: 'AQUA' },
@@ -35,7 +36,7 @@ describe('Entries', () => {
   });
   const saves = (http: HttpTestingController) =>
     http.match(({ method, url }) => method === 'POST' && url === ENTRIES);
-  const save = () => vi.waitFor(() => app.http.expectOne({ method: 'POST', url: ENTRIES }));
+  const save = () => app.request('POST', ENTRIES);
   const days = () =>
     Array.from(app.page.querySelectorAll('pl-entry-list section'), (section) => ({
       day: app.text(section.querySelector('h3')).trim(),
@@ -114,7 +115,6 @@ describe('Entries', () => {
 
       await app.chooseLanguage('pt');
 
-      // Dates change at once, but the texts only when their translation is loaded.
       await app.shows('Supermercado');
       expect(app.text()).toContain('dezembro de 2026');
       expect(days()).toEqual([
@@ -204,7 +204,7 @@ describe('Entries', () => {
       app.type('Amount', '12,5');
       app.type('Where', ' Mercado Azul ');
       app.type('Note', 'Weekly shopping');
-      await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+      await waitFor(() => expect(saveButton().disabled).toBe(false));
       saveButton().click();
 
       const call = await save();
@@ -223,7 +223,7 @@ describe('Entries', () => {
       (await list('2026-12')).flush(page([SHOP]));
       await app.shows('Mercado Azul');
       await app.toasts('Expense added');
-      await vi.waitFor(() => expect(app.sheet()).toBeNull());
+      await app.sheetCloses();
     });
 
     it('adds an income with its own categories', async () => {
@@ -237,7 +237,7 @@ describe('Entries', () => {
       await app.sheetShows('Too many decimals for this currency.');
       app.type('Amount', '1500.00');
       app.type('From', 'Work');
-      await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+      await waitFor(() => expect(saveButton().disabled).toBe(false));
       saveButton().click();
 
       const { body } = (await save()).request;
@@ -256,7 +256,7 @@ describe('Entries', () => {
       app.clickInSheet('Groceries');
 
       app.type('Amount', typed);
-      await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+      await waitFor(() => expect(saveButton().disabled).toBe(false));
       saveButton().click();
 
       expect((await save()).request.body).toMatchObject({ amount: sent });
@@ -284,7 +284,7 @@ describe('Entries', () => {
       await openForm();
       app.clickInSheet('Groceries');
       app.type('Amount', '500,5');
-      await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+      await waitFor(() => expect(saveButton().disabled).toBe(false));
 
       app.type('Currency', 'JPY');
 
@@ -298,7 +298,7 @@ describe('Entries', () => {
       app.clickInSheet('Groceries');
       app.type('Amount', '10');
       await app.chooseDate('2027-02-03');
-      await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+      await waitFor(() => expect(saveButton().disabled).toBe(false));
       saveButton().click();
 
       const call = await save();
@@ -313,7 +313,7 @@ describe('Entries', () => {
       const chosen = () => days().querySelector('[aria-pressed="true"]')?.textContent?.trim();
       const calendar = () => app.sheet()!.querySelector<HTMLElement>('pl-day-calendar');
       const focused = (label: string) =>
-        vi.waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe(label));
+        waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe(label));
       const press = (key: string, shiftKey = false) =>
         document.activeElement!.dispatchEvent(
           new KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true }),
@@ -331,13 +331,13 @@ describe('Entries', () => {
         expect(chosen()).toBe('Today');
 
         app.click('Yesterday', days());
-        await vi.waitFor(() => expect(chosen()).toBe('Yesterday'));
+        await waitFor(() => expect(chosen()).toBe('Yesterday'));
 
         await app.chooseDate('2026-12-12');
-        await vi.waitFor(() => expect(chosen()).toBe('Dec 12'));
+        await waitFor(() => expect(chosen()).toBe('Dec 12'));
 
         await app.chooseDate('2025-12-12');
-        await vi.waitFor(() => expect(chosen()).toBe('Dec 12, 2025'));
+        await waitFor(() => expect(chosen()).toBe('Dec 12, 2025'));
       });
 
       it('moves between days, weeks, months and years with the keyboard', async () => {
@@ -361,7 +361,7 @@ describe('Entries', () => {
 
         (document.activeElement as HTMLElement).click();
 
-        await vi.waitFor(() => expect(chosen()).toBe('Dec 20, 2025'));
+        await waitFor(() => expect(chosen()).toBe('Dec 20, 2025'));
         await focused('Other day, Dec 20, 2025');
       });
 
@@ -373,7 +373,7 @@ describe('Entries', () => {
 
         press('Escape');
 
-        await vi.waitFor(() => expect(calendar()).toBeNull());
+        await waitFor(() => expect(calendar()).toBeNull());
         expect(app.sheet()).not.toBeNull();
         expect(chosen()).toBe('Today');
         await focused('Other day');
@@ -384,7 +384,7 @@ describe('Entries', () => {
         await focused('Sunday, December 20 2026');
         await app.chooseLanguage('pt');
 
-        await vi.waitFor(() => expect(app.text(calendar())).toContain('dezembro de 2026'));
+        await waitFor(() => expect(app.text(calendar())).toContain('dezembro de 2026'));
         const headers = calendar()!.querySelectorAll('[role="columnheader"]');
         expect(headers[0].getAttribute('aria-label')).toBe('segunda-feira');
         expect(headers[6].getAttribute('aria-label')).toBe('domingo');
@@ -396,7 +396,7 @@ describe('Entries', () => {
       await openForm();
       app.clickInSheet('Groceries');
       app.type('Amount', '10');
-      await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+      await waitFor(() => expect(saveButton().disabled).toBe(false));
 
       app.clickInSheet('Income');
       await app.sheetShows('Salary');
@@ -415,14 +415,14 @@ describe('Entries', () => {
       await openForm();
       app.clickInSheet('Groceries');
       app.type('Amount', '10');
-      await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+      await waitFor(() => expect(saveButton().disabled).toBe(false));
 
       const form = app.sheet()!.querySelector('form')!;
       form.dispatchEvent(new Event('submit', { cancelable: true }));
       form.dispatchEvent(new Event('submit', { cancelable: true }));
 
       expect(saves(app.http)).toHaveLength(1);
-      await vi.waitFor(() => expect(saveButton().disabled).toBe(true));
+      await waitFor(() => expect(saveButton().disabled).toBe(true));
     });
 
     describe('while the list is loading', () => {
@@ -430,7 +430,7 @@ describe('Entries', () => {
         await openForm();
         app.type('Amount', '5');
         app.clickInSheet('Groceries');
-        await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+        await waitFor(() => expect(saveButton().disabled).toBe(false));
         saveButton().click();
         return save();
       };
@@ -440,7 +440,7 @@ describe('Entries', () => {
         await start();
         const saving = await saveEntry();
         app.clickInSheet('Close');
-        await vi.waitFor(() => expect(app.sheet()).toBeNull());
+        await app.sheetCloses();
         await app.choosePeriod('November 2026');
         const readBeforeTheSave = await list('2026-11');
 
@@ -456,10 +456,10 @@ describe('Entries', () => {
         await start();
         (await saveEntry()).flush(...saved(SHOP));
         const readBeforeTheSecondSave = await list('2026-12');
-        await vi.waitFor(() => expect(app.sheet()).toBeNull());
+        await app.sheetCloses();
 
         (await saveEntry()).flush(...saved({ ...SHOP, id: 'e2', counterparty: 'Café Sol' }));
-        await vi.waitFor(() => expect(app.sheet()).toBeNull());
+        await app.sheetCloses();
         readBeforeTheSecondSave.flush(page([SHOP]));
 
         (await list('2026-12')).flush(
@@ -472,7 +472,7 @@ describe('Entries', () => {
     it('sends the same save ID when trying again, and a new one for the next entry', async () => {
       await start();
       const saveId = async () => {
-        await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+        await waitFor(() => expect(saveButton().disabled).toBe(false));
         saveButton().click();
         const call = await save();
         return { call, id: call.request.body.saveId as string };
@@ -493,7 +493,7 @@ describe('Entries', () => {
       expect(retried.call.request.body.amount).toBe('15');
       retried.call.flush({ ...SHOP, amount: '15.00' });
       (await list('2026-12')).flush(page([{ ...SHOP, amount: '15.00' }]));
-      await vi.waitFor(() => expect(app.sheet()).toBeNull());
+      await app.sheetCloses();
 
       await fill();
       expect((await saveId()).id).not.toBe(lost.id);
@@ -505,7 +505,7 @@ describe('Entries', () => {
       app.clickInSheet('Groceries');
       app.type('Amount', '10');
       app.type('Where', 'Mercado Azul');
-      await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+      await waitFor(() => expect(saveButton().disabled).toBe(false));
       saveButton().click();
       (await save()).flush(null, UNAVAILABLE);
 
@@ -513,7 +513,7 @@ describe('Entries', () => {
       expect(app.field('Amount').value).toBe('10');
       expect(app.field('Where').value).toBe('Mercado Azul');
 
-      await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+      await waitFor(() => expect(saveButton().disabled).toBe(false));
       saveButton().click();
       (await save()).flush(
         { code: 'finance.category.not_found' },
@@ -527,7 +527,7 @@ describe('Entries', () => {
       expect(app.page.querySelector('[aria-label="Add entry"]')).toBeNull();
 
       app.scrollPast('.actions');
-      await vi.waitFor(() =>
+      await waitFor(() =>
         expect(app.page.querySelector('[aria-label="Add entry"]')).not.toBeNull(),
       );
       await openForm('Add entry');
