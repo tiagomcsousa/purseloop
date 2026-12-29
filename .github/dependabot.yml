@@ -44,3 +44,7 @@ updates:
     groups:
       docker:
         patterns: ["*"]
+    # Aurora DSQL is PostgreSQL 16 compatible, and a newer major cannot read the local data.
+    ignore:
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
