@@ -10,7 +10,7 @@ name: purseloop
 services:
   postgres:
     # Same major version as the Testcontainers tests. Aurora DSQL is PostgreSQL 16 compatible.
-    image: postgres:16
+    image: postgres:19
     environment:
       POSTGRES_DB: purseloop
       POSTGRES_USER: purseloop
@@ -26,7 +26,7 @@ services:
       retries: 30
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8.3
+    image: quay.io/keycloak/keycloak:26.8.4-2
     # start-dev: HTTP, embedded database. No volume on purpose: every new
     # container imports the committed realm, so the local identity provider
     # always matches docker/keycloak/purseloop-realm.json.
