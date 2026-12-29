@@ -10,7 +10,7 @@ Purseloop is a personal finance and household management app: an Angular + Ionic
 - **One pull request per step**, on a short-lived branch, squash-merged (ADR-0002).
 - **Conventional Commits** with module scopes, for example `feat(finance): add income entry`.
 - **Domain-driven design** (ADR-0012). Each module is a bounded context with its own model. Use the terms in [GLOSSARY.md](GLOSSARY.md) in code, docs and the API. Use aggregates and value objects where there are real rules, and keep simple CRUD simple. Aggregates refer to each other by ID, and other modules use only a module's public API.
-- **Few comments:** only the why, when the code cannot show it. Read [CODING_STANDARDS.md](CODING_STANDARDS.md) before a review.
+- **Coding standards:** read [CODING_STANDARDS.md](CODING_STANDARDS.md) before a review.
 - **Everything in English:** code, comments, docs and commit messages. The product UI is PT and EN.
 - **Look at every UI change.** Run `npm run screenshots` in `frontend/` and look at the pictures before opening the pull request. Add each new screen to it.
 - **Keep the docs current.** Each step's pull request also updates the docs it affects: the module's README, the root README, and the step's ✅ in the phase plan. Before opening it, search all Markdown files, including this one, for statements the change made outdated. When a phase starts or ends, also update the status in the root README and the current phase above.

@@ -22,6 +22,7 @@ What a review checks, because no tool can. The build already checks formatting, 
 
 - Amounts and calendar dates stay text ([frontend README](frontend/README.md#finance)).
 - Every control has a name for screen readers and works with the keyboard.
+- Some household data would be saved wrongly without an error if it is old: the members in a split, the usual split a form starts from, or a suggested transfer. A form loads such data again when it first needs it, and cannot save until the answer arrives. The old value stays available meanwhile, so having a value is not enough. For the record being edited, the last change wins.
 
 ## Tests
 
