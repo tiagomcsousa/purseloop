@@ -19,6 +19,13 @@ updates:
         patterns: ["@angular/*", "@ionic/*", "angular-eslint"]
       npm:
         patterns: ["*"]
+    # @angular/build accepts a single TypeScript minor, and @types/node must match the major in
+    # .nvmrc. Bump these by hand, with the Angular or Node update that needs them.
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
