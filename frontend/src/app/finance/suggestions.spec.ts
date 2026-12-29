@@ -1,4 +1,5 @@
 import { AppHarness, UNAVAILABLE } from '../../testing/app-harness';
+import { waitFor } from '../../testing/wait-for';
 
 const category = (id: string, kind: string, starterKey: string, archived = false) => ({
   id,
@@ -47,7 +48,7 @@ describe('Category suggestions', () => {
     );
   const chosen = () =>
     app.text(app.sheet()!.querySelector('pl-category-picker [aria-pressed="true"]')).trim();
-  const chooses = (expected: string) => vi.waitFor(() => expect(chosen()).toBe(expected));
+  const chooses = (expected: string) => waitFor(() => expect(chosen()).toBe(expected));
   const announced = () => app.text(app.sheet()!.querySelector('[role="status"]')).trim();
 
   async function openForm(button = 'Expense'): Promise<void> {
@@ -128,7 +129,7 @@ describe('Category suggestions', () => {
 
     typeName('Uber');
 
-    await vi.waitFor(() => expect(input().value).toBe('Uber'));
+    await waitFor(() => expect(input().value).toBe('Uber'));
     await chooses('Groceries');
     expect(announced()).toBe('');
   });
@@ -152,7 +153,7 @@ describe('Category suggestions', () => {
     await chooses('Transport');
     typeName('Uber Eats');
 
-    await vi.waitFor(() => expect(input().value).toBe('Uber Eats'));
+    await waitFor(() => expect(input().value).toBe('Uber Eats'));
     await chooses('Transport');
   });
 
@@ -172,7 +173,7 @@ describe('Category suggestions', () => {
 
     typeName('Uber');
 
-    await vi.waitFor(() => expect(scroll).toHaveBeenCalled());
+    await waitFor(() => expect(scroll).toHaveBeenCalled());
     expect(app.text(scroll.mock.contexts[0] as HTMLElement)).toContain('Transport');
   });
 
@@ -180,23 +181,23 @@ describe('Category suggestions', () => {
     await openFormWithHistory();
 
     typeName('ca');
-    await vi.waitFor(() => expect(names()).toEqual(['Café Central', 'Casa da Marta']));
+    await waitFor(() => expect(names()).toEqual(['Café Central', 'Casa da Marta']));
     typeName('marta');
-    await vi.waitFor(() => expect(names()).toEqual(['Casa da Marta']));
+    await waitFor(() => expect(names()).toEqual(['Casa da Marta']));
 
     app.clickInSheet('Income');
     typeName('marta');
-    await vi.waitFor(() => expect(names()).toEqual([]));
+    await waitFor(() => expect(names()).toEqual([]));
   });
 
   it('fills in a name that is tapped', async () => {
     await openFormWithHistory();
     typeName('ca');
-    await vi.waitFor(() => expect(names()).toHaveLength(2));
+    await waitFor(() => expect(names()).toHaveLength(2));
 
     app.sheet()!.querySelector<HTMLElement>('[role="option"]')!.click();
 
-    await vi.waitFor(() => expect(input().value).toBe('Café Central'));
+    await waitFor(() => expect(input().value).toBe('Café Central'));
     await chooses('Health Suggested');
     expect(names()).toEqual([]);
   });
@@ -206,21 +207,21 @@ describe('Category suggestions', () => {
     app.clickInSheet('Groceries');
     app.type('Amount', '5');
     typeName('ca');
-    await vi.waitFor(() => expect(names()).toHaveLength(2));
+    await waitFor(() => expect(names()).toHaveLength(2));
 
     press('ArrowDown');
     press('ArrowDown');
-    await vi.waitFor(() => {
+    await waitFor(() => {
       const active = document.getElementById(input().getAttribute('aria-activedescendant')!);
       expect(app.text(active).trim()).toBe('Casa da Marta');
     });
     expect(press('Enter').defaultPrevented).toBe(true);
-    await vi.waitFor(() => expect(input().value).toBe('Casa da Marta'));
+    await waitFor(() => expect(input().value).toBe('Casa da Marta'));
 
     typeName('ca');
-    await vi.waitFor(() => expect(names()).toHaveLength(2));
+    await waitFor(() => expect(names()).toHaveLength(2));
     press('Escape');
-    await vi.waitFor(() => expect(names()).toEqual([]));
+    await waitFor(() => expect(names()).toEqual([]));
     expect(app.sheet()).not.toBeNull();
     app.http.expectNone({ method: 'POST', url: ENTRIES });
   });
@@ -253,7 +254,7 @@ describe('Category suggestions', () => {
 
     app.sheet()!.querySelector<HTMLElement>('button[type="submit"]')!.click();
 
-    const save = await vi.waitFor(() => app.http.expectOne({ method: 'POST', url: ENTRIES }));
+    const save = await app.request('POST', ENTRIES);
     expect(save.request.body).toMatchObject({ counterparty: 'Uber', categoryId: 'transport' });
     save.flush({ ...save.request.body, id: 'e1' });
     await app.call(COUNTERPARTIES);

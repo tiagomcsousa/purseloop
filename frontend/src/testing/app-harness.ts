@@ -4,11 +4,13 @@ import { MOCK_PLATFORM_LOCATION_CONFIG } from '@angular/common/testing';
 import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { TranslocoService } from '@jsverse/transloco';
 import { OidcSecurityService } from 'angular-auth-oidc-client';
-import { Observable, of, Subject } from 'rxjs';
+import { firstValueFrom, Observable, of, Subject } from 'rxjs';
 import { App } from '../app/app';
 import { appConfig } from '../app/app.config';
 import { LanguageService } from '../app/language/language-service';
+import { waitFor } from './wait-for';
 
 export const ME = {
   id: 'user-id',
@@ -23,6 +25,8 @@ export const ME = {
     },
   ],
 };
+/** The answer about a user who is also in a household. */
+export const meWith = (household: object) => ({ ...ME, spaces: [...ME.spaces, household] });
 export const UNAVAILABLE = { status: 503, statusText: 'Unavailable' };
 
 export class FakeOidc {
@@ -87,8 +91,13 @@ export class AppHarness {
   readonly oidc = new FakeOidc();
   http!: HttpTestingController;
   page!: HTMLElement;
+  private readonly openSheets = new WeakSet<EventTarget>();
+  private readonly rememberOpenSheet = ({ target }: Event) => this.openSheets.add(target!);
 
   constructor() {
+    // Angular does not reset this when the clean-up of the test before failed, and then every later test fails too.
+    TestBed.resetTestingModule();
+    document.addEventListener('ionModalDidPresent', this.rememberOpenSheet);
     localStorage.clear();
     sessionStorage.clear();
     // jsdom has no Web Locks API.
@@ -121,15 +130,39 @@ export class AppHarness {
 
   /** Starts with a saved session and a loaded personal space. */
   async startSignedIn(): Promise<void> {
-    this.oidc.session = { access: 'access-1', refresh: 'refresh-1' };
-    await this.start();
-    (await this.call('/api/me')).flush(ME);
+    await this.signIn(ME);
     await this.shows('Personal');
   }
 
-  /** The first call also waits for lazy-loaded code, which takes over a second on a busy computer. */
+  /** Starts with a saved session, and answers who the user is. */
+  async signIn(me: object, path?: string): Promise<void> {
+    this.oidc.session = { access: 'access-1', refresh: 'refresh-1' };
+    await this.start(path);
+    (await this.call('/api/me')).flush(me);
+  }
+
+  /** Starts on the household side. What it loads is still to be answered. */
+  async openHousehold(household: object): Promise<void> {
+    await this.signIn(meWith(household));
+    await this.shows('Personal');
+    this.click('Household');
+  }
+
   call(url: string) {
-    return vi.waitFor(() => this.http.expectOne(url), { timeout: 4000 });
+    return waitFor(() => this.http.expectOne(url));
+  }
+
+  request(method: string, url: string) {
+    return waitFor(() => this.http.expectOne({ method, url }));
+  }
+
+  /** Answers every waiting call: the same data can be asked for again before the first answer. */
+  answer(url: string, body: object): Promise<void> {
+    return waitFor(() => {
+      const calls = this.http.match({ method: 'GET', url }).filter(({ cancelled }) => !cancelled);
+      expect(calls).not.toEqual([]);
+      calls.forEach((call) => call.flush(body));
+    });
   }
 
   /** Answers what the household side loads for its month and its list, whatever the period. */
@@ -141,7 +174,7 @@ export class AppHarness {
   ): Promise<void> {
     const answer = async (path: string, body: object) =>
       (
-        await vi.waitFor(() =>
+        await waitFor(() =>
           this.http.expectOne(({ url }) => url === `/api/spaces/household-id/${path}`),
         )
       ).flush(body);
@@ -170,32 +203,51 @@ export class AppHarness {
   }
 
   shows(expected: string): Promise<void> {
-    return vi.waitFor(() => expect(this.text()).toContain(expected));
+    return waitFor(() => expect(this.text()).toContain(expected));
   }
 
-  click(label: string, within: HTMLElement = this.page): void {
-    Array.from(within.querySelectorAll<HTMLElement>('ion-button, button'))
-      .find(
-        (element) =>
-          element.textContent?.trim() === label || element.getAttribute('aria-label') === label,
-      )!
-      .click();
+  click(label: string, within: HTMLElement | null = this.page): void {
+    const button = Array.from(
+      within?.querySelectorAll<HTMLElement>('ion-button, button') ?? [],
+    ).find(
+      (element) =>
+        element.textContent?.trim() === label || element.getAttribute('aria-label') === label,
+    );
+    if (!button) throw new Error(`There is no button "${label}" to click.`);
+    button.click();
   }
 
   sheet(): HTMLElement | null {
     return document.querySelector<HTMLElement>('ion-modal');
   }
 
-  sheetShows(expected: string): Promise<void> {
-    return vi.waitFor(() => expect(this.text(this.sheet())).toContain(expected));
+  /** Also waits until the sheet is open. */
+  async sheetShows(expected: string): Promise<void> {
+    await waitFor(() => expect(this.text(this.sheet())).toContain(expected));
+    await this.sheetOpens();
+  }
+
+  /** Ionic moves the focus to a sheet once it is open, which could take it from the next step. */
+  sheetOpens(): Promise<void> {
+    return waitFor(() => {
+      const sheet = this.sheet();
+      expect(sheet && this.openSheets.has(sheet), 'the sheet is open').toBe(true);
+    });
+  }
+
+  sheetCloses(): Promise<void> {
+    return waitFor(() => expect(this.sheet()).toBeNull());
   }
 
   clickInSheet(label: string): void {
-    this.click(label, this.sheet()!);
+    this.click(label, this.sheet());
   }
 
+  /** Dates change at once, but texts only when their translation is loaded, so this waits for it. */
   async chooseLanguage(language: 'en' | 'pt'): Promise<void> {
     TestBed.inject(LanguageService).choose(language);
+    await firstValueFrom(TestBed.inject(TranslocoService).load(language));
+    TestBed.tick();
   }
 
   /** Opens the calendar of months in the title, goes to the year in the label, and chooses it. */
@@ -204,12 +256,12 @@ export class AppHarness {
     const shown = () => Number(picker.querySelector('.years strong')?.textContent);
     const year = Number(/\d{4}/.exec(label));
     picker.querySelector('button')!.click();
-    await vi.waitFor(() => expect(shown()).toBeGreaterThan(0));
+    await waitFor(() => expect(shown()).toBeGreaterThan(0));
     while (shown() !== year) {
       const next = shown() + Math.sign(year - shown());
       const [back, forward] = picker.querySelectorAll<HTMLElement>('.years button');
       (year < shown() ? back : forward).click();
-      await vi.waitFor(() => expect(shown()).toBe(next));
+      await waitFor(() => expect(shown()).toBe(next));
     }
     this.click(label, picker);
   }
@@ -233,23 +285,23 @@ export class AppHarness {
     const all = (selector: string) =>
       Array.from(this.sheet()!.querySelectorAll<HTMLElement>(`pl-day-calendar ${selector}`));
     this.sheet()!.querySelector<HTMLElement>('pl-date-field [aria-haspopup]')!.click();
-    await vi.waitFor(() => expect(all('[role="gridcell"]')).toHaveLength(42));
+    await waitFor(() => expect(all('[role="gridcell"]')).toHaveLength(42));
     all('.title')[0].click();
-    await vi.waitFor(() => expect(all('.months button')).toHaveLength(12));
+    await waitFor(() => expect(all('.months button')).toHaveLength(12));
     const shown = () => Number(this.text(all('.title')[0]));
     while (shown() !== year) {
       const next = shown() + Math.sign(year - shown());
       all('.round')[year < shown() ? 0 : 1].click();
-      await vi.waitFor(() => expect(shown()).toBe(next));
+      await waitFor(() => expect(shown()).toBe(next));
     }
     all('.months button')[month - 1].click();
-    await vi.waitFor(() => expect(all('[role="gridcell"]')).toHaveLength(42));
+    await waitFor(() => expect(all('[role="gridcell"]')).toHaveLength(42));
     all('[role="gridcell"]:not(.outside)')[day - 1].click();
-    await vi.waitFor(() => expect(all('.title')).toEqual([]));
+    await waitFor(() => expect(all('.title')).toEqual([]));
   }
 
   toasts(message: string): Promise<void> {
-    return vi.waitFor(() =>
+    return waitFor(() =>
       expect(
         Array.from(document.querySelectorAll('ion-toast'), (toast) => toast.message),
       ).toContain(message),
@@ -265,6 +317,7 @@ export class AppHarness {
   }
 
   cleanUp(): void {
+    document.removeEventListener('ionModalDidPresent', this.rememberOpenSheet);
     document.querySelectorAll('ion-modal, ion-toast').forEach((overlay) => overlay.remove());
     vi.unstubAllGlobals();
   }
