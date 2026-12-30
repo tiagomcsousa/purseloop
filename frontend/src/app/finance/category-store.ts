@@ -1,10 +1,11 @@
 import { HttpClient, httpResource } from '@angular/common/http';
-import { computed, inject, Injectable } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { firstValueFrom, Observable } from 'rxjs';
 import { CurrentSpace } from '../space/current-space';
 import { Category, CategoryDetails, EntryKind, ofHousehold } from './category';
 import { OwnShare } from './entry';
 import { sameName } from './name-matching';
+import { reloadAfterChanges } from './reload-after-changes';
 
 /** The categories of the shown space, loaded when something first needs them. */
 @Injectable({ providedIn: 'root' })
@@ -15,6 +16,12 @@ export class CategoryStore {
   readonly resource = httpResource<Category[]>(() => this.currentSpace.url('/categories'));
   readonly all = computed(() => (this.resource.hasValue() ? this.resource.value() : []));
   private readonly byId = computed(() => new Map(this.all().map((each) => [each.id, each])));
+  /** Goes up when the loaded categories may be outdated. */
+  private readonly outdated = signal(0);
+
+  constructor() {
+    reloadAfterChanges(this.resource, this.outdated);
+  }
 
   /** The categories to offer. Archived ones are left out. */
   ofKind(kind: EntryKind): Category[] {
@@ -43,10 +50,12 @@ export class CategoryStore {
   /** Send the same save ID when trying again, so that the category is stored once. */
   async create(saveId: string, kind: EntryKind, details: CategoryDetails): Promise<Category> {
     const url = this.url();
-    const created = await firstValueFrom(
-      this.http.post<Category>(url, { saveId, kind, ...details }),
-    );
+    const created = await this.send(this.http.post<Category>(url, { saveId, kind, ...details }));
     this.update(url, (all) => {
+      // An earlier try may have stored it although its answer was lost.
+      if (all.some(({ id }) => id === created.id)) {
+        return withChanged(all, created.id, () => created);
+      }
       const other = all.findIndex((each) => each.kind === kind && each.starterKey === 'OTHER');
       const place = other < 0 ? all.length : other;
       return [...all.slice(0, place), created, ...all.slice(place)];
@@ -56,28 +65,49 @@ export class CategoryStore {
 
   async change(id: string, details: CategoryDetails): Promise<Category> {
     const url = this.url();
-    const changed = await firstValueFrom(this.http.put<Category>(`${url}/${id}`, details));
-    this.replace(url, id, () => changed);
+    const changed = await this.send(this.http.put<Category>(`${url}/${id}`, details));
+    this.update(url, (all) => withChanged(all, id, () => changed));
     return changed;
   }
 
   async archive(id: string): Promise<void> {
     const url = this.url();
-    await firstValueFrom(this.http.delete(`${url}/${id}`));
-    this.replace(url, id, (category) => ({ ...category, archived: true }));
+    await this.send(this.http.delete(`${url}/${id}`));
+    this.update(url, (all) =>
+      withChanged(all, id, (category) => ({ ...category, archived: true })),
+    );
   }
 
   private url(): string {
     return this.currentSpace.url('/categories')!;
   }
 
-  private replace(url: string, id: string, change: (category: Category) => Category): void {
-    this.update(url, (all) => all.map((each) => (each.id === id ? change(each) : each)));
+  /** A change may be stored although it failed, because only its answer was lost. */
+  private async send<T>(request: Observable<T>): Promise<T> {
+    try {
+      return await firstValueFrom(request);
+    } catch (error) {
+      this.markOutdated();
+      throw error;
+    }
+  }
+
+  private markOutdated(): void {
+    this.outdated.update((count) => count + 1);
   }
 
   /** The user may have switched to another space before the answer came. */
   private update(url: string, change: (all: Category[]) => Category[]): void {
     if (url !== this.currentSpace.url('/categories')) return;
-    this.resource.update((all) => all && change(all));
+    if (this.resource.hasValue()) this.resource.set(change(this.resource.value()));
+    else this.markOutdated();
   }
+}
+
+function withChanged(
+  all: Category[],
+  id: string,
+  change: (category: Category) => Category,
+): Category[] {
+  return all.map((each) => (each.id === id ? change(each) : each));
 }
