@@ -26,6 +26,40 @@ Run from `frontend/` in PowerShell:
 
 To start or restart both together, use `.\dev.ps1` from the repo root, see the [README](../README.md#running-locally).
 
+## Where things are
+
+`src/app/` is grouped by feature, not by technical type, so there are no `components/`, `services/` or `utils/` folders. Start with the topic.
+
+| Folder        | What is in it                                              |
+| ------------- | ---------------------------------------------------------- |
+| `auth/`       | Sign-in, route guards and the access token                 |
+| `language/`   | The language on screen and its translations                |
+| `space/`      | The space on screen and the current user                   |
+| `ui/`         | Generic parts that know nothing about a feature            |
+| `welcome/`    | The page before sign-in                                    |
+| `home/`       | The main screen                                            |
+| `invitation/` | The page for an invitation link                            |
+| `household/`  | The household, its members and leaving it                  |
+| `settings/`   | The settings sheet                                         |
+| `finance/`    | Everything about money, split by topic because it is large |
+
+| Folder in `finance/` | What is in it                                                 |
+| -------------------- | ------------------------------------------------------------- |
+| `entries/`           | Expenses and incomes: the form, the list, counterparties      |
+| `categories/`        | Choosing, managing and suggesting categories, and their icons |
+| `splits/`            | How a household expense is split, and the usual split         |
+| `settling/`          | What is left to settle, and transfers                         |
+| `summary/`           | The totals of a period                                        |
+| `export/`            | The export sheet and its CSV and XLSX files                   |
+| `dates/`             | Calendar dates and periods, and the fields to choose them     |
+| `amounts/`           | Amounts and currencies, and the field to type an amount       |
+| `shared/`            | What several of these topics use                              |
+
+- **A component has its own folder** with its `.ts`, `.scss` and `.html`, unless a short template is in the `.ts`. Everything else, such as a service or a function, is a file directly in the feature or topic. `welcome/` holds only one component, so it is that component's folder.
+- **Names say what a file is:** `*-store.ts` loads and saves data, `*-sheet.ts` opens as a sheet, and `*-field.ts` and `*-picker.ts` are form controls.
+- **Tests** cover a feature, not one component, so they are in the feature or topic.
+- Code that one topic uses stays there. It moves to `finance/shared/` when several need it, or to `ui/` when it is generic. Split another feature by topic only when it gets too large to scan.
+
 ## Sign-in
 
 Authorization Code with PKCE, through `angular-auth-oidc-client` ([ADR-0004](../docs/adr/0004-authentication-with-oidc.md)). The issuer, client ID and scopes are in `src/environments/environment.ts`.
@@ -57,21 +91,21 @@ After sign-in there is one main screen, `src/app/home/`, and one for an [invitat
 
 `src/app/finance/` holds the categories, the entries and what is left to settle.
 
-- **Amounts stay text** from the field to the API. Use `parseAmount`, `formatAmount`, `subtract` and `sum` (`amount.ts`), and never turn one into a number, because that would round it. Only shares of a total and bar lengths may be numbers.
-- **Calendar dates are text too.** Use the functions in `calendar.ts`. "Today" is the date on the user's device.
+- **Amounts stay text** from the field to the API. Use `parseAmount`, `formatAmount`, `subtract` and `sum` (`amounts/amount.ts`), and never turn one into a number, because that would round it. Only shares of a total and bar lengths may be numbers.
+- **Calendar dates are text too.** Use the functions in `dates/calendar.ts`. "Today" is the date on the user's device.
 - **Currencies are never added together** ([ADR-0014](../docs/adr/0014-separate-totals-per-currency.md)).
 - **Saving twice:** the forms for entries, transfers and categories make a save ID when they open, and send it each time they try to save something new. This is how the backend stores it once, even if a response was lost. A new kind of record needs the same. An invitation is the exception, see the [backend README](../backend/README.md#api).
 - **Errors:** a new error code in the backend that a user can cause needs an entry in `error-message.ts` (`src/app/ui/`) and in both translation files.
 - Every change to an entry goes through `EntryStore`, and every change to a transfer through `SettlingStore`. What is calculated from them loads again when `EntryStore.changes` goes up. It also goes up after a failure, because the change may be stored although the answer was lost. Use `reloadAfterChanges` for that, because `reload()` does nothing while a resource is loading.
 - `CategoryStore` loads the categories again after a failed change, for the same reason. A form must keep what the user chose meanwhile.
 - Offer the categories of `CategoryStore.ofKind`. `find` also finds archived ones, because old entries keep them. A category that the household created is never in the personal ones: use `ofShare` or `SummaryStore.category`.
-- The API sends colours and icons as keys. Colours are `--pl-category-*` in `src/styles.scss`, and icons are in `category-icons.ts`, in the groups the editor shows. To add an icon, add its key there and to the backend's `CategoryIcon`, and its name in both languages. `own-icons.ts` has the ones Ionicons lacks. Removing a key needs a migration, because categories may use it.
+- The API sends colours and icons as keys. Colours are `--pl-category-*` in `src/styles.scss`, and icons are in `categories/icon-catalogue.ts`, in the groups the editor shows. To add an icon, add its key there and to the backend's `CategoryIcon`, and its name in both languages. `own-icons.ts` has the ones Ionicons lacks. Removing a key needs a migration, because categories may use it.
 - `splitByWeight` (`amount.ts`) only shows the shares while the user types. The backend calculates the real ones, and both must round in the same way.
 - In the forms, a payer or a side of a transfer that is `null` is the shared account. The API also needs the flag, such as `paidFromSharedAccount`.
 - We never know the bank balance of the shared account, so no text may sound as if we did.
 - A form can change the household while the personal space is on screen. Whatever it uses that depends on the shown space, also indirectly, must then come from `HOUSEHOLD_SIDE` and be in that list, or the form silently uses the personal space. `EntryStore` is not in it, so pass it the URL with the right space.
 - When the answer for a new expense was lost, the form must not switch to the other space, because trying again there would store it twice.
-- Category suggestions come from earlier entries, then from the list in `common-counterparties.ts` ([ADR-0015](../docs/adr/0015-category-suggestions-in-the-browser.md)). Add a shop or word there only if it rarely means something else. Never send what the user types before they save.
+- Category suggestions come from earlier entries, then from the list in `categories/common-counterparties.ts` ([ADR-0015](../docs/adr/0015-category-suggestions-in-the-browser.md)). Add a shop or word there only if it rarely means something else. Never send what the user types before they save.
 - The browser makes the export files ([ADR-0016](../docs/adr/0016-export-files-made-in-the-browser.md)). Their totals must match the summary. The export ignores the category chosen in the summary.
 - The description of an entry is called "Note" on screen.
 

@@ -1,0 +1,49 @@
+<header *transloco="let t">
+  @if (space()) {
+    <pl-section-switch />
+  }
+  <button
+    type="button"
+    class="settings"
+    [attr.aria-label]="t('settings.title')"
+    (click)="openSettings()"
+  >
+    <ion-icon aria-hidden="true" [icon]="settingsIcon" />
+  </button>
+  @if (space() && isHousehold()) {
+    <h1>{{ t('household.title') }}</h1>
+    @if (household()) {
+      <pl-to-settle />
+    }
+  } @else if (space()) {
+    <pl-period-picker />
+    <pl-summary-view />
+  }
+  @if (shown()) {
+    <div class="actions" (plVisibility)="actionsVisible.emit($event)">
+      <pl-round-button class="main" [icon]="expenseIcon" (click)="forms.add('EXPENSE')">
+        {{ t('entries.kind.EXPENSE') }}
+      </pl-round-button>
+      @if (canSettle()) {
+        <pl-round-button
+          [class.settle]="settling.isUnsettled()"
+          [icon]="settleIcon"
+          (click)="forms.settle()"
+        >
+          {{ t('household.settling.settleUp') }}
+        </pl-round-button>
+      }
+      @if (!isHousehold()) {
+        <pl-round-button class="income" [icon]="incomeIcon" (click)="forms.add('INCOME')">
+          {{ t('entries.kind.INCOME') }}
+        </pl-round-button>
+      }
+      <pl-round-button [icon]="categoriesIcon" (click)="openCategories()">
+        {{ t('categories.title') }}
+      </pl-round-button>
+      <pl-round-button [icon]="exportIcon" (click)="openExport()">
+        {{ t('export.title') }}
+      </pl-round-button>
+    </div>
+  }
+</header>

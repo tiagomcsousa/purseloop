@@ -41,9 +41,9 @@ describe('The household', () => {
     await start();
 
     await app.shows('Share the expenses of your home');
-    expect(app.page.querySelector('pl-summary')).toBeNull();
+    expect(app.page.querySelector('pl-summary-view')).toBeNull();
     app.click('Personal');
-    await waitFor(() => expect(app.page.querySelector('pl-summary')).not.toBeNull());
+    await waitFor(() => expect(app.page.querySelector('pl-summary-view')).not.toBeNull());
   });
 
   it.each([

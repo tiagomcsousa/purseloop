@@ -5,7 +5,7 @@ import { errorsOf, signIn } from './sign-in';
 test('every screen fits and has no errors', async ({ page }, { project }) => {
   test.setTimeout(120_000);
   const errors = errorsOf(page);
-  const summary = page.locator('pl-summary');
+  const summary = page.locator('pl-summary-view');
   const form = page.locator('pl-entry-form');
   const settings = page.locator('pl-settings-sheet');
 

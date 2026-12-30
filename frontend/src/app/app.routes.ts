@@ -11,7 +11,7 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     canActivate: [signedInGuard, noInvitationGuard],
-    loadComponent: () => import('./home/home-page').then((m) => m.HomePage),
+    loadComponent: () => import('./home/home-page/home-page').then((m) => m.HomePage),
   },
   {
     path: 'welcome',
@@ -23,7 +23,8 @@ export const routes: Routes = [
     canActivate: [invitationGuard],
     // Another link in the same tab only changes the part after `#`.
     runGuardsAndResolvers: 'always',
-    loadComponent: () => import('./invitation/invitation-page').then((m) => m.InvitationPage),
+    loadComponent: () =>
+      import('./invitation/invitation-page/invitation-page').then((m) => m.InvitationPage),
   },
   { path: '**', redirectTo: '' },
 ];

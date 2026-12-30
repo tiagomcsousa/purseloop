@@ -38,7 +38,7 @@ describe('The default currency', () => {
   };
   const codes = (field: HTMLSelectElement) => Array.from(field.options, ({ value }) => value);
   const change = () => app.request('PUT', `${SPACE}/default-currency`);
-  const bars = () => app.text(app.page.querySelector('pl-summary'));
+  const bars = () => app.text(app.page.querySelector('pl-summary-view'));
 
   async function start(space: object = {}): Promise<void> {
     await app.signIn({ ...ME, spaces: [{ ...ME.spaces[0], ...space }] });

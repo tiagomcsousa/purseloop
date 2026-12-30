@@ -1,0 +1,35 @@
+<ion-content *transloco="let t">
+  <pl-home-header (actionsVisible)="actionsVisible.set($event)" />
+  <pl-load-state [resource]="currentSpace.me" [failure]="t('home.loadFailed')" />
+  @if (currentSpace.shown()) {
+    <main>
+      @if (currentSpace.isHousehold()) {
+        <pl-usual-split-notice />
+        <div class="month">
+          <pl-period-picker [inCard]="true" />
+          <pl-summary-view />
+        </div>
+      }
+      <pl-entry-list>
+        @if (currentSpace.isHousehold() && household.ownerIsAlone()) {
+          <button type="button" class="invite" (click)="invite()">
+            {{ t('household.invite.title') }}
+          </button>
+        }
+      </pl-entry-list>
+    </main>
+    @if (!actionsVisible()) {
+      <button
+        slot="fixed"
+        type="button"
+        class="add"
+        [attr.aria-label]="t('entries.add')"
+        (click)="forms.add('EXPENSE')"
+      >
+        <ion-icon aria-hidden="true" [icon]="addIcon" />
+      </button>
+    }
+  } @else if (currentSpace.space()) {
+    <main><pl-household-intro /></main>
+  }
+</ion-content>
