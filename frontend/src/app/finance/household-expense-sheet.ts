@@ -7,7 +7,7 @@ import { SheetHeader } from '../ui/sheet-header';
 import { Entry } from './entry';
 import { EntryForm } from './entry-form';
 import { EntryStore } from './entry-store';
-import { errorKey } from './error-message';
+import { errorKey } from '../ui/error-message';
 import { HOUSEHOLD_SIDE } from './household-side';
 import { LockedRecord } from './locked-record';
 

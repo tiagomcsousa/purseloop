@@ -65,11 +65,11 @@
     }
   </fieldset>
 
-  @if (confirming()) {
+  @if (saving.confirming()) {
     <pl-confirmation
       [question]="t('categories.confirmRemove', { name: categoryName(category()!, t) })"
       [action]="t('categories.yesRemove')"
-      [busy]="saving()"
+      [busy]="saving.busy()"
       (confirmed)="remove()"
       (cancelled)="keep()"
     />
@@ -79,17 +79,17 @@
         #removeButton
         class="remove"
         type="button"
-        [disabled]="saving()"
-        (click)="confirming.set(true)"
+        [disabled]="saving.busy()"
+        (click)="saving.confirming.set(true)"
       >
         {{ t('categories.remove') }}
       </button>
     }
     <div class="actions">
-      @if (failure(); as failure) {
+      @if (saving.failure(); as failure) {
         <p class="failure" role="alert">{{ t(failure) }}</p>
       }
-      <button class="save" type="submit" [disabled]="!details() || saving()">
+      <button class="save" type="submit" [disabled]="!details() || saving.busy()">
         {{ t('categories.save') }}
       </button>
     </div>

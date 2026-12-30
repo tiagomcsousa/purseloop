@@ -2,25 +2,25 @@ import {
   afterNextRender,
   Component,
   computed,
-  DestroyRef,
   inject,
   input,
   output,
-  signal,
   viewChild,
 } from '@angular/core';
-import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { TranslocoDirective } from '@jsverse/transloco';
 import { HouseholdStore } from '../household/household-store';
 import { LanguageService } from '../language/language-service';
 import { LoadState } from '../ui/load-state';
+import { Saving } from '../ui/saving';
 import { SheetHeader } from '../ui/sheet-header';
 import { Sheets } from '../ui/sheets';
-import { Toasts } from '../ui/toasts';
-import { errorKey } from './error-message';
+import { errorKey } from '../ui/error-message';
 import { keepFirst } from './keep-first';
 import { SplitDraft } from './split-draft';
 import { SplitEditor } from './split-editor';
 import { UsualSplitStore } from './usual-split-store';
+
+const MEMBERS_CHANGED = 'household.usualSplit.membersChanged';
 
 /** A sheet of its own, or in the place of the settings. */
 @Component({
@@ -28,6 +28,7 @@ import { UsualSplitStore } from './usual-split-store';
   selector: 'pl-usual-split-editor',
   templateUrl: './usual-split-editor.html',
   styleUrl: './usual-split-editor.scss',
+  providers: [Saving],
   host: { '[class.ion-content-scroll-host]': '!inSettings()' },
 })
 export class UsualSplitEditor {
@@ -41,20 +42,17 @@ export class UsualSplitEditor {
     start: keepFirst(this.store.resource, this.store.value),
     locale: inject(LanguageService).locale,
   });
-  protected readonly saving = signal(false);
-  protected readonly failure = signal<string | null>(null);
+  protected readonly saving = inject(Saving);
   protected readonly canSave = computed(() => {
     const { members } = this.household;
-    return members.hasValue() && !members.isLoading() && !!this.draft.details() && !this.saving();
+    return (
+      members.hasValue() && !members.isLoading() && !!this.draft.details() && !this.saving.busy()
+    );
   });
   private readonly sheets = inject(Sheets);
-  private readonly toasts = inject(Toasts);
-  private readonly transloco = inject(TranslocoService);
   private readonly header = viewChild.required(SheetHeader);
-  private open = true;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => (this.open = false));
     this.household.reload();
     this.store.resource.reload();
     afterNextRender(() => this.header().focusTitle());
@@ -62,37 +60,29 @@ export class UsualSplitEditor {
 
   protected async submit(): Promise<void> {
     if (!this.canSave()) return;
-    this.saving.set(true);
-    this.failure.set(null);
-    try {
-      const members = this.household.shownMembers().map(({ userId }) => userId);
-      const { wasReset } = await this.store.set(this.draft.details()!, members);
-      if (wasReset) {
-        this.failBecauseMembersChanged();
-      } else if (this.open) {
-        this.close();
-      }
-    } catch (error) {
-      const key = errorKey(error);
-      if (key === 'errors.finance.entry.split_not_member') this.failBecauseMembersChanged();
-      else this.fail(key);
-    }
+    await this.saving.send(
+      async () => {
+        const members = this.household.shownMembers().map(({ userId }) => userId);
+        const { wasReset } = await this.store.set(this.draft.details()!, members);
+        if (wasReset) throw new MembersChanged();
+      },
+      () => this.close(),
+      failureKey,
+    );
+    if (this.saving.failure() === MEMBERS_CHANGED) this.household.reload();
   }
 
   private close(): void {
     if (this.inSettings()) this.closed.emit();
     else void this.sheets.close();
   }
+}
 
-  private failBecauseMembersChanged(): void {
-    this.household.reload();
-    this.fail('household.usualSplit.membersChanged');
-  }
+/** Someone joined before it was saved, so it does not count. */
+class MembersChanged extends Error {}
 
-  private fail(key: string): void {
-    this.failure.set(key);
-    this.saving.set(false);
-    // The user may have left the editor before the answer came.
-    if (!this.open) void this.toasts.show(this.transloco.translate(key));
-  }
+function failureKey(error: unknown): string {
+  const key = errorKey(error);
+  const isOld = error instanceof MembersChanged || key === 'errors.finance.entry.split_not_member';
+  return isOld ? MEMBERS_CHANGED : key;
 }

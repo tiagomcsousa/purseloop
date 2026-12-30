@@ -2,26 +2,24 @@ import {
   afterNextRender,
   Component,
   computed,
-  DestroyRef,
   inject,
   input,
   linkedSignal,
   output,
-  signal,
   untracked,
   viewChild,
 } from '@angular/core';
-import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { errorKey } from '../finance/error-message';
+import { TranslocoDirective } from '@jsverse/transloco';
 import { MAX_NAME_LENGTH } from '../space/me';
+import { Saving } from '../ui/saving';
 import { SheetHeader } from '../ui/sheet-header';
-import { Toasts } from '../ui/toasts';
 
 @Component({
   imports: [SheetHeader, TranslocoDirective],
   selector: 'pl-name-editor',
   templateUrl: './name-editor.html',
   styleUrl: './name-editor.scss',
+  providers: [Saving],
 })
 export class NameEditor {
   readonly label = input.required<string>();
@@ -34,30 +32,18 @@ export class NameEditor {
   // An earlier change can be saved while the user types the next one.
   protected readonly name = linkedSignal(() => untracked(this.current));
   protected readonly trimmed = computed(() => this.name().trim());
-  protected readonly saving = signal(false);
-  protected readonly failure = signal<string | null>(null);
-  private readonly toasts = inject(Toasts);
-  private readonly transloco = inject(TranslocoService);
+  protected readonly saving = inject(Saving);
   private readonly header = viewChild.required(SheetHeader);
-  private open = true;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => (this.open = false));
     afterNextRender(() => this.header().focusTitle());
   }
 
   protected async submit(): Promise<void> {
-    if (!this.trimmed() || this.saving()) return;
-    this.saving.set(true);
-    this.failure.set(null);
-    try {
-      await this.save()(this.trimmed());
-      if (this.open) this.closed.emit();
-    } catch (error) {
-      this.failure.set(errorKey(error));
-      this.saving.set(false);
-      // The user may have left the editor before the answer came.
-      if (!this.open) void this.toasts.show(this.transloco.translate(errorKey(error)));
-    }
+    if (!this.trimmed()) return;
+    await this.saving.send(
+      () => this.save()(this.trimmed()),
+      () => this.closed.emit(),
+    );
   }
 }

@@ -269,7 +269,7 @@ export class EntryForm {
     const details = this.details();
     const before = this.entry();
     if (!details) return;
-    await this.saving.send(async () => {
+    await this.saving.sendAndClose(async () => {
       if (this.sharing()) {
         const url = this.household.url('/entries')!;
         const shared = { ...details, personalEntryId: before?.id };
@@ -289,7 +289,7 @@ export class EntryForm {
 
   protected async remove(): Promise<void> {
     const entry = this.entry()!;
-    await this.saving.send(async () => {
+    await this.saving.sendAndClose(async () => {
       await this.store.remove(this.urlOf(entry));
       return this.transloco.translate(`entries.deleted.${entry.kind}`);
     }, 'errors.deleteFailed');

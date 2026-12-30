@@ -47,7 +47,7 @@ After sign-in there is one main screen, `src/app/home/`, and one for an [invitat
 - Open a sheet about the household with `ofHousehold: true`. When the user was removed from it with the personal space on screen, only such a sheet closes, so that an unsaved personal entry is not lost.
 - The settings must also open while the space is loading or failed to load.
 - `HouseholdStore.nameOf(userId)` also knows former members, but only `shownMembers` may be offered for something new. To know whether the user owns the household, use `isOwner` and not the role in `/api/me`, so that the owner on screen and what the user can do always agree.
-- `src/app/ui/` has the shared parts, such as `LoadState`, `Confirmation` and `Toasts`.
+- `src/app/ui/` has the shared parts, such as `LoadState`, `Confirmation` and `Toasts`. A form saves through `Saving`, or `FormSaving` for one in a sheet of its own in `finance`. It also shows a failure when the user closed the form before the answer came. Provide one for each form.
 
 ## Invitations
 
@@ -61,7 +61,7 @@ After sign-in there is one main screen, `src/app/home/`, and one for an [invitat
 - **Calendar dates are text too.** Use the functions in `calendar.ts`. "Today" is the date on the user's device.
 - **Currencies are never added together** ([ADR-0014](../docs/adr/0014-separate-totals-per-currency.md)).
 - **Saving twice:** the forms for entries, transfers and categories make a save ID when they open, and send it each time they try to save something new. This is how the backend stores it once, even if a response was lost. A new kind of record needs the same. An invitation is the exception, see the [backend README](../backend/README.md#api).
-- **Errors:** a new error code in the backend that a user can cause needs an entry in `error-message.ts` and in both translation files.
+- **Errors:** a new error code in the backend that a user can cause needs an entry in `error-message.ts` (`src/app/ui/`) and in both translation files.
 - Every change to an entry goes through `EntryStore`, and every change to a transfer through `SettlingStore`. What is calculated from them loads again when `EntryStore.changes` goes up. It also goes up after a failure, because the change may be stored although the answer was lost. Use `reloadAfterChanges` for that, because `reload()` does nothing while a resource is loading.
 - Offer the categories of `CategoryStore.ofKind`. `find` also finds archived ones, because old entries keep them. A category that the household created is never in the personal ones: use `ofShare` or `SummaryStore.category`.
 - The API sends colours and icons as keys. Colours are `--pl-category-*` in `src/styles.scss`, and icons are in `category-icons.ts`, in the groups the editor shows. To add an icon, add its key there and to the backend's `CategoryIcon`, and its name in both languages. `own-icons.ts` has the ones Ionicons lacks. Removing a key needs a migration, because categories may use it.

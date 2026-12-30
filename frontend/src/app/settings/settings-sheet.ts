@@ -15,7 +15,7 @@ import {
 } from 'ionicons/icons';
 import { AuthService } from '../auth/auth-service';
 import { currencyName, currencyOptions } from '../finance/currency';
-import { errorKey } from '../finance/error-message';
+import { errorKey } from '../ui/error-message';
 import { SharedAccountStore } from '../finance/shared-account-store';
 import { UsualSplitEditor } from '../finance/usual-split-editor';
 import { UsualSplitStore } from '../finance/usual-split-store';

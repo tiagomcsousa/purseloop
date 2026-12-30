@@ -1,7 +1,7 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject, Injector } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
-import { errorKey } from '../finance/error-message';
+import { errorKey } from '../ui/error-message';
 
 /** The owner can remove the user while the app is open. Then nothing of the household is found any more. */
 export const noLongerMemberInterceptor: HttpInterceptorFn = (request, next) => {
