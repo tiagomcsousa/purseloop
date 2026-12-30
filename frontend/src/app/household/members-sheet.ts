@@ -12,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { errorKey } from '../finance/error-message';
+import { errorKey } from '../ui/error-message';
 import { SettlingStore } from '../finance/settling-store';
 import { INVITATION_PATH } from '../invitation/invitation-guards';
 import { LanguageService } from '../language/language-service';

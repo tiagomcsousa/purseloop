@@ -178,7 +178,7 @@ export class SettleSheet implements OnInit {
     const details = this.details();
     const before = this.transfer();
     if (!details) return;
-    await this.saving.send(async () => {
+    await this.saving.sendAndClose(async () => {
       if (!before) {
         await this.store.add(this.saveId, details);
         return this.describe('recorded', 'recordedIn', details.date);
@@ -189,7 +189,7 @@ export class SettleSheet implements OnInit {
   }
 
   protected async remove(): Promise<void> {
-    await this.saving.send(async () => {
+    await this.saving.sendAndClose(async () => {
       await this.store.remove(this.transfer()!.id);
       return this.transloco.translate('household.transfer.deleted');
     }, 'errors.deleteFailed');

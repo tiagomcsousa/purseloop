@@ -13,7 +13,7 @@
       <pl-load-state [resource]="store.resource" [failure]="t('household.usualSplit.loadFailed')" />
     }
   }
-  @if (failure(); as failure) {
+  @if (saving.failure(); as failure) {
     <p class="failure" role="alert">{{ t(failure) }}</p>
   }
   <button type="submit" [disabled]="!canSave()">{{ t('settings.save') }}</button>

@@ -4,7 +4,7 @@ import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom, Observable } from 'rxjs';
 import { CategoryFilter } from '../finance/category-filter';
 import { EntryStore } from '../finance/entry-store';
-import { errorKey } from '../finance/error-message';
+import { errorKey } from '../ui/error-message';
 import { UsualSplitStore } from '../finance/usual-split-store';
 import { CurrentSpace } from '../space/current-space';
 import { Space } from '../space/me';

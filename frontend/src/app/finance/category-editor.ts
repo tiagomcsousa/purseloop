@@ -2,20 +2,18 @@ import {
   afterNextRender,
   Component,
   computed,
-  DestroyRef,
   ElementRef,
   inject,
   Injector,
   input,
   linkedSignal,
   output,
-  signal,
   viewChild,
 } from '@angular/core';
-import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { TranslocoDirective } from '@jsverse/transloco';
 import { Confirmation } from '../ui/confirmation';
+import { Saving } from '../ui/saving';
 import { SheetHeader } from '../ui/sheet-header';
-import { Toasts } from '../ui/toasts';
 import {
   Category,
   CATEGORY_COLOURS,
@@ -27,13 +25,13 @@ import {
 import { CategoryIcon } from './category-icon';
 import { CATEGORY_ICON_GROUPS, CategoryIconKey } from './category-icons';
 import { CategoryStore } from './category-store';
-import { errorKey } from './error-message';
 
 @Component({
   imports: [CategoryIcon, Confirmation, SheetHeader, TranslocoDirective],
   selector: 'pl-category-editor',
   templateUrl: './category-editor.html',
   styleUrl: './category-editor.scss',
+  providers: [Saving],
 })
 export class CategoryEditor {
   readonly kind = input.required<EntryKind>();
@@ -62,21 +60,15 @@ export class CategoryEditor {
     return { name, icon: this.icon(), colour: this.colour() };
   });
 
-  protected readonly confirming = signal(false);
-  protected readonly saving = signal(false);
-  protected readonly failure = signal<string | null>(null);
+  protected readonly saving = inject(Saving);
 
   private readonly store = inject(CategoryStore);
-  private readonly toasts = inject(Toasts);
-  private readonly transloco = inject(TranslocoService);
   private readonly header = viewChild.required(SheetHeader);
   private readonly removeButton = viewChild<ElementRef<HTMLElement>>('removeButton');
   private readonly injector = inject(Injector);
-  private open = true;
   private readonly saveId = crypto.randomUUID();
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => (this.open = false));
     afterNextRender(() => this.header().focusTitle());
   }
 
@@ -100,24 +92,12 @@ export class CategoryEditor {
   }
 
   protected keep(): void {
-    this.confirming.set(false);
+    this.saving.confirming.set(false);
     afterNextRender(() => this.removeButton()?.nativeElement.focus(), { injector: this.injector });
   }
 
-  private async send(work: () => Promise<string | null>): Promise<void> {
-    if (this.saving()) return;
-    this.saving.set(true);
-    this.failure.set(null);
-    try {
-      const id = await work();
-      if (this.open) this.saved.emit(id);
-    } catch (error) {
-      this.failure.set(errorKey(error));
-      this.saving.set(false);
-      this.confirming.set(false);
-      // The user may have left the editor before the answer came.
-      if (!this.open) void this.toasts.show(this.transloco.translate(errorKey(error)));
-    }
+  private send(work: () => Promise<string | null>): Promise<void> {
+    return this.saving.send(work, (id) => this.saved.emit(id));
   }
 
   private unusedColour(): CategoryColour {

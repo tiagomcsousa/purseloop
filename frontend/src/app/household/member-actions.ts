@@ -11,7 +11,7 @@ import {
   signal,
 } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { errorKey } from '../finance/error-message';
+import { errorKey } from '../ui/error-message';
 import { SettlingStore } from '../finance/settling-store';
 import { CurrentSpace } from '../space/current-space';
 import { Confirmation } from '../ui/confirmation';

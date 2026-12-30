@@ -12,8 +12,8 @@
   @if (hint(); as hint) {
     <p id="pl-name-hint">{{ hint }}</p>
   }
-  @if (failure(); as failure) {
+  @if (saving.failure(); as failure) {
     <p class="failure" role="alert">{{ t(failure) }}</p>
   }
-  <button type="submit" [disabled]="!trimmed() || saving()">{{ t('settings.save') }}</button>
+  <button type="submit" [disabled]="!trimmed() || saving.busy()">{{ t('settings.save') }}</button>
 </form>

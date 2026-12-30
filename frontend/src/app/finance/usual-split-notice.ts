@@ -2,7 +2,7 @@ import { Component, ElementRef, inject, signal } from '@angular/core';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Sheets } from '../ui/sheets';
 import { Toasts } from '../ui/toasts';
-import { errorKey } from './error-message';
+import { errorKey } from '../ui/error-message';
 import { UsualSplitStore } from './usual-split-store';
 
 /** Tells every member that the usual split went back to equal, until one of them decides what to do. */
