@@ -1,5 +1,5 @@
 import { httpResource } from '@angular/common/http';
-import { computed, inject, Injectable } from '@angular/core';
+import { computed, inject, Injectable, linkedSignal } from '@angular/core';
 import { CurrentSpace } from '../space/current-space';
 import { EntryKind } from './category';
 import { EntryStore } from './entry-store';
@@ -25,10 +25,22 @@ export class CounterpartyStore {
     this.entries.changes();
     return this.currentSpace.url('/counterparties');
   });
+  /** Kept while they load again or if that fails, so that a suggestion in an open form does not change. */
+  private readonly latest = linkedSignal<
+    { url: string | undefined; loaded: KnownCounterparty[] | undefined },
+    KnownCounterparty[]
+  >({
+    source: () => ({
+      url: this.currentSpace.url('/counterparties'),
+      loaded: this.resource.hasValue() ? this.resource.value() : undefined,
+    }),
+    computation: ({ url, loaded }, previous) =>
+      loaded ?? (previous?.source.url === url ? previous?.value : undefined) ?? [],
+  });
   /** Most recent first, each name once, whatever its accents and case. */
   private readonly known = computed(() => {
     const byName = new Map<string, KnownCounterparty & { key: string }>();
-    for (const each of this.resource.hasValue() ? this.resource.value() : []) {
+    for (const each of this.latest()) {
       const key = sameName(each.name);
       const id = `${each.kind} ${key}`;
       if (!byName.has(id)) byName.set(id, { ...each, key });

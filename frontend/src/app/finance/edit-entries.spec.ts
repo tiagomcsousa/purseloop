@@ -215,6 +215,20 @@ describe('Editing entries', () => {
     await app.shows('Nothing here yet.');
   });
 
+  it('shows a change that was stored although its answer was lost', async () => {
+    await start(SHOP);
+    await open();
+    app.type('Where', 'Metro');
+    await save();
+
+    (await sent('PUT')).error(new ProgressEvent('error'));
+
+    await app.sheetShows('We could not save it.');
+    (await list()).flush(page({ ...SHOP, counterparty: 'Metro' }));
+    await vi.waitFor(() => expect(row('Metro')).toBeDefined());
+    expect(app.field('Where').value).toBe('Metro');
+  });
+
   it('sends a change once when Save is tapped twice', async () => {
     await start(SHOP);
     await open();
@@ -271,6 +285,20 @@ describe('Editing entries', () => {
     await vi.waitFor(() => expect(saveButton()).not.toBeNull());
     await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe('Delete'));
     app.http.expectNone({ method: 'DELETE' });
+  });
+
+  it('removes an entry that was deleted although the answer was lost', async () => {
+    await start(SHOP, BUS);
+    await open();
+    app.clickInSheet('Delete');
+    await app.sheetShows('Yes, delete');
+    app.clickInSheet('Yes, delete');
+
+    (await sent('DELETE')).error(new ProgressEvent('error'));
+
+    await app.sheetShows('We could not delete it.');
+    (await list()).flush(page(BUS));
+    await vi.waitFor(() => expect(row('Mercado Azul')).toBeUndefined());
   });
 
   it('keeps the form when deleting fails', async () => {

@@ -1,10 +1,9 @@
 import { HttpClient, httpResource } from '@angular/common/http';
 import { computed, inject, Injectable, linkedSignal, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Observable } from 'rxjs';
 import { CurrentSpace } from '../space/current-space';
 import { CategoryFilter } from './category-filter';
 import { Entry, EntryDetails, EntryPage, merged, NewEntry, Row } from './entry';
-import { errorKey } from './error-message';
 import { reloadAfterChanges } from './reload-after-changes';
 import { SelectedPeriod } from './selected-period';
 
@@ -12,8 +11,6 @@ interface LaterPages extends EntryPage {
   loading: boolean;
   failed: boolean;
 }
-
-const OUTDATED = ['errors.finance.entry.not_found', 'errors.finance.entry.locked'];
 
 /** The entries of the selected period in the space on screen, page by page, and every change to them. */
 @Injectable({ providedIn: 'root' })
@@ -103,43 +100,30 @@ export class EntryStore {
    * Send the same save ID when trying again, so that the entry is stored once. The URL has its space, because a personal
    * expense can be shared with the household.
    */
-  async add(url: string, saveId: string, details: NewEntry): Promise<Entry> {
-    const request = this.http.post<Entry>(url, { saveId, ...details });
-    const entry = await this.reloadIfOutdated(firstValueFrom(request));
-    this.changed();
-    return entry;
+  add(url: string, saveId: string, details: NewEntry): Promise<Entry> {
+    return this.send(this.http.post<Entry>(url, { saveId, ...details }));
   }
 
   /** The URL has the space of the entry, because a household expense can be open in the personal space. */
-  async update(url: string, details: EntryDetails): Promise<Entry> {
-    const entry = await this.reloadIfOutdated(firstValueFrom(this.http.put<Entry>(url, details)));
-    this.changed();
-    return entry;
+  update(url: string, details: EntryDetails): Promise<Entry> {
+    return this.send(this.http.put<Entry>(url, details));
   }
 
   async remove(url: string): Promise<void> {
-    await this.reloadIfOutdated(firstValueFrom(this.http.delete(url)));
-    this.changed();
+    await this.send(this.http.delete(url));
   }
 
-  /**
-   * The entry may have been deleted on another device, or someone in it may have left. A new one can only be locked if
-   * it was stored before and the answer was lost, and only be missing if it was to move to the household.
-   */
-  private async reloadIfOutdated<T>(request: Promise<T>): Promise<T> {
+  /** For every change to an entry or a transfer. */
+  async send<T>(request: Observable<T>): Promise<T> {
     try {
-      return await request;
-    } catch (error) {
-      if (OUTDATED.includes(errorKey(error))) this.changed();
-      throw error;
+      return await firstValueFrom(request);
+    } finally {
+      // Also after a failure: it may have been stored, or someone else may have deleted or locked it.
+      this.refresh();
     }
   }
 
   refresh(): void {
-    this.changed();
-  }
-
-  private changed(): void {
     this.changeCount.update((count) => count + 1);
   }
 }

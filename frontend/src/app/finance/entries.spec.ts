@@ -499,6 +499,22 @@ describe('Entries', () => {
       expect((await saveId()).id).not.toBe(lost.id);
     });
 
+    it('shows an entry that was stored although its answer was lost', async () => {
+      await start();
+      await openForm();
+      app.clickInSheet('Groceries');
+      app.type('Amount', '1234.50');
+      await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+      saveButton().click();
+      (await save()).error(new ProgressEvent('error'));
+      await app.sheetShows('We could not save it.');
+
+      (await list('2026-12')).flush(page([SHOP]));
+
+      await app.shows('Mercado Azul');
+      expect(app.field('Amount').value).toBe('1234.50');
+    });
+
     it('keeps what was typed when saving fails', async () => {
       await start();
       await openForm();
