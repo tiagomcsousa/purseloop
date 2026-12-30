@@ -41,7 +41,7 @@ describe('Categories', () => {
     await app.shows('Pessoal');
     await app.sheetShows('Terminar sessão');
     app.clickInSheet('Fechar');
-    await vi.waitFor(() => expect(app.sheet()).toBeNull());
+    await app.sheetCloses();
 
     app.click('Categorias');
     (await categoriesCall()).flush(CATEGORIES);

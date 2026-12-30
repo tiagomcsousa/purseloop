@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { NEVER, of, throwError } from 'rxjs';
 import { AppHarness, FakeOidc, ME, UNAVAILABLE } from '../testing/app-harness';
+import { waitFor } from '../testing/wait-for';
 
 const UNAUTHORIZED = { status: 401, statusText: 'Unauthorized' };
 
@@ -13,7 +14,7 @@ describe('App', () => {
   const start = () => app.start();
   const shows = (expected: string) => app.shows(expected);
   const click = (label: string) => app.click(label);
-  const renewing = () => vi.waitFor(() => expect(oidc.forceRefreshSession).toHaveBeenCalled());
+  const renewing = () => waitFor(() => expect(oidc.forceRefreshSession).toHaveBeenCalled());
   const apiCall = () => app.call('/api/me');
 
   beforeEach(() => {
@@ -208,8 +209,8 @@ describe('App', () => {
       await renewing();
       oidc.renewals.next('access-2');
 
-      (await vi.waitFor(() => app.http.expectOne('/api/first'))).flush({});
-      (await vi.waitFor(() => app.http.expectOne('/api/second'))).flush({});
+      (await waitFor(() => app.http.expectOne('/api/first'))).flush({});
+      (await waitFor(() => app.http.expectOne('/api/second'))).flush({});
       expect(oidc.forceRefreshSession).toHaveBeenCalledTimes(1);
     });
 
@@ -227,7 +228,7 @@ describe('App', () => {
 
     describe('settings', () => {
       const openSettings = async () => {
-        await vi.waitFor(() => click('Settings'));
+        await waitFor(() => click('Settings'));
         await app.sheetShows('Sign out');
       };
 
@@ -243,7 +244,7 @@ describe('App', () => {
         expect(dialog?.getAttribute('aria-label')).toBe('Settings');
         await shows('Personal');
         app.clickInSheet('Close');
-        await vi.waitFor(() => expect(app.sheet()).toBeNull());
+        await app.sheetCloses();
       });
 
       it('changes the language everywhere', async () => {
@@ -254,7 +255,7 @@ describe('App', () => {
         const chosen = () => app.text(app.sheet()!.querySelector('[aria-pressed="true"]')).trim();
         expect(chosen()).toBe('EN');
         app.clickInSheet('Português');
-        await vi.waitFor(() => expect(chosen()).toBe('PT'));
+        await waitFor(() => expect(chosen()).toBe('PT'));
 
         await shows('Pessoal');
         await app.sheetShows('Terminar sessão');
@@ -282,7 +283,7 @@ describe('App', () => {
         oidc.rejectRenewal();
 
         await shows('Your session ended.');
-        await vi.waitFor(() => expect(app.sheet()).toBeNull());
+        await app.sheetCloses();
       });
     });
   });

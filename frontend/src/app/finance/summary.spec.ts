@@ -1,4 +1,5 @@
 import { AppHarness, UNAVAILABLE } from '../../testing/app-harness';
+import { waitFor } from '../../testing/wait-for';
 
 const CATEGORIES = [
   { id: 'housing', kind: 'EXPENSE', starterKey: 'HOUSING', icon: 'HOME', colour: 'BLUE' },
@@ -69,7 +70,7 @@ describe('Summary', () => {
     Array.from(region().querySelectorAll<HTMLElement>('.tabs button'))
       .find((tab) => app.text(tab).trim().startsWith(figure))!
       .click();
-    await vi.waitFor(() => expect(parts('.centre small')[0]).toBe(figure));
+    await waitFor(() => expect(parts('.centre small')[0]).toBe(figure));
   };
   const bars = () =>
     Array.from(region().querySelectorAll<HTMLElement>('.bars button'), (bar) =>
@@ -179,7 +180,7 @@ describe('Summary', () => {
     bar('Gifts').click();
 
     await entries('period=2026-12&categoryId=gifts', []);
-    await vi.waitFor(() => expect(centre()).toBe('Gifts €300.00 20%'));
+    await waitFor(() => expect(centre()).toBe('Gifts €300.00 20%'));
   });
 
   it('shows how much of what was earned is left', async () => {
@@ -227,14 +228,14 @@ describe('Summary', () => {
     bar('Groceries').click();
 
     await entries('period=2026-12&categoryId=food');
-    await vi.waitFor(() => expect(centre()).toBe('Groceries €200.00 20%'));
+    await waitFor(() => expect(centre()).toBe('Groceries €200.00 20%'));
     expect(bar('Groceries').getAttribute('aria-pressed')).toBe('true');
     expect(bar('Housing').getAttribute('aria-pressed')).toBe('false');
 
     bar('Groceries').click();
 
     await entries();
-    await vi.waitFor(() => expect(centre()).toBe('Spent €1,000.00'));
+    await waitFor(() => expect(centre()).toBe('Spent €1,000.00'));
   });
 
   it('can be filtered from the donut and cleared above the entries', async () => {
@@ -247,7 +248,7 @@ describe('Summary', () => {
     app.click('Clear filter: Groceries');
 
     await entries();
-    await vi.waitFor(() => expect(centre()).toBe('Spent €1,000.00'));
+    await waitFor(() => expect(centre()).toBe('Spent €1,000.00'));
   });
 
   it('keeps the filter in another month that has the category, and clears it otherwise', async () => {
@@ -261,13 +262,13 @@ describe('Summary', () => {
       totals: [{ currency: 'EUR', spent: '30.00', earned: '0.00' }],
       categories: [spent('food', '30.00')],
     });
-    await vi.waitFor(() => expect(centre()).toBe('Groceries €30.00 100%'));
+    await waitFor(() => expect(centre()).toBe('Groceries €30.00 100%'));
 
     await app.choosePeriod('October 2026');
     (await summary('2026-10')).flush(EMPTY);
 
     await entries('period=2026-10', []);
-    await vi.waitFor(() => expect(centre()).toBe('Spent €0.00'));
+    await waitFor(() => expect(centre()).toBe('Spent €0.00'));
   });
 
   it('is up to date after an entry is added, without disappearing in the meantime', async () => {
@@ -277,9 +278,9 @@ describe('Summary', () => {
     app.clickInSheet('Groceries');
     app.type('Amount', '5');
     const save = () => app.sheet()!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-    await vi.waitFor(() => expect(save().disabled).toBe(false));
+    await waitFor(() => expect(save().disabled).toBe(false));
     save().click();
-    (await vi.waitFor(() => app.http.expectOne({ method: 'POST', url: ENTRIES }))).flush(ENTRY);
+    (await app.request('POST', ENTRIES)).flush(ENTRY);
 
     const again = await summary();
     expect(centre()).toBe('Spent €1,000.00');
@@ -288,7 +289,7 @@ describe('Summary', () => {
       categories: [spent('food', '1005.00')],
     });
 
-    await vi.waitFor(() => expect(centre()).toBe('Spent €1,005.00'));
+    await waitFor(() => expect(centre()).toBe('Spent €1,005.00'));
   });
 
   it('says so when it cannot be loaded, and can try again', async () => {
@@ -302,7 +303,7 @@ describe('Summary', () => {
     app.click('Try again');
 
     (await summary()).flush(DECEMBER);
-    await vi.waitFor(() => expect(centre()).toBe('Spent €1,000.00'));
+    await waitFor(() => expect(centre()).toBe('Spent €1,000.00'));
   });
 
   it('can show every category of a long list on a phone', async () => {
@@ -318,7 +319,7 @@ describe('Summary', () => {
 
     await app.chooseLanguage('pt');
 
-    await vi.waitFor(() => expect(centre()).toBe('Gasto 1000,00 €'));
+    await waitFor(() => expect(centre()).toBe('Gasto 1000,00 €'));
     expect(bars()[0]).toBe('Habitação, 749,00 €, 75%');
   });
 });

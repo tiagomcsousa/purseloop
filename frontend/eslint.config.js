@@ -34,6 +34,19 @@ module.exports = defineConfig([
     },
   },
   {
+    files: ['src/**/*.spec.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "MemberExpression[object.name='vi'][property.name=/^wait(For|Until)$/]",
+          message:
+            'Use waitFor from src/testing/wait-for.ts. The limit of vi is too short on a busy computer.',
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
     rules: {},
