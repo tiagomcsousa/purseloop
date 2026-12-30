@@ -1,0 +1,45 @@
+import { Component, computed, inject, input, output } from '@angular/core';
+import { IonIcon } from '@ionic/angular';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { swapHorizontal } from 'ionicons/icons';
+import { LanguageService } from '../../../language/language-service';
+import { formatDay } from '../../dates/calendar';
+import { Transfer } from '../settling';
+import { SettlingStore } from '../settling-store';
+
+type Translate = (key: string, params?: object) => string;
+
+/** In grey and without a sign, because a transfer is not an expense. */
+@Component({
+  imports: [IonIcon, TranslocoDirective],
+  selector: 'pl-transfer-row',
+  template: `
+    <button *transloco="let t" type="button" [attr.aria-label]="label(t)" (click)="opened.emit()">
+      <span class="icon"><ion-icon aria-hidden="true" [icon]="icon" /></span>
+      <span class="text">
+        <strong>{{ title(t) }}</strong>
+        <small>{{ t('household.transfer.title') }}</small>
+      </span>
+      <span class="amount">{{ amount() }}</span>
+    </button>
+  `,
+  styleUrls: ['../../entries/entry-row/entry-row.scss', './transfer-row.scss'],
+})
+export class TransferRow {
+  readonly transfer = input.required<Transfer>();
+  readonly opened = output();
+  private readonly store = inject(SettlingStore);
+  private readonly locale = inject(LanguageService).locale;
+  protected readonly icon = swapHorizontal;
+  protected readonly amount = computed(() => this.store.amountOf(this.transfer()));
+
+  protected title(t: Translate): string {
+    return this.store.describeTransfer(this.transfer(), t);
+  }
+
+  /** Outside its day, a row needs its date too. */
+  protected label(t: Translate): string {
+    const date = formatDay(this.transfer().date, this.locale());
+    return [t('household.transfer.title'), this.title(t), this.amount(), date].join(', ');
+  }
+}

@@ -1,0 +1,87 @@
+header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: calc(var(--ion-safe-area-top, 0px) + 20px) 18px 24px;
+  border-radius: 0 0 36px 36px;
+  color: #fff;
+  background:
+    radial-gradient(70% 170px at 100% 0%, #ffb86b70, transparent 75%),
+    radial-gradient(60% 150px at 0% 0%, #2c8ba570, transparent 75%),
+    linear-gradient(180deg, #17404e, #123440 30%, #0e2a34);
+}
+
+/* Only for screen readers: the switch already shows it. */
+h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.settings {
+  display: grid;
+  grid-column: 2;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  font-size: 23px;
+  color: inherit;
+  background: #ffffff24;
+  cursor: pointer;
+
+  &:hover {
+    background: #ffffff3d;
+  }
+
+  &:focus-visible {
+    outline-color: #fff;
+  }
+}
+
+pl-period-picker,
+pl-to-settle,
+pl-summary-view {
+  grid-column: 1 / -1;
+}
+
+pl-period-picker {
+  margin-top: 10px;
+}
+
+pl-to-settle,
+pl-summary-view {
+  margin-top: 16px;
+}
+
+.actions {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: space-evenly;
+  justify-self: center;
+  width: min(100%, 420px);
+  margin-top: 24px;
+}
+
+@media (min-width: 992px) {
+  header {
+    padding: 24px max(32px, calc(50% - 500px)) 30px;
+  }
+
+  pl-summary-view {
+    margin-top: 28px;
+  }
+
+  .actions {
+    justify-content: center;
+    gap: 56px;
+    width: auto;
+    margin-top: 38px;
+  }
+}

@@ -44,7 +44,7 @@ test('entries and a household with two members reach the database', async ({ bro
   await add(page, 'Income', 'Salary', '100');
   await page.reload();
 
-  const summary = page.locator('pl-summary');
+  const summary = page.locator('pl-summary-view');
   const section = page.locator('pl-section-switch');
   await expect(summary.getByRole('button', { name: 'Spent' })).toContainText('€12.50');
   await expect(summary.getByRole('button', { name: 'Balance' })).toContainText('+€87.50');
