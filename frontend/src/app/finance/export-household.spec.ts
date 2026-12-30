@@ -1,29 +1,12 @@
 import { TestRequest } from '@angular/common/http/testing';
-import { AppHarness, ME, UNAVAILABLE } from '../../testing/app-harness';
+import { AppHarness, UNAVAILABLE } from '../../testing/app-harness';
+import { BRUNO, CARLA, category, householdSpace, member } from '../../testing/household-data';
+import { waitFor } from '../../testing/wait-for';
 import { csvLines, excelRows, SavedFiles } from '../../testing/saved-files';
 
-const HOUSEHOLD = {
-  id: 'household-id',
-  type: 'HOUSEHOLD',
-  role: 'MEMBER',
-  defaultCurrency: 'EUR',
-  name: 'Secret Street 5',
-  displayName: 'Ana',
-};
-const member = (userId: string, displayName: string) => ({ userId, displayName, role: 'MEMBER' });
+const HOUSEHOLD = householdSpace('MEMBER', { name: 'Secret Street 5' });
 const ANA = member('user-id', 'Ana');
-const BRUNO = member('bruno-id', 'Bruno');
-const CARLA = member('carla-id', 'Carla');
 const MEMBERS = [BRUNO, ANA, CARLA];
-const category = (id: string, starterKey: string | null, name: string | null = null) => ({
-  id,
-  kind: 'EXPENSE',
-  starterKey,
-  name,
-  icon: 'DOTS',
-  colour: 'GREY',
-  archived: false,
-});
 const CATEGORIES = [category('food', 'GROCERIES'), category('pets', null, 'Pets')];
 const split = (method: string, shares: Record<string, string>) => ({
   method,
@@ -109,16 +92,16 @@ describe('Household export', () => {
   let saved: File[];
 
   const card = () => app.text(app.sheet()!.querySelector('.file'));
-  const cardShows = (expected: string) => vi.waitFor(() => expect(card()).toContain(expected));
+  const cardShows = (expected: string) => waitFor(() => expect(card()).toContain(expected));
   const main = () => app.sheet()!.querySelector<HTMLButtonElement>('.main')!;
   const calls = (path: string) =>
     app.http
       .match(({ url }) => url === URL_OF_HOUSEHOLD + path)
       .filter(({ cancelled }) => !cancelled);
   const save = async () => {
-    await vi.waitFor(() => expect(main().disabled).toBe(false));
+    await waitFor(() => expect(main().disabled).toBe(false));
     main().click();
-    await vi.waitFor(() => expect(saved).toHaveLength(1));
+    await waitFor(() => expect(saved).toHaveLength(1));
     return saved[0];
   };
   const page = async (
@@ -134,13 +117,7 @@ describe('Household export', () => {
       nextCursor,
     });
 
-  async function answer(path: string, body: object): Promise<void> {
-    await vi.waitFor(() => {
-      const waiting = calls(path);
-      expect(waiting).not.toEqual([]);
-      waiting.forEach((call) => call.flush(body));
-    });
-  }
+  const answer = (path: string, body: object) => app.answer(URL_OF_HOUSEHOLD + path, body);
 
   /** Members and categories are loaded after the entries, so that nobody in them is unknown. */
   async function names(members: object[] = MEMBERS, formerMembers: object[] = []): Promise<void> {
@@ -150,11 +127,7 @@ describe('Household export', () => {
   }
 
   async function start(): Promise<void> {
-    app.oidc.session = { access: 'access-1', refresh: 'refresh-1' };
-    await app.start();
-    (await app.call('/api/me')).flush({ ...ME, spaces: [...ME.spaces, HOUSEHOLD] });
-    await app.shows('Personal');
-    app.click('Household');
+    await app.openHousehold(HOUSEHOLD);
     await answer('/members', [BRUNO, ANA]);
     await answer('/former-members', []);
     await app.answerHousehold(DECEMBER, CATEGORIES, SUMMARY, { transfers: [TRANSFER] });
@@ -166,7 +139,8 @@ describe('Household export', () => {
 
   async function open(label = 'Export'): Promise<void> {
     app.click(label);
-    await vi.waitFor(() => expect(app.sheet()?.querySelector('.main')).toBeTruthy());
+    await waitFor(() => expect(app.sheet()?.querySelector('.main')).toBeTruthy());
+    await app.sheetOpens();
   }
 
   async function openWith(entries: object[], members: object[] = MEMBERS): Promise<void> {
@@ -299,7 +273,7 @@ describe('Household export', () => {
     await page('period=2026-12&size=500', DECEMBER);
     await answer('/categories', CATEGORIES);
     await answer('/former-members', []);
-    await vi.waitFor(() => expect(calls('/entries')).toEqual([]));
+    await waitFor(() => expect(calls('/entries')).toEqual([]));
     expect(main().disabled).toBe(true);
 
     await answer('/members', MEMBERS);
@@ -313,7 +287,7 @@ describe('Household export', () => {
     await open();
     await page('period=2026-12&size=500', DECEMBER);
     await answer('/categories', CATEGORIES);
-    await vi.waitFor(() => expect(spinner()).not.toBeNull());
+    await waitFor(() => expect(spinner()).not.toBeNull());
 
     await answer('/members', MEMBERS);
     await answer('/former-members', []);
@@ -328,7 +302,7 @@ describe('Household export', () => {
     await open();
     await page('period=2026-12&size=500', DECEMBER);
     const waiting: TestRequest[] = [];
-    await vi.waitFor(() => {
+    await waitFor(() => {
       waiting.push(...['/members', '/former-members', '/categories'].flatMap(calls));
       expect(new Set(waiting.map(({ request }) => request.url)).size).toBe(3);
     });
@@ -367,7 +341,7 @@ describe('Household export', () => {
     await page('period=2026-12&size=500', DECEMBER);
     await answer('/categories', CATEGORIES);
     await answer('/former-members', []);
-    await vi.waitFor(() => {
+    await waitFor(() => {
       const [call] = calls('/members');
       call.flush(null, UNAVAILABLE);
     });
@@ -378,7 +352,7 @@ describe('Household export', () => {
 
     await answer('/members', MEMBERS);
     await cardShows('4 entries');
-    await vi.waitFor(() => expect(main().disabled).toBe(false));
+    await waitFor(() => expect(main().disabled).toBe(false));
   });
 
   it('keeps people without a name and people with the same name apart', async () => {

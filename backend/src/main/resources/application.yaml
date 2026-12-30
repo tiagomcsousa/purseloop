@@ -5,6 +5,9 @@ spring:
     compose:
       file: ../compose.yaml
       lifecycle-management: start-only
+      start:
+        # By default nothing starts if any service already runs, for example only Keycloak.
+        skip: never
   datasource:
     hikari:
       # The closest PostgreSQL level to Aurora DSQL: conflicting updates fail with

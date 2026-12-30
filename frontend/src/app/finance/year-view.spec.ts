@@ -1,4 +1,5 @@
 import { AppHarness } from '../../testing/app-harness';
+import { waitFor } from '../../testing/wait-for';
 
 const category = (id: string, kind: string, starterKey: string) => ({
   id,
@@ -40,7 +41,7 @@ describe('Year view', () => {
   let app: AppHarness;
 
   const title = () => app.text(app.page.querySelector('pl-period-picker h1')).trim();
-  const shows = (expected: string) => vi.waitFor(() => expect(title()).toBe(expected));
+  const shows = (expected: string) => waitFor(() => expect(title()).toBe(expected));
   const picker = () => app.page.querySelector<HTMLElement>('pl-period-picker')!;
   const panel = () => picker().querySelector<HTMLElement>('[role=dialog]');
   const pressed = () => panel()?.querySelector('[aria-pressed="true"]')?.getAttribute('aria-label');
@@ -66,17 +67,17 @@ describe('Year view', () => {
     app.clickInSheet('Groceries');
     app.type('Amount', '5');
     await app.chooseDate(date);
-    await vi.waitFor(() => {
+    await waitFor(() => {
       const save = app.sheet()!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
       expect(save.disabled).toBe(false);
       save.click();
     });
-    const call = await vi.waitFor(() => app.http.expectOne({ method: 'POST', url: ENTRIES }));
+    const call = await app.request('POST', ENTRIES);
     call.flush({ ...entry('new', date) });
     await app.toasts(message);
     await answer('2026');
     (await app.call(COUNTERPARTIES)).flush([]);
-    await vi.waitFor(() => expect(app.sheet()).toBeNull());
+    await app.sheetCloses();
   }
 
   beforeEach(async () => {
@@ -89,9 +90,9 @@ describe('Year view', () => {
   });
 
   afterEach(() => {
-    app.http.verify();
     app.cleanUp();
     vi.useRealTimers();
+    app.http.verify();
   });
 
   it('starts with the month, and shows the summary and entries of its year', async () => {
@@ -145,14 +146,14 @@ describe('Year view', () => {
     beforeEach(async () => {
       document.body.append(app.page);
       picker().querySelector('button')!.click();
-      await vi.waitFor(() => expect(panel()).not.toBeNull());
+      await waitFor(() => expect(panel()).not.toBeNull());
     });
 
     afterEach(() => app.page.remove());
 
     it('starts at the selected month', async () => {
       expect(pressed()).toBe('December 2026');
-      await vi.waitFor(() =>
+      await waitFor(() =>
         expect(document.activeElement?.getAttribute('aria-label')).toBe('December 2026'),
       );
     });
@@ -160,7 +161,7 @@ describe('Year view', () => {
     it('closes with Escape and gives the focus back', async () => {
       panel()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 
-      await vi.waitFor(() => expect(panel()).toBeNull());
+      await waitFor(() => expect(panel()).toBeNull());
       expect(document.activeElement).toBe(picker().querySelector('button'));
       expect(title()).toBe('December 2026');
     });
@@ -168,7 +169,7 @@ describe('Year view', () => {
     it('closes when the user clicks somewhere else', async () => {
       app.page.querySelector<HTMLElement>('pl-entry-list')!.click();
 
-      await vi.waitFor(() => expect(panel()).toBeNull());
+      await waitFor(() => expect(panel()).toBeNull());
     });
   });
 

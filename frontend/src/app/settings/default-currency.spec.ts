@@ -1,4 +1,5 @@
 import { AppHarness, ME, UNAVAILABLE } from '../../testing/app-harness';
+import { waitFor } from '../../testing/wait-for';
 
 const SPACE = '/api/spaces/space-id';
 const CATEGORIES = [
@@ -26,24 +27,21 @@ describe('The default currency', () => {
   const codeOf = (item: HTMLElement) => app.text(item.querySelector('small'));
   const openList = async () => {
     row().click();
-    await vi.waitFor(() => expect(listed().length).toBeGreaterThan(0));
+    await waitFor(() => expect(listed().length).toBeGreaterThan(0));
   };
   const choose = async (code: string) => {
     await openList();
     listed()
       .find((item) => codeOf(item) === code)!
       .click();
-    await vi.waitFor(() => expect(listed()).toEqual([]));
+    await waitFor(() => expect(listed()).toEqual([]));
   };
   const codes = (field: HTMLSelectElement) => Array.from(field.options, ({ value }) => value);
-  const change = () =>
-    vi.waitFor(() => app.http.expectOne({ method: 'PUT', url: `${SPACE}/default-currency` }));
+  const change = () => app.request('PUT', `${SPACE}/default-currency`);
   const bars = () => app.text(app.page.querySelector('pl-summary'));
 
   async function start(space: object = {}): Promise<void> {
-    app.oidc.session = { access: 'access-1', refresh: 'refresh-1' };
-    await app.start();
-    (await app.call('/api/me')).flush({ ...ME, spaces: [{ ...ME.spaces[0], ...space }] });
+    await app.signIn({ ...ME, spaces: [{ ...ME.spaces[0], ...space }] });
     (await app.call(`${SPACE}/categories`)).flush(CATEGORIES);
     (await app.call(`${SPACE}/entries?period=2026-12`)).flush({
       entries: [],
@@ -58,13 +56,11 @@ describe('The default currency', () => {
   async function openSettings(): Promise<void> {
     app.click('Settings');
     await app.sheetShows('Default currency');
-    // The sheet takes the focus once it is open, which could take it from the next step.
-    await vi.waitFor(() => expect(app.sheet()!.contains(document.activeElement)).toBe(true));
   }
 
   async function closeSheet(): Promise<void> {
     app.clickInSheet('Close');
-    await vi.waitFor(() => expect(app.sheet()).toBeNull());
+    await app.sheetCloses();
   }
 
   beforeEach(() => {
@@ -97,9 +93,9 @@ describe('The default currency', () => {
     const call = await change();
     expect(call.request.body).toEqual({ currency: 'GBP' });
     call.flush(null, { status: 204, statusText: 'No Content' });
-    await vi.waitFor(() => expect(bars()).toMatch(/£24\.00.*\+ €30\.00/));
+    await waitFor(() => expect(bars()).toMatch(/£24\.00.*\+ €30\.00/));
     expect(current()).toBe('British Pound');
-    await vi.waitFor(() => expect(document.activeElement).toBe(row()));
+    await waitFor(() => expect(document.activeElement).toBe(row()));
     expect(app.http.match(() => true)).toEqual([]);
 
     await closeSheet();
@@ -117,7 +113,7 @@ describe('The default currency', () => {
     (await change()).flush(null, UNAVAILABLE);
 
     await app.toasts('We could not save it. Check your connection and try again.');
-    await vi.waitFor(() => expect(current()).toBe('Euro'));
+    await waitFor(() => expect(current()).toBe('Euro'));
     expect(bars()).toContain('€30.00');
   });
 
@@ -134,7 +130,7 @@ describe('The default currency', () => {
     const last = await change();
     expect(last.request.body).toEqual({ currency: 'CHF' });
     last.flush(null, { status: 204, statusText: 'No Content' });
-    await vi.waitFor(() => expect(current()).toBe('Swiss Franc'));
+    await waitFor(() => expect(current()).toBe('Swiss Franc'));
     expect(app.http.match(({ method }) => method === 'PUT')).toEqual([]);
   });
 
@@ -150,7 +146,7 @@ describe('The default currency', () => {
     app.type('Currency', 'EUR');
 
     const picker = app.field('Currency') as HTMLSelectElement;
-    await vi.waitFor(() => expect(codes(picker)).toContain('ZAR'));
+    await waitFor(() => expect(codes(picker)).toContain('ZAR'));
     expect(picker.value).toBe('EUR');
   });
 
@@ -174,7 +170,7 @@ describe('The default currency', () => {
 
     app.clickInSheet('Back');
 
-    await vi.waitFor(() => expect(current()).toBe('Euro'));
+    await waitFor(() => expect(current()).toBe('Euro'));
     expect(app.http.match(() => true)).toEqual([]);
   });
 });

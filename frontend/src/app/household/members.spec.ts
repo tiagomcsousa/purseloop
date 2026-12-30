@@ -1,15 +1,8 @@
-import { AppHarness, ME, UNAVAILABLE } from '../../testing/app-harness';
+import { AppHarness, UNAVAILABLE } from '../../testing/app-harness';
+import { BRUNO, householdSpace, member } from '../../testing/household-data';
+import { waitFor } from '../../testing/wait-for';
 
-const HOUSEHOLD = {
-  id: 'household-id',
-  type: 'HOUSEHOLD',
-  role: 'OWNER',
-  defaultCurrency: 'EUR',
-  name: 'Home',
-  displayName: 'Ana',
-};
-const ANA = { userId: 'user-id', displayName: 'Ana', role: 'OWNER' };
-const BRUNO = { userId: 'bruno-id', displayName: 'Bruno', role: 'MEMBER' };
+const ANA = member('user-id', 'Ana', 'OWNER');
 const MEMBERS = '/api/spaces/household-id/members';
 const INVITATIONS = '/api/spaces/household-id/invitations';
 const OLD = {
@@ -33,31 +26,24 @@ describe('The members of a household', () => {
     Array.from(within.querySelectorAll<HTMLElement>('pl-member-list li'), (row) =>
       app.text(row).trim(),
     );
-  const to = (method: string, url: string) => vi.waitFor(() => app.http.expectOne({ method, url }));
 
   async function start(members: object[], role = 'OWNER'): Promise<void> {
-    app.oidc.session = { access: 'access-1', refresh: 'refresh-1' };
-    await app.start();
-    (await app.call('/api/me')).flush({ ...ME, spaces: [...ME.spaces, { ...HOUSEHOLD, role }] });
-    await app.shows('Personal');
-    app.click('Household');
+    await app.openHousehold(householdSpace(role));
     (await app.call(MEMBERS)).flush(members);
-    await vi.waitFor(() => expect(header()).toContain('Members'));
+    await waitFor(() => expect(header()).toContain('Members'));
   }
 
   async function openInvitations(open: object[]): Promise<void> {
     app.click('Members and invitations');
-    (await to('GET', INVITATIONS)).flush(open);
+    (await app.request('GET', INVITATIONS)).flush(open);
     (await app.call(MEMBERS)).flush([ANA]);
     await app.sheetShows('Create a link');
-    // The sheet takes the focus once it is open, which could take it from the next step.
-    await vi.waitFor(() => expect(app.sheet()!.contains(document.activeElement)).toBe(true));
   }
 
   async function createLink(): Promise<void> {
     app.clickInSheet('Create a link');
-    (await to('POST', INVITATIONS)).flush({ ...NEW, secret: 'the-secret' });
-    (await to('GET', INVITATIONS)).flush([NEW]);
+    (await app.request('POST', INVITATIONS)).flush({ ...NEW, secret: 'the-secret' });
+    (await app.request('GET', INVITATIONS)).flush([NEW]);
     (await app.call(MEMBERS)).flush([ANA]);
     await app.sheetShows('Share it now.');
   }
@@ -72,7 +58,7 @@ describe('The members of a household', () => {
   it('are listed with the owner marked', async () => {
     await start([ANA, BRUNO]);
 
-    await vi.waitFor(() => expect(header()).toContain('Bruno'));
+    await waitFor(() => expect(header()).toContain('Bruno'));
     expect(rows(app.page)).toHaveLength(2);
     expect(rows(app.page)[0]).toMatch(/Ana.*You.*Owner/);
     expect(rows(app.page)[1]).not.toContain('Owner');
@@ -86,7 +72,7 @@ describe('The members of a household', () => {
       ],
       'MEMBER',
     );
-    await vi.waitFor(() => expect(header()).toContain('Bruno'));
+    await waitFor(() => expect(header()).toContain('Bruno'));
 
     app.click('Members');
 
@@ -139,12 +125,12 @@ describe('The members of a household', () => {
     app.http.expectNone({ method: 'DELETE' });
     app.clickInSheet('Cancel the link');
 
-    (await to('DELETE', `${INVITATIONS}/old`)).flush(null, {
+    (await app.request('DELETE', `${INVITATIONS}/old`)).flush(null, {
       status: 204,
       statusText: 'No Content',
     });
-    (await to('GET', INVITATIONS)).flush([]);
-    await vi.waitFor(() => expect(app.text(app.sheet())).not.toContain('Links not used yet'));
+    (await app.request('GET', INVITATIONS)).flush([]);
+    await waitFor(() => expect(app.text(app.sheet())).not.toContain('Links not used yet'));
   });
 
   it('are loaded again when an invitation was used before it could be cancelled', async () => {
@@ -155,42 +141,38 @@ describe('The members of a household', () => {
     await app.sheetShows('Cancel this link?');
     app.clickInSheet('Cancel the link');
 
-    (await to('DELETE', `${INVITATIONS}/old`)).flush(
+    (await app.request('DELETE', `${INVITATIONS}/old`)).flush(
       { code: 'identity.invitation.used' },
       { status: 410, statusText: 'Gone' },
     );
-    (await to('GET', INVITATIONS)).flush([]);
+    (await app.request('GET', INVITATIONS)).flush([]);
     (await app.call(MEMBERS)).flush([ANA, BRUNO]);
 
     await app.sheetShows('This invitation was already used.');
-    await vi.waitFor(() => expect(rows(app.sheet()!)).toHaveLength(2));
+    await waitFor(() => expect(rows(app.sheet()!)).toHaveLength(2));
   });
 
   it('say when they could not be loaded', async () => {
     await start([ANA]);
     app.click('Members and invitations');
-    (await to('GET', INVITATIONS)).flush(null, UNAVAILABLE);
+    (await app.request('GET', INVITATIONS)).flush(null, UNAVAILABLE);
     await app.sheetShows('We could not load the links.');
 
     app.clickInSheet('Create a link');
-    (await to('POST', INVITATIONS)).flush(null, UNAVAILABLE);
+    (await app.request('POST', INVITATIONS)).flush(null, UNAVAILABLE);
 
     await app.sheetShows('We could not save it.');
   });
 
   it('are not mistaken for the user alone when they could not be loaded', async () => {
-    app.oidc.session = { access: 'access-1', refresh: 'refresh-1' };
-    await app.start();
-    (await app.call('/api/me')).flush({ ...ME, spaces: [...ME.spaces, HOUSEHOLD] });
-    await app.shows('Personal');
-    app.click('Household');
+    await app.openHousehold(householdSpace('OWNER'));
     (await app.call(MEMBERS)).flush(null, UNAVAILABLE);
 
-    await vi.waitFor(() => expect(header()).toContain('We could not load the members.'));
+    await waitFor(() => expect(header()).toContain('We could not load the members.'));
     app.click('Try again');
     (await app.call(MEMBERS)).flush([ANA, BRUNO]);
 
-    await vi.waitFor(() => expect(header()).toContain('Bruno'));
+    await waitFor(() => expect(header()).toContain('Bruno'));
     expect(header()).not.toContain('We could not load the members.');
   });
 
@@ -199,12 +181,12 @@ describe('The members of a household', () => {
 
     // Opening the household loads them again too.
     (await app.call(MEMBERS)).flush([ANA]);
-    await vi.waitFor(() => expect(app.http.match(MEMBERS)).toEqual([]));
+    await waitFor(() => expect(app.http.match(MEMBERS)).toEqual([]));
 
     document.dispatchEvent(new Event('visibilitychange'));
 
     (await app.call(MEMBERS)).flush([ANA, BRUNO]);
-    await vi.waitFor(() => expect(header()).toContain('Bruno'));
+    await waitFor(() => expect(header()).toContain('Bruno'));
   });
 
   it('keep the keyboard focus on an invitation that is not cancelled after all', async () => {
@@ -218,8 +200,8 @@ describe('The members of a household', () => {
 
     app.clickInSheet('Keep it');
 
-    await vi.waitFor(() => expect(cancel()).not.toBeNull());
-    await vi.waitFor(() => expect(document.activeElement).toBe(cancel()));
+    await waitFor(() => expect(cancel()).not.toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(cancel()));
   });
 
   it('are shown in Portuguese too', async () => {

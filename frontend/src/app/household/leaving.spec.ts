@@ -1,17 +1,10 @@
 import { HttpRequest } from '@angular/common/http';
-import { AppHarness, ME, UNAVAILABLE } from '../../testing/app-harness';
+import { AppHarness, ME, meWith, UNAVAILABLE } from '../../testing/app-harness';
+import { BRUNO, CARLA, category, householdSpace, member, page } from '../../testing/household-data';
+import { waitFor } from '../../testing/wait-for';
 
-const HOUSEHOLD = {
-  id: 'household-id',
-  type: 'HOUSEHOLD',
-  role: 'MEMBER',
-  defaultCurrency: 'EUR',
-  name: 'Home',
-  displayName: 'Ana',
-};
-const ANA = { userId: 'user-id', displayName: 'Ana', role: 'MEMBER' };
-const BRUNO = { userId: 'bruno-id', displayName: 'Bruno', role: 'MEMBER' };
-const CARLA = { userId: 'carla-id', displayName: 'Carla', role: 'MEMBER' };
+const HOUSEHOLD = householdSpace('MEMBER');
+const ANA = member('user-id', 'Ana');
 const owner = (member: typeof ANA) => ({ ...member, role: 'OWNER' });
 const HOME = '/api/spaces/household-id';
 const EXPENSE = {
@@ -59,13 +52,6 @@ const SHARE = {
   counterparty: 'Mercado Azul',
   description: 'Dinner',
 };
-const page = (changes: object = {}) => ({
-  entries: [],
-  transfers: [],
-  shares: [],
-  nextCursor: null,
-  ...changes,
-});
 const toSettle = (currency: string, ana: string, bruno: string) => ({
   currency,
   positions: [
@@ -87,34 +73,28 @@ describe('Leaving a household', () => {
   let app: AppHarness;
   let answers: Record<string, unknown>;
 
-  const household = (changes: object = {}) => ({
-    ...ME,
-    spaces: [...ME.spaces, { ...HOUSEHOLD, ...changes }],
-  });
+  const household = (changes: object = {}) => meWith({ ...HOUSEHOLD, ...changes });
   const isUsed = ({ method, url }: HttpRequest<unknown>) => method === 'GET' && url in answers;
   /** Answers everything that the app loads on the way. */
   const eventually = (check: () => void) =>
-    vi.waitFor(
-      () => {
-        app.http
-          .match(isUsed)
-          .filter(({ cancelled }) => !cancelled)
-          .forEach((call) => call.flush(answers[call.request.url] as object));
-        check();
-      },
-      { timeout: 4000 },
-    );
+    waitFor(() => {
+      app.http
+        .match(isUsed)
+        .filter(({ cancelled }) => !cancelled)
+        .forEach((call) => call.flush(answers[call.request.url] as object));
+      check();
+    });
   const shows = (text: string) => eventually(() => expect(app.text()).toContain(text));
-  const sheetShows = (text: string) =>
-    eventually(() => expect(app.text(app.sheet())).toContain(text));
+  const sheetShows = async (text: string) => {
+    await eventually(() => expect(app.text(app.sheet())).toContain(text));
+    await app.sheetOpens();
+  };
   const toasts = (text: string) =>
     eventually(() =>
       expect(
         Array.from(document.querySelectorAll('ion-toast'), ({ message }) => message),
       ).toContain(text),
     );
-  const request = (method: string, url: string) =>
-    vi.waitFor(() => app.http.expectOne({ method, url }));
   const done = { status: 204, statusText: 'No Content' };
   const refused = (code: string, status = 400) =>
     [{ code }, { status, statusText: 'Refused' }] as const;
@@ -142,17 +122,7 @@ describe('Leaving a household', () => {
       [`${HOME}/members`]: members,
       [`${HOME}/former-members`]: [],
       [`${HOME}/entries`]: page(),
-      [`${HOME}/categories`]: [
-        {
-          id: 'food',
-          kind: 'EXPENSE',
-          starterKey: 'GROCERIES',
-          name: null,
-          icon: 'DOTS',
-          colour: 'GREY',
-          archived: false,
-        },
-      ],
+      [`${HOME}/categories`]: [category('food', 'GROCERIES')],
       [`${HOME}/summary`]: { totals: [], categories: [] },
       [`${HOME}/positions`]: [],
       [`${HOME}/invitations`]: [],
@@ -183,8 +153,6 @@ describe('Leaving a household', () => {
     const label = buttons(app.page).find((each) => each.startsWith('Members'))!;
     app.click(label);
     await sheetShows('Leave household');
-    // The sheet takes the focus once it is open, which could take it from the next step.
-    await eventually(() => expect(app.sheet()!.contains(document.activeElement)).toBe(true));
   }
 
   async function confirmLeaving(): Promise<void> {
@@ -219,7 +187,7 @@ describe('Leaving a household', () => {
     app.http.expectNone({ method: 'DELETE' });
 
     app.clickInSheet('Yes, leave');
-    const leave = await request('DELETE', `${HOME}/members/user-id`);
+    const leave = await app.request('DELETE', `${HOME}/members/user-id`);
     outside();
     leave.flush(null, done);
 
@@ -243,11 +211,11 @@ describe('Leaving a household', () => {
   it('works although the user could not be loaded again', async () => {
     await openMembers([owner(BRUNO), ANA]);
     await confirmLeaving();
-    const leave = await request('DELETE', `${HOME}/members/user-id`);
+    const leave = await app.request('DELETE', `${HOME}/members/user-id`);
     outside();
     delete answers['/api/me'];
     leave.flush(null, done);
-    (await request('GET', '/api/me')).flush(null, UNAVAILABLE);
+    (await app.request('GET', '/api/me')).flush(null, UNAVAILABLE);
 
     await toasts('You left “Home”');
     await isInPersonalSpace();
@@ -256,7 +224,7 @@ describe('Leaving a household', () => {
   it('works when the answer was lost', async () => {
     await openMembers([owner(BRUNO), ANA]);
     await confirmLeaving();
-    const leave = await request('DELETE', `${HOME}/members/user-id`);
+    const leave = await app.request('DELETE', `${HOME}/members/user-id`);
     outside();
     leave.flush(null, UNAVAILABLE);
 
@@ -268,18 +236,20 @@ describe('Leaving a household', () => {
     await openMembers([owner(BRUNO), ANA]);
     await confirmLeaving();
     delete answers['/api/me'];
-    (await request('DELETE', `${HOME}/members/user-id`)).flush(null, UNAVAILABLE);
-    (await request('GET', '/api/me')).flush(null, UNAVAILABLE);
+    (await app.request('DELETE', `${HOME}/members/user-id`)).flush(null, UNAVAILABLE);
+    (await app.request('GET', '/api/me')).flush(null, UNAVAILABLE);
     await sheetShows('We could not save it.');
 
     await confirmLeaving();
     outside();
-    (await request('DELETE', `${HOME}/members/user-id`)).flush(
+    (await app.request('DELETE', `${HOME}/members/user-id`)).flush(
       ...refused('identity.space.not_found', 404),
     );
 
     await toasts('You left “Home”');
     await isInPersonalSpace();
+    // The app loads this after a “not found”, and uses it. That must happen before the test ends.
+    await import('./membership');
   });
 
   it('shows what is left to settle in each currency, and leads to settling it', async () => {
@@ -304,7 +274,7 @@ describe('Leaving a household', () => {
     await openMembers([owner(BRUNO), ANA]);
     await confirmLeaving();
     answers[`${HOME}/positions`] = [toSettle('EUR', '-12.00', '12.00')];
-    (await request('DELETE', `${HOME}/members/user-id`)).flush(
+    (await app.request('DELETE', `${HOME}/members/user-id`)).flush(
       ...refused('finance.member.not_settled'),
     );
 
@@ -338,7 +308,7 @@ describe('Leaving a household', () => {
       app.http.expectNone({ method: 'DELETE' });
 
       app.clickInSheet('Yes, close it');
-      const closing = await request('DELETE', CLOSE);
+      const closing = await app.request('DELETE', CLOSE);
       outside();
       closing.flush(null, done);
 
@@ -362,7 +332,7 @@ describe('Leaving a household', () => {
     it('works when the answer was lost', async () => {
       await openMembers([owner(ANA)]);
       await confirmClosing();
-      const closing = await request('DELETE', CLOSE);
+      const closing = await app.request('DELETE', CLOSE);
       outside();
       closing.flush(null, UNAVAILABLE);
 
@@ -392,7 +362,9 @@ describe('Leaving a household', () => {
       await openMembers([owner(ANA)]);
       await confirmClosing();
       answers[`${HOME}/members`] = [owner(ANA), BRUNO];
-      (await request('DELETE', CLOSE)).flush(...refused('identity.household.owner_cannot_leave'));
+      (await app.request('DELETE', CLOSE)).flush(
+        ...refused('identity.household.owner_cannot_leave'),
+      );
 
       await sheetShows('The owner cannot leave while there are other members.');
       await eventually(() => expect(buttons(app.sheet())).toContain('Remove Bruno'));
@@ -403,7 +375,7 @@ describe('Leaving a household', () => {
       await confirmLeaving();
       answers['/api/me'] = household({ role: 'OWNER' });
       answers[`${HOME}/members`] = [owner(ANA)];
-      (await request('DELETE', `${HOME}/members/user-id`)).flush(
+      (await app.request('DELETE', `${HOME}/members/user-id`)).flush(
         ...refused('identity.household.last_member'),
       );
 
@@ -412,7 +384,7 @@ describe('Leaving a household', () => {
         expect(app.text(app.sheet()!.querySelector('pl-member-list'))).not.toContain('Bruno'),
       );
       await confirmClosing();
-      await request('DELETE', CLOSE);
+      await app.request('DELETE', CLOSE);
     });
   });
 
@@ -429,7 +401,7 @@ describe('Leaving a household', () => {
     app.http.expectNone({ method: 'DELETE' });
 
     app.clickInSheet('Yes, remove');
-    const removal = await request('DELETE', `${HOME}/members/bruno-id`);
+    const removal = await app.request('DELETE', `${HOME}/members/bruno-id`);
     answers[`${HOME}/members`] = [owner(ANA)];
     answers[`${HOME}/former-members`] = [{ userId: 'bruno-id', displayName: 'Bruno' }];
     answers[`${HOME}/usual-split`] = { method: 'EQUAL', shares: [], wasReset: true };
@@ -451,7 +423,7 @@ describe('Leaving a household', () => {
     await sheetShows('Remove Bruno?');
     app.clickInSheet('Yes, remove');
     answers[`${HOME}/members`] = [owner(ANA)];
-    (await request('DELETE', `${HOME}/members/bruno-id`)).flush(
+    (await app.request('DELETE', `${HOME}/members/bruno-id`)).flush(
       ...refused('identity.household.member_not_found', 404),
     );
 
@@ -475,7 +447,7 @@ describe('Leaving a household', () => {
     app.clickInSheet('Make owner: Bruno');
     await sheetShows('Make Bruno the owner?');
     app.clickInSheet('Yes, change the owner');
-    const change = await request('PUT', `${HOME}/owner`);
+    const change = await app.request('PUT', `${HOME}/owner`);
     expect(change.request.body).toEqual({ userId: 'bruno-id' });
     answers['/api/me'] = household();
     answers[`${HOME}/members`] = [ANA, owner(BRUNO)];
@@ -497,7 +469,7 @@ describe('Leaving a household', () => {
     app.clickInSheet('Yes, change the owner');
     answers['/api/me'] = household();
     answers[`${HOME}/members`] = [ANA, owner(BRUNO)];
-    (await request('PUT', `${HOME}/owner`)).flush(...refused('identity.space.owner_only', 403));
+    (await app.request('PUT', `${HOME}/owner`)).flush(...refused('identity.space.owner_only', 403));
 
     await toasts('Bruno is now the owner');
   });
@@ -511,14 +483,14 @@ describe('Leaving a household', () => {
       expiresAt: '2026-12-27T10:00:00Z',
     };
     answers[`${HOME}/invitations`] = [link];
-    (await request('POST', `${HOME}/invitations`)).flush({ ...link, secret: 'the-secret' });
+    (await app.request('POST', `${HOME}/invitations`)).flush({ ...link, secret: 'the-secret' });
     await sheetShows('Share it now.');
     await sheetShows('Links not used yet');
     app.clickInSheet('Remove Bruno');
     await sheetShows('Links not used yet stop working.');
 
     app.clickInSheet('Yes, remove');
-    const removal = await request('DELETE', `${HOME}/members/bruno-id`);
+    const removal = await app.request('DELETE', `${HOME}/members/bruno-id`);
     answers[`${HOME}/members`] = [owner(ANA)];
     answers[`${HOME}/invitations`] = [];
     removal.flush(null, done);
@@ -556,6 +528,7 @@ describe('Leaving a household', () => {
     await start([owner(BRUNO), ANA]);
     app.click('Expense');
     await eventually(() => expect(app.sheet()?.querySelector('pl-entry-form')).toBeTruthy());
+    await app.sheetOpens();
     app.type('Amount', '12.34');
     outside();
 
@@ -575,6 +548,7 @@ describe('Leaving a household', () => {
     await eventually(() => expect(app.page.querySelector('pl-share-row button')).not.toBeNull());
     app.page.querySelector<HTMLElement>('pl-share-row button')!.click();
     await eventually(() => expect(buttons(app.sheet())).toContain('Delete'));
+    await app.sheetOpens();
     outside();
 
     document.dispatchEvent(new Event('visibilitychange'));
@@ -613,7 +587,7 @@ describe('Leaving a household', () => {
         .find((button) => app.text(button).includes(name))!
         .click();
     const save = () =>
-      vi.waitFor(() => {
+      waitFor(() => {
         const button = app.sheet()!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
         expect(button.disabled).toBe(false);
         button.click();
@@ -630,6 +604,7 @@ describe('Leaving a household', () => {
       await openHousehold();
       app.click('Expense');
       await eventually(() => expect(buttons(app.sheet())).toContain('Groceries'));
+      await app.sheetOpens();
       await eventually(() => expect(app.text(app.sheet())).toContain('Bruno'));
       app.type('Amount', '12.34');
       app.clickInSheet('Groceries');
@@ -640,7 +615,7 @@ describe('Leaving a household', () => {
     it('and keeps what the user typed in an expense', async () => {
       await fillExpensePaidByBruno();
       await save();
-      const adding = await request('POST', `${HOME}/entries`);
+      const adding = await app.request('POST', `${HOME}/entries`);
       answers[`${HOME}/members`] = [owner(ANA)];
       adding.flush(...refused('finance.entry.payer_not_member'));
 
@@ -650,7 +625,7 @@ describe('Leaving a household', () => {
       choose('Paid by', 'Ana');
       await eventually(() => expect(chosen('Paid by')).toContain('Ana'));
       await save();
-      expect((await request('POST', `${HOME}/entries`)).request.body).toMatchObject({
+      expect((await app.request('POST', `${HOME}/entries`)).request.body).toMatchObject({
         payerId: 'user-id',
         split: { method: 'EQUAL', memberIds: ['user-id'] },
       });
@@ -659,11 +634,11 @@ describe('Leaving a household', () => {
     it('and shows an expense that was stored although the answer was lost', async () => {
       await fillExpensePaidByBruno();
       await save();
-      (await request('POST', `${HOME}/entries`)).flush(null, UNAVAILABLE);
+      (await app.request('POST', `${HOME}/entries`)).flush(null, UNAVAILABLE);
       await sheetShows('We could not save it.');
       await save();
       answers[`${HOME}/entries`] = page({ entries: [LOCKED_EXPENSE] });
-      (await request('POST', `${HOME}/entries`)).flush(...refused('finance.entry.locked'));
+      (await app.request('POST', `${HOME}/entries`)).flush(...refused('finance.entry.locked'));
 
       await sheetShows('someone in it is no longer in the household');
       await shows('Mercado Azul');
@@ -674,9 +649,10 @@ describe('Leaving a household', () => {
       await openHousehold();
       app.click('Settle up');
       await eventually(() => expect(chosen('To')).toContain('Bruno'));
+      await app.sheetOpens();
       app.type('Amount', '12.34');
       await save();
-      const adding = await request('POST', `${HOME}/transfers`);
+      const adding = await app.request('POST', `${HOME}/transfers`);
       answers[`${HOME}/members`] = [owner(ANA), CARLA];
       adding.flush(...refused('finance.transfer.not_member'));
 
@@ -702,11 +678,12 @@ describe('Leaving a household', () => {
     await openHousehold();
     app.page.querySelector<HTMLElement>('pl-entry-row button')!.click();
     await eventually(() => expect(buttons(app.sheet())).toContain('Delete'));
+    await app.sheetOpens();
     app.clickInSheet('Delete');
     await sheetShows('Delete this entry?');
     outside();
     app.clickInSheet('Yes, delete');
-    (await request('DELETE', `${HOME}/entries/e1`)).flush(
+    (await app.request('DELETE', `${HOME}/entries/e1`)).flush(
       ...refused('identity.space.not_found', 404),
     );
 
@@ -780,10 +757,11 @@ describe('Leaving a household', () => {
       await openHousehold();
       app.page.querySelector<HTMLElement>('pl-entry-row button')!.click();
       await eventually(() => expect(buttons(app.sheet())).toContain('Delete'));
+      await app.sheetOpens();
       app.clickInSheet('Delete');
       await sheetShows('Delete this entry?');
       app.clickInSheet('Yes, delete');
-      (await request('DELETE', `${HOME}/entries/e1`)).flush(...refused('finance.entry.locked'));
+      (await app.request('DELETE', `${HOME}/entries/e1`)).flush(...refused('finance.entry.locked'));
 
       await sheetShows('someone in it is no longer in the household');
     });
