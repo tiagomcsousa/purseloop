@@ -259,4 +259,29 @@ describe('Category suggestions', () => {
     save.flush({ ...save.request.body, id: 'e1' });
     await app.call(COUNTERPARTIES);
   });
+
+  it('keeps the suggestion when saving fails and the names cannot be loaded again', async () => {
+    await openFormWithHistory();
+    typeName('Café Central');
+    await chooses('Health Suggested');
+    app.type('Amount', '10');
+    const save = () => app.sheet()!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    await waitFor(() => expect(save().disabled).toBe(false));
+    save().click();
+
+    (await waitFor(() => app.http.expectOne({ method: 'POST', url: ENTRIES }))).flush(
+      null,
+      UNAVAILABLE,
+    );
+    await app.sheetShows('We could not save it.');
+    const again = await app.call(COUNTERPARTIES);
+    expect(chosen()).toBe('Health Suggested');
+    again.flush(null, UNAVAILABLE);
+    // Its answer arrives after the one above, so the names have failed by then.
+    (await app.call(`${ENTRIES}?period=2026-12`)).flush(null, UNAVAILABLE);
+    await app.shows('Try again');
+
+    expect(chosen()).toBe('Health Suggested');
+    expect(save().disabled).toBe(false);
+  });
 });

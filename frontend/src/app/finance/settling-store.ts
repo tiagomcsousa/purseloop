@@ -1,6 +1,5 @@
 import { HttpClient, httpResource } from '@angular/common/http';
 import { computed, inject, Injectable } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
 import { HouseholdStore } from '../household/household-store';
 import { LanguageService } from '../language/language-service';
 import { CurrentSpace } from '../space/current-space';
@@ -87,28 +86,19 @@ export class SettlingStore {
 
   /** Send the same save ID when trying again, so that the transfer is stored once. */
   add(saveId: string, details: TransferDetails): Promise<Transfer> {
-    return this.change(this.http.post<Transfer>(this.url(), { saveId, ...toSend(details) }));
+    return this.entries.send(this.http.post<Transfer>(this.url(), { saveId, ...toSend(details) }));
   }
 
   update(id: string, details: TransferDetails): Promise<Transfer> {
-    return this.change(this.http.put<Transfer>(this.url(id), toSend(details)));
+    return this.entries.send(this.http.put<Transfer>(this.url(id), toSend(details)));
   }
 
   async remove(id: string): Promise<void> {
-    await this.change(this.http.delete(this.url(id)));
+    await this.entries.send(this.http.delete(this.url(id)));
   }
 
   private url(id?: string): string {
     return this.household.url('/transfers')! + (id ? `/${id}` : '');
-  }
-
-  private async change<T>(request: Parameters<typeof firstValueFrom<T>>[0]): Promise<T> {
-    try {
-      return await firstValueFrom(request);
-    } finally {
-      // Also after a failure: it may have been stored, or another member may have deleted it.
-      this.entries.refresh();
-    }
   }
 
   private defaultFirst<T extends Positions>(all: T[]): T[] {
