@@ -8,6 +8,7 @@ import {
   input,
   linkedSignal,
   output,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -46,7 +47,10 @@ export class CategoryEditor {
   protected readonly categoryName = categoryName;
 
   protected readonly name = linkedSignal(() => this.category()?.name ?? '');
-  protected readonly colour = linkedSignal(() => this.category()?.colour ?? this.unusedColour());
+  /** The suggestion stays when the categories load again, because that would also undo the user's choice. */
+  protected readonly colour = linkedSignal(
+    () => this.category()?.colour ?? untracked(() => this.unusedColour()),
+  );
   protected readonly icon = linkedSignal<CategoryIconKey>(() => this.category()?.icon ?? 'HEART');
   protected readonly isStarter = computed(() => !!this.category()?.starterKey);
   protected readonly canRemove = computed(() => {

@@ -1,4 +1,5 @@
 import { AppHarness, UNAVAILABLE } from '../../testing/app-harness';
+import { householdSpace } from '../../testing/household-data';
 import { waitFor } from '../../testing/wait-for';
 
 const URL = '/api/spaces/space-id/categories';
@@ -250,7 +251,7 @@ describe('Managing categories', () => {
     const save = async () => {
       await waitFor(() => expect(button('Save')!.disabled).toBe(false));
       app.clickInSheet('Save');
-      return app.call(URL);
+      return app.request('POST', URL);
     };
     await create();
     const lost = await save();
@@ -264,6 +265,128 @@ describe('Managing categories', () => {
 
     await create();
     expect((await save()).request.body.saveId).not.toBe(lost.request.body.saveId);
+  });
+
+  describe('when an answer is lost', () => {
+    const FOOD = { ...GROCERIES, name: 'Food' };
+
+    async function save(): Promise<void> {
+      await waitFor(() => expect(button('Save')!.disabled).toBe(false));
+      app.clickInSheet('Save');
+    }
+
+    async function lose(method: string, url: string): Promise<void> {
+      (await app.request(method, url)).error(new ProgressEvent('error'));
+      await app.sheetShows('We could not save it.');
+    }
+
+    async function loseNewPets(): Promise<void> {
+      app.clickInSheet('New expense category');
+      await app.sheetShows('New category');
+      app.type('Name', 'Pets');
+      pick('Red');
+      await save();
+      await lose('POST', URL);
+    }
+
+    async function goBack(): Promise<void> {
+      app.clickInSheet('Back');
+      await app.sheetShows('Expenses');
+    }
+
+    it('shows a new category that was stored', async () => {
+      await openCategories(GROCERIES, OTHER);
+      await loseNewPets();
+
+      (await app.request('GET', URL)).flush([GROCERIES, PETS, OTHER]);
+      await goBack();
+
+      expect(names(0)).toEqual(['Groceries', 'Pets', 'Other', 'New']);
+    });
+
+    it('shows a change that was stored', async () => {
+      await openCategories(GROCERIES);
+      await edit('Groceries');
+      app.type('Name', 'Food');
+      await save();
+      await lose('PUT', `${URL}/c1`);
+
+      (await app.request('GET', URL)).flush([FOOD]);
+      await goBack();
+
+      expect(names(0)).toEqual(['Food', 'New']);
+    });
+
+    it('leaves out a category that was removed', async () => {
+      await openCategories(GROCERIES, OTHER);
+      await edit('Groceries');
+      app.clickInSheet('Remove');
+      await app.sheetShows('Yes, remove');
+      app.clickInSheet('Yes, remove');
+      await lose('DELETE', `${URL}/c1`);
+
+      (await app.request('GET', URL)).flush([{ ...GROCERIES, archived: true }, OTHER]);
+      await goBack();
+
+      expect(names(0)).toEqual(['Other', 'New']);
+    });
+
+    it('shows the category once when trying again works', async () => {
+      await openCategories(GROCERIES, OTHER);
+      await loseNewPets();
+      (await app.request('GET', URL)).flush([GROCERIES, PETS, OTHER]);
+
+      app.type('Name', 'Animals');
+      await save();
+      (await app.request('POST', URL)).flush({ ...PETS, name: 'Animals' });
+
+      await app.sheetShows('Expenses');
+      expect(names(0)).toEqual(['Groceries', 'Animals', 'Other', 'New']);
+    });
+
+    it('loads the categories when trying again works after they could not be loaded', async () => {
+      await openCategories(GROCERIES, OTHER);
+      await loseNewPets();
+      (await app.request('GET', URL)).error(new ProgressEvent('error'));
+
+      await save();
+      (await app.request('POST', URL)).flush(PETS);
+      (await app.request('GET', URL)).flush([GROCERIES, PETS, OTHER]);
+
+      await app.sheetShows('Expenses');
+      await waitFor(() => expect(names(0)).toEqual(['Groceries', 'Pets', 'Other', 'New']));
+    });
+
+    it('keeps the colours of the form while the categories load again', async () => {
+      await openCategories(GROCERIES, OTHER);
+      await loseNewPets();
+
+      (await app.request('GET', URL)).flush([GROCERIES, PETS, OTHER]);
+      await save();
+
+      expect((await app.request('POST', URL)).request.body.colour).toBe('RED');
+    });
+  });
+
+  it('keeps the chosen colour when the user comes back to the app', async () => {
+    const url = '/api/spaces/household-id/categories';
+    app.cleanUp();
+    app = new AppHarness();
+    await app.openHousehold(householdSpace('OWNER'));
+    app.click('Categories');
+    (await app.call(url)).flush([GROCERIES]);
+    await app.sheetShows('Expenses');
+    app.clickInSheet('New expense category');
+    await app.sheetShows('New category');
+    app.type('Name', 'Pets');
+    pick('Red');
+
+    document.dispatchEvent(new Event('visibilitychange'));
+    (await app.request('GET', url)).flush([GROCERIES, { ...OTHER, colour: 'BLUE' }]);
+    await waitFor(() => expect(button('Save')!.disabled).toBe(false));
+    app.clickInSheet('Save');
+
+    expect((await app.request('POST', url)).request.body.colour).toBe('RED');
   });
 
   it('says so when saving fails after the sheet was closed', async () => {
