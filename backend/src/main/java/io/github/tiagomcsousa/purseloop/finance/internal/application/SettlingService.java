@@ -1,12 +1,12 @@
 package io.github.tiagomcsousa.purseloop.finance.internal.application;
 
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryRepository;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.Positions;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.SaveId;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.SharedAccountRepository;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.Transfer;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.TransferDetails;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.TransferRepository;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.entry.EntryRepository;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.settling.Positions;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.settling.SharedAccountRepository;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.settling.Transfer;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.settling.TransferDetails;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.settling.TransferRepository;
 import io.github.tiagomcsousa.purseloop.identity.Households;
 import io.github.tiagomcsousa.purseloop.shared.NotFoundException;
 import io.github.tiagomcsousa.purseloop.shared.RetryingTransactions;

@@ -1,6 +1,6 @@
 # Coding standards
 
-What a review checks, because no tool can. The build already checks formatting, lint, translation keys, module boundaries, `@Service` names, schema changes for Aurora DSQL, and links between the docs.
+What a review checks, because no tool can. The build already checks formatting, lint, translation keys, module boundaries, layers, `@Service` names, schema changes for Aurora DSQL, and links between the docs.
 
 ## Comments
 

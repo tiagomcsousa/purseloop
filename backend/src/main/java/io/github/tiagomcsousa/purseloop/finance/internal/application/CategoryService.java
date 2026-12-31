@@ -1,12 +1,12 @@
 package io.github.tiagomcsousa.purseloop.finance.internal.application;
 
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.Category;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.CategoryColour;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.CategoryIcon;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.CategoryRepository;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryKind;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.SaveId;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.StarterCategory;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.category.Category;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.category.CategoryColour;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.category.CategoryIcon;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.category.CategoryRepository;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.category.StarterCategory;
 import io.github.tiagomcsousa.purseloop.identity.Households;
 import io.github.tiagomcsousa.purseloop.shared.BrokenRuleException;
 import io.github.tiagomcsousa.purseloop.shared.NotFoundException;

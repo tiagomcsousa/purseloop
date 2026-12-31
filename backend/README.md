@@ -53,6 +53,28 @@ Each direct subpackage of the base package is a module ([ADR-0012](../docs/adr/0
 | `finance` | Categories, entries, splits and transfers. A member's position is calculated and never stored ([ADR-0017](../docs/adr/0017-one-position-per-household-member.md)). |
 | `shared` | `RetryingTransactions`, which every write goes through ([ADR-0013](../docs/adr/0013-persistence-with-jpa-on-aurora-dsql.md)), `Money` ([ADR-0005](../docs/adr/0005-money-and-time-representation.md)), `Text`, which cleans what a user typed, and the exceptions that become 400 and 404 answers with a code |
 
+### Packages
+
+`internal` has three layers ([ADR-0012](../docs/adr/0012-domain-driven-design.md)). Each may use the ones after it, never the other way round:
+
+| Package | Contents |
+|---|---|
+| `web` | Controllers, with the requests and responses of the API. A record that only one controller uses can stay inside it. In `identity`, `web/security` checks the token and the access to a space. |
+| `application` | Services: use cases and transactions |
+| `domain` | Aggregates, value objects and repository interfaces |
+
+The domain of `finance` is split by topic. A type that several topics need, such as `Period`, is directly in `domain`.
+
+| Topic | Contents |
+|---|---|
+| `category` | Categories, and those of a household as seen from the personal space |
+| `split` | How an expense is divided, and the usual split |
+| `entry` | Expenses and incomes, with their shares |
+| `settling` | Transfers, the shared account and positions |
+| `overview` | What the app only reads: the list of entries, the summary and the user's own shares |
+
+Split another package the same way when it becomes hard to scan, by topic and not by kind of class.
+
 ### Space isolation
 
 Every entity owned by a space extends `SpaceOwned` ([ADR-0003](../docs/adr/0003-tenancy-personal-space-and-groups.md)). Hibernate then limits every query and every load by ID to the current user's spaces. **Native SQL is not filtered**, so do not use it for these tables. `OwnShare`, below, is the only exception.
@@ -175,6 +197,6 @@ They live in `src/main/resources/db/migration` and must also run on Aurora DSQL,
 
 Tests of the API use `@IntegrationTest` and `TestApi`, which signs up users and calls the API as them.
 
-- The build fails when a module uses another module's internals or modules depend on each other in a cycle (`ModularityTests`), when a `@Service` class is not named `SomethingService` (`NamingTests`), and when a migration breaks a rule of Aurora DSQL that the build knows, such as one statement in each file (`MigrationTests`).
+- The build fails when a module uses another module's internals or modules depend on each other in a cycle (`ModularityTests`), when a layer uses one it should not, topics depend on each other in a cycle or an entity outside `identity` has no filter by space or user (`StructureTests`), when a `@Service` class is not named `SomethingService` (`NamingTests`), and when a migration breaks a rule of Aurora DSQL that the build knows, such as one statement in each file (`MigrationTests`).
 - Test a new write to shared data also with two requests at once.
 - `KeycloakTokenTests` uses a copy of the realm that also allows password sign-in. The committed file must not allow it.
