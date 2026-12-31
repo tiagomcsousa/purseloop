@@ -10,12 +10,15 @@ import java.time.YearMonth;
 /** A calendar month, such as 2026-12, or a calendar year, such as 2026. */
 public record Period(LocalDate firstDay, LocalDate lastDay) {
 
+    private static final int FIRST_YEAR = 1900;
+    private static final int LAST_YEAR = 2999;
+
     /** Every date that an entry can have. */
     public static final Period EVERYTHING = new Period(
-            Year.of(EntryDetails.FIRST_YEAR).atDay(1),
-            Year.of(EntryDetails.LAST_YEAR).atMonth(Month.DECEMBER).atEndOfMonth());
+            Year.of(FIRST_YEAR).atDay(1),
+            Year.of(LAST_YEAR).atMonth(Month.DECEMBER).atEndOfMonth());
 
-    boolean contains(LocalDate date) {
+    public boolean contains(LocalDate date) {
         return !date.isBefore(firstDay) && !date.isAfter(lastDay);
     }
 

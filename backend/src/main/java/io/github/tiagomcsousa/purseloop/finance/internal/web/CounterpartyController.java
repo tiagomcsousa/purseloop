@@ -2,7 +2,7 @@ package io.github.tiagomcsousa.purseloop.finance.internal.web;
 
 import io.github.tiagomcsousa.purseloop.finance.internal.application.CounterpartyService;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryKind;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.KnownCounterparty;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.entry.KnownCounterparty;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.web.bind.annotation.GetMapping;

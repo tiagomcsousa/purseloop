@@ -1,8 +1,8 @@
 package io.github.tiagomcsousa.purseloop.finance.internal.application;
 
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryKind;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryRepository;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.KnownCounterparty;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.entry.EntryRepository;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.entry.KnownCounterparty;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;

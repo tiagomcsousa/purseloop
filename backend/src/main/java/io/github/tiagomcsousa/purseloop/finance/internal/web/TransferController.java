@@ -2,7 +2,7 @@ package io.github.tiagomcsousa.purseloop.finance.internal.web;
 
 import io.github.tiagomcsousa.purseloop.finance.internal.application.SettlingService;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.SaveId;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.TransferDetails;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.settling.TransferDetails;
 import io.github.tiagomcsousa.purseloop.identity.CurrentUser;
 import io.github.tiagomcsousa.purseloop.shared.Money;
 import java.math.BigDecimal;

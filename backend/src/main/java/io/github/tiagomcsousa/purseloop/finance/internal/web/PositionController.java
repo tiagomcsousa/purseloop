@@ -1,8 +1,8 @@
 package io.github.tiagomcsousa.purseloop.finance.internal.web;
 
 import io.github.tiagomcsousa.purseloop.finance.internal.application.SettlingService;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.Positions;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.SuggestedTransfer;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.settling.Positions;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.settling.SuggestedTransfer;
 import io.github.tiagomcsousa.purseloop.shared.Money;
 import java.util.List;
 import java.util.UUID;

@@ -30,6 +30,7 @@ Chosen option: **Option 1**.
 - **An aggregate is also the JPA entity.** It has no public setters, and its methods protect its rules.
 - **Aggregates refer to each other by ID**, and a transaction normally changes one aggregate.
 - **Layout:** a module's public API is in its own package. The rest is in `internal/domain` (aggregates and repository interfaces), `internal/application` (use cases and transactions) and `internal/web`. Spring Modulith checks the boundaries.
+- **Dependencies point inwards:** `web` uses `application` and `domain`, `application` uses `domain`, and `domain` uses neither. Only services use repositories. A large layer is split by topic, without cycles. Tests check this. It is the part of Clean Architecture we follow: the domain still has JPA annotations, because of the decision above.
 
 **Six actions are exceptions** and save several aggregates in one transaction. For the first three, events would add a half-created state plus an event table and a way to resend.
 
@@ -51,4 +52,5 @@ Chosen option: **Option 1**.
 
 - Updated 2026-12-26: creating a household is the second exception, and joining one is the third.
 - Updated 2026-12-27: recording something with the shared account is the fourth exception, leaving a household is the fifth, and changing something of a household is the sixth.
+- Updated 2026-12-31: added the direction of dependencies between layers, and topics.
 - jMolecules can check DDD rules automatically. We can add it when there are enough modules to justify it.

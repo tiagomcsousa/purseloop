@@ -1,6 +1,6 @@
 package io.github.tiagomcsousa.purseloop.finance.internal.web;
 
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.Transfer;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.settling.Transfer;
 import java.time.LocalDate;
 import java.util.UUID;
 

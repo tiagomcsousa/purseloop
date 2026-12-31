@@ -2,7 +2,7 @@ package io.github.tiagomcsousa.purseloop.finance.internal.web;
 
 import io.github.tiagomcsousa.purseloop.finance.internal.application.CurrentUsualSplit;
 import io.github.tiagomcsousa.purseloop.finance.internal.application.UsualSplitService;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.SplitMethod;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.split.SplitMethod;
 import io.github.tiagomcsousa.purseloop.identity.CurrentUser;
 import java.util.List;
 import java.util.Set;

@@ -3,7 +3,7 @@ package io.github.tiagomcsousa.purseloop.finance.internal.web;
 import io.github.tiagomcsousa.purseloop.finance.internal.application.SummaryService;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryKind;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.Period;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.Summary;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.overview.Summary;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.web.bind.annotation.GetMapping;

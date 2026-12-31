@@ -1,12 +1,12 @@
 package io.github.tiagomcsousa.purseloop.finance.internal.application;
 
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.CategoryTotal;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryRepository;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.JoinedCategories;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.OwnShareRepository;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.Period;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.ShareTotal;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.Summary;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.entry.CategoryTotal;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.entry.EntryRepository;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.overview.JoinedCategories;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.overview.OwnShareRepository;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.overview.ShareTotal;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.overview.Summary;
 import io.github.tiagomcsousa.purseloop.identity.Households;
 import java.util.List;
 import java.util.UUID;

@@ -5,9 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.tiagomcsousa.purseloop.IntegrationTest;
 import io.github.tiagomcsousa.purseloop.TestApi;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.Category;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.Entry;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.OwnShare;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.category.Category;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.entry.Entry;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.overview.OwnShare;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Map;

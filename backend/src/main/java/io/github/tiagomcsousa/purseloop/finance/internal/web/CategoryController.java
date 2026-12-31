@@ -1,12 +1,12 @@
 package io.github.tiagomcsousa.purseloop.finance.internal.web;
 
 import io.github.tiagomcsousa.purseloop.finance.internal.application.CategoryService;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.Category;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.CategoryColour;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.CategoryIcon;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.EntryKind;
 import io.github.tiagomcsousa.purseloop.finance.internal.domain.SaveId;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.StarterCategory;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.category.Category;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.category.CategoryColour;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.category.CategoryIcon;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.category.StarterCategory;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;

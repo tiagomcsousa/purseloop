@@ -1,7 +1,7 @@
 package io.github.tiagomcsousa.purseloop.finance.internal.application;
 
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.SharedAccount;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.SharedAccountRepository;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.settling.SharedAccount;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.settling.SharedAccountRepository;
 import io.github.tiagomcsousa.purseloop.identity.Households;
 import io.github.tiagomcsousa.purseloop.shared.NotFoundException;
 import io.github.tiagomcsousa.purseloop.shared.RetryingTransactions;

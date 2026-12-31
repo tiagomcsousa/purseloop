@@ -2,8 +2,8 @@ package io.github.tiagomcsousa.purseloop.finance.internal.web;
 
 import static io.github.tiagomcsousa.purseloop.shared.BrokenRuleException.require;
 
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.Split;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.SplitMethod;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.split.Split;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.split.SplitMethod;
 import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;

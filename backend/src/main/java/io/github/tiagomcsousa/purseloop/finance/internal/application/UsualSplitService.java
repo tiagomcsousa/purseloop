@@ -1,8 +1,8 @@
 package io.github.tiagomcsousa.purseloop.finance.internal.application;
 
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.Split;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.UsualSplit;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.UsualSplitRepository;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.split.Split;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.split.UsualSplit;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.split.UsualSplitRepository;
 import io.github.tiagomcsousa.purseloop.identity.Households;
 import io.github.tiagomcsousa.purseloop.shared.NotFoundException;
 import io.github.tiagomcsousa.purseloop.shared.RetryingTransactions;

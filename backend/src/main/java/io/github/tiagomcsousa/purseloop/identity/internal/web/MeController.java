@@ -2,6 +2,7 @@ package io.github.tiagomcsousa.purseloop.identity.internal.web;
 
 import io.github.tiagomcsousa.purseloop.identity.internal.application.UserAccountService;
 import io.github.tiagomcsousa.purseloop.identity.internal.application.UserProfile;
+import io.github.tiagomcsousa.purseloop.identity.internal.web.security.TokenCurrentUser;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;

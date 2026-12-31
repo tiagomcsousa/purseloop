@@ -2,9 +2,9 @@ package io.github.tiagomcsousa.purseloop.finance.internal.application;
 
 import static io.github.tiagomcsousa.purseloop.shared.BrokenRuleException.require;
 
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.TransferRepository;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.UsualSplit;
-import io.github.tiagomcsousa.purseloop.finance.internal.domain.UsualSplitRepository;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.settling.TransferRepository;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.split.UsualSplit;
+import io.github.tiagomcsousa.purseloop.finance.internal.domain.split.UsualSplitRepository;
 import io.github.tiagomcsousa.purseloop.identity.HouseholdDeparture;
 import io.github.tiagomcsousa.purseloop.identity.Households;
 import java.util.UUID;
