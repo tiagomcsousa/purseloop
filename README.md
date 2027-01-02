@@ -34,7 +34,7 @@ This is the target stack. AWS services are not in use yet: until go-live, Postgr
 ```
 backend/    Spring Boot modular monolith
 frontend/   Angular + Ionic PWA
-infra/      AWS CDK (TypeScript), empty until go-live
+infra/      AWS CDK (TypeScript)
 docs/       Roadmap, plans, AWS constraints, ADRs, deferred decisions
 dev.ps1     Starts or restarts the backend and frontend locally
 ```
