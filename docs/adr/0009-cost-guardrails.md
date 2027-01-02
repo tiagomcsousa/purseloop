@@ -19,8 +19,8 @@ Purseloop is a personal project with a budget close to zero, and at most €7/mo
 
 These guardrails are **mandatory** and are deployed before any application resource (`GuardrailsStack`, ADR-0008).
 
-1. **Alerts:** AWS Budgets email alerts at €1 and €3 (actual and forecast), plus AWS Cost Anomaly Detection.
-2. **Kill switch:** when spending crosses a hard threshold (€5/month), an automated action sets the backend Lambda's reserved concurrency to 0 and notifies by email. The app goes offline and stops costing money until it is manually re-enabled.
+1. **Alerts:** AWS Budgets email alerts at $1 and $3 (actual and forecast), plus AWS Cost Anomaly Detection.
+2. **Kill switch:** when spending crosses a hard threshold ($5/month), an automated action sets the backend Lambda's reserved concurrency to 0 and notifies by email. The app goes offline and stops costing money until it is manually re-enabled.
 3. **Caps:**
    - API Gateway throttling (rate and burst limits sized for a handful of users);
    - reserved concurrency limit on the backend Lambda;
@@ -34,8 +34,10 @@ These guardrails are **mandatory** and are deployed before any application resou
 
 - Good, because a runaway cost is detected in hours and stopped automatically.
 - Bad, because the kill switch can take the app offline. That is an acceptable trade-off for a personal app.
-- Bad, because billing data lags by a few hours, so the switch is a backstop, not an instant cap. The €2 between it and the €7 maximum are the margin for that. Throttling and concurrency limits are the first line of defence.
+- Bad, because billing data lags by a few hours, so the switch is a backstop, not an instant cap. The gap between it and the €7 maximum is the margin for that. Throttling and concurrency limits are the first line of defence.
 
 ## More information
 
 - Updated 2027-01-02: lower thresholds (the kill switch was at €10) and a separate account.
+- The thresholds are in US dollars, the currency AWS bills in.
+- The kill switch acts once a month: a budget sends each actual alert only once per period. After starting the app again in the same month, only the budget's emails that were not sent yet and the anomaly alerts are left.

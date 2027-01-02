@@ -38,7 +38,7 @@ Chosen option: **Option 1**.
 ### CI/CD (GitHub Actions, free for public repositories)
 
 - **On pull request:** build and test whatever changed (path filters per `backend/`, `frontend/`, `infra/`), lint, run the translation key check (ADR-0006), and `cdk diff` for infrastructure changes.
-- **On merge to `main`:** build, run the migrations on the check cluster, then deploy to production with `cdk deploy`, using GitHub OIDC to assume an AWS role. No stored AWS keys.
+- **On merge to `main`:** build, run the migrations on the check cluster, then deploy to production with `cdk deploy`, using GitHub OIDC to assume an AWS role. No stored AWS keys. The role trusts only the GitHub environment `production`, which is limited to `main`.
 - Branch protection requires green CI before merging (ADR-0002).
 
 ### Consequences
