@@ -15,5 +15,5 @@
   @if (saving.failure(); as failure) {
     <p class="failure" role="alert">{{ t(failure) }}</p>
   }
-  <button type="submit" [disabled]="!trimmed() || saving.busy()">{{ t('settings.save') }}</button>
+  <pl-save-button [label]="t('settings.save')" [disabled]="!trimmed()" [busy]="saving.busy()" />
 </form>

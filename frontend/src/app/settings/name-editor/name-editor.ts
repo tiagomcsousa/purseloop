@@ -11,11 +11,13 @@ import {
 } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { MAX_NAME_LENGTH } from '../../space/me';
+import { changesIn } from '../../ui/changes-in';
+import { SaveButton } from '../../ui/save-button/save-button';
 import { Saving } from '../../ui/saving';
 import { SheetHeader } from '../../ui/sheet-header/sheet-header';
 
 @Component({
-  imports: [SheetHeader, TranslocoDirective],
+  imports: [SaveButton, SheetHeader, TranslocoDirective],
   selector: 'pl-name-editor',
   templateUrl: './name-editor.html',
   styleUrl: './name-editor.scss',
@@ -29,13 +31,14 @@ export class NameEditor {
   readonly closed = output();
 
   protected readonly maxLength = MAX_NAME_LENGTH;
-  // An earlier change can be saved while the user types the next one.
+  // The current name can load again while the user types.
   protected readonly name = linkedSignal(() => untracked(this.current));
   protected readonly trimmed = computed(() => this.name().trim());
   protected readonly saving = inject(Saving);
   private readonly header = viewChild.required(SheetHeader);
 
   constructor() {
+    this.saving.protect(changesIn(() => [this.name()]));
     afterNextRender(() => this.header().focusTitle());
   }
 

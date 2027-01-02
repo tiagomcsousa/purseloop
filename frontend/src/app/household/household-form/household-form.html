@@ -30,6 +30,6 @@
     @if (saving.failure(); as failure) {
       <p class="failure" role="alert" *transloco="let root">{{ root(failure) }}</p>
     }
-    <button type="submit" [disabled]="!complete() || saving.busy()">{{ t('create') }}</button>
+    <pl-save-button [label]="t('create')" [disabled]="!complete()" [busy]="saving.busy()" />
   </div>
 </form>

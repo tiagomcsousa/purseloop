@@ -4,7 +4,13 @@
     "tryAgain": "Tentar novamente",
     "close": "Fechar",
     "back": "Voltar",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "saving": "A guardar…",
+    "discard": {
+      "changes": "Descartar as alterações?",
+      "keepEditing": "Continuar a editar",
+      "yes": "Descartar"
+    }
   },
   "welcome": {
     "intro": "As finanças da casa, num só lugar.",
@@ -167,7 +173,8 @@
       "changed": "Transferência guardada",
       "movedTo": "Transferência movida para {{month}}",
       "deleted": "Transferência eliminada",
-      "confirmDelete": "Eliminar esta transferência? Não é possível recuperá-la."
+      "confirmDelete": "Eliminar esta transferência? Não é possível recuperá-la.",
+      "discard": "Descartar esta transferência?"
     }
   },
   "invitation": {
@@ -378,6 +385,10 @@
     "noteHint": "Nota (opcional)",
     "save": "Guardar",
     "delete": "Eliminar",
+    "discard": {
+      "EXPENSE": "Descartar esta despesa?",
+      "INCOME": "Descartar esta receita?"
+    },
     "confirmDelete": "Eliminar este registo? Não é possível recuperá-lo.",
     "yesDelete": "Sim, eliminar",
     "added": {

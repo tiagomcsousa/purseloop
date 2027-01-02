@@ -235,6 +235,8 @@ describe('Managing categories', () => {
     app.type('Name', 'Food');
 
     app.clickInSheet('Back');
+    await app.asks('Discard your changes?');
+    await app.answerQuestion('Discard');
 
     await app.sheetShows('Expenses');
     expect(names(0)).toEqual(['Groceries', 'New']);
@@ -291,6 +293,10 @@ describe('Managing categories', () => {
 
     async function goBack(): Promise<void> {
       app.clickInSheet('Back');
+      if (app.field('Name').value) {
+        await app.asks('Discard your changes?');
+        await app.answerQuestion('Discard');
+      }
       await app.sheetShows('Expenses');
     }
 
@@ -387,19 +393,6 @@ describe('Managing categories', () => {
     app.clickInSheet('Save');
 
     expect((await app.request('POST', url)).request.body.colour).toBe('RED');
-  });
-
-  it('says so when saving fails after the sheet was closed', async () => {
-    await openCategories(GROCERIES);
-    await edit('Groceries');
-    app.clickInSheet('Save');
-    const call = await app.call(`${URL}/c1`);
-    app.clickInSheet('Close');
-    await app.sheetCloses();
-
-    call.flush(null, UNAVAILABLE);
-
-    await app.toasts('We could not save it. Check your connection and try again.');
   });
 
   it('keeps a removed category on old entries but not for new ones', async () => {

@@ -110,9 +110,17 @@
             (cancelled)="keep()"
           />
         } @else {
-          <button class="save" type="submit" [disabled]="!details() || saving.busy()">
-            {{ t(transfer() ? 'entries.save' : 'household.transfer.record') }} {{ amountToSave() }}
-          </button>
+          <pl-save-button
+            [label]="
+              (
+                t(transfer() ? 'entries.save' : 'household.transfer.record') +
+                ' ' +
+                amountToSave()
+              ).trim()
+            "
+            [disabled]="!details()"
+            [busy]="saving.busy()"
+          />
           @if (transfer()) {
             <button
               #deleteButton

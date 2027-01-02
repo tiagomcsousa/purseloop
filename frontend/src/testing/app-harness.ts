@@ -98,6 +98,7 @@ export class AppHarness {
     // Angular does not reset this when the clean-up of the test before failed, and then every later test fails too.
     TestBed.resetTestingModule();
     document.addEventListener('ionModalDidPresent', this.rememberOpenSheet);
+    document.addEventListener('ionAlertDidPresent', this.rememberOpenSheet);
     localStorage.clear();
     sessionStorage.clear();
     // jsdom has no Web Locks API.
@@ -239,6 +240,24 @@ export class AppHarness {
     return waitFor(() => expect(this.sheet()).toBeNull());
   }
 
+  question(): HTMLIonAlertElement | null {
+    return document.querySelector<HTMLIonAlertElement>('ion-alert');
+  }
+
+  /** Also waits until the question is open, because its buttons do nothing before. */
+  async asks(expected: string): Promise<void> {
+    await waitFor(() => {
+      const question = this.question();
+      expect(this.text(question)).toContain(expected);
+      expect(this.openSheets.has(question!), 'the question is open').toBe(true);
+    });
+  }
+
+  async answerQuestion(label: string): Promise<void> {
+    this.click(label, this.question());
+    await waitFor(() => expect(this.question()).toBeNull());
+  }
+
   clickInSheet(label: string): void {
     this.click(label, this.sheet());
   }
@@ -318,7 +337,10 @@ export class AppHarness {
 
   cleanUp(): void {
     document.removeEventListener('ionModalDidPresent', this.rememberOpenSheet);
-    document.querySelectorAll('ion-modal, ion-toast').forEach((overlay) => overlay.remove());
+    document.removeEventListener('ionAlertDidPresent', this.rememberOpenSheet);
+    document
+      .querySelectorAll('ion-modal, ion-toast, ion-alert')
+      .forEach((overlay) => overlay.remove());
     vi.unstubAllGlobals();
   }
 }

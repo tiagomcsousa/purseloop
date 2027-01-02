@@ -1,11 +1,12 @@
 import { afterNextRender, Component, ElementRef, inject, input, output } from '@angular/core';
+import { IonSpinner } from '@ionic/angular';
 import { TranslocoDirective } from '@jsverse/transloco';
 
 let count = 0;
 
 /** Asks before something that cannot be undone, in the place of the button that started it. */
 @Component({
-  imports: [TranslocoDirective],
+  imports: [IonSpinner, TranslocoDirective],
   selector: 'pl-confirmation',
   template: `
     <p [id]="questionId">{{ question() }}</p>
@@ -14,6 +15,9 @@ let count = 0;
         {{ keep() || t('common.cancel') }}
       </button>
       <button type="button" class="danger" [disabled]="busy()" (click)="confirmed.emit()">
+        @if (busy()) {
+          <ion-spinner aria-hidden="true" />
+        }
         {{ action() }}
       </button>
     </div>

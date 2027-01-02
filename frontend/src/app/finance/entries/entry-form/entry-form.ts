@@ -21,6 +21,8 @@ import { HouseholdStore } from '../../../household/household-store';
 import { LanguageService } from '../../../language/language-service';
 import { CurrentSpace } from '../../../space/current-space';
 import { Confirmation } from '../../../ui/confirmation/confirmation';
+import { changesIn } from '../../../ui/changes-in';
+import { SaveButton } from '../../../ui/save-button/save-button';
 import { SheetHeader } from '../../../ui/sheet-header/sheet-header';
 import { amountToType, formatAmount, parseAmount } from '../../amounts/amount';
 import { AmountField } from '../../amounts/amount-field/amount-field';
@@ -63,6 +65,7 @@ interface CategoryChoice {
     DateField,
     DayCalendar,
     IonIcon,
+    SaveButton,
     SheetHeader,
     SplitFields,
     TranslocoDirective,
@@ -225,6 +228,23 @@ export class EntryForm {
   });
 
   constructor() {
+    const typed = changesIn(() => [
+      // Alone, it loses nothing in a new entry.
+      this.entry() && this.kind(),
+      this.pickedCategoryId(),
+      this.pickedForHousehold(),
+      this.amount(),
+      this.currency(),
+      this.date(),
+      this.counterparty(),
+      this.description(),
+      this.payerId(),
+      this.sharing(),
+    ]);
+    this.saving.protect(
+      () => typed() || (this.hasSplit() && this.split.isChanged()),
+      () => (this.entry() ? 'common.discard.changes' : `entries.discard.${this.kind()}`),
+    );
     if (this.isHousehold) this.loadHousehold();
   }
 

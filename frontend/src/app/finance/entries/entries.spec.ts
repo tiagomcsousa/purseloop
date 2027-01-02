@@ -422,7 +422,7 @@ describe('Entries', () => {
       form.dispatchEvent(new Event('submit', { cancelable: true }));
 
       expect(saves(app.http)).toHaveLength(1);
-      await waitFor(() => expect(saveButton().disabled).toBe(true));
+      await app.sheetShows('Saving…');
     });
 
     describe('while the list is loading', () => {
@@ -435,22 +435,6 @@ describe('Entries', () => {
         return save();
       };
       const saved = (entry: object) => [entry, { status: 201, statusText: 'Created' }] as const;
-
-      it('loads another month again when it was read before the save', async () => {
-        await start();
-        const saving = await saveEntry();
-        app.clickInSheet('Close');
-        await app.sheetCloses();
-        await app.choosePeriod('November 2026');
-        const readBeforeTheSave = await list('2026-11');
-
-        saving.flush(...saved({ ...SHOP, date: '2026-11-10' }));
-        await app.toasts('Expense added');
-        readBeforeTheSave.flush(page([]));
-
-        (await list('2026-11')).flush(page([{ ...SHOP, date: '2026-11-10' }]));
-        await app.shows('Mercado Azul');
-      });
 
       it('shows both of two entries saved quickly after each other', async () => {
         await start();

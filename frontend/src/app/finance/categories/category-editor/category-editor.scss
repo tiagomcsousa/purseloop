@@ -96,30 +96,22 @@ label {
   color: var(--pl-color-danger);
 }
 
-.save,
+pl-save-button {
+  --pl-save-height: 56px;
+}
+
 .remove {
-  min-height: 56px;
+  min-height: 44px;
   margin: 0;
   border: 0;
-  border-radius: 28px;
   font: inherit;
-  font-weight: 700;
+  font-weight: 600;
+  color: var(--pl-color-danger);
+  background: none;
   cursor: pointer;
 
   &:disabled {
     opacity: 0.5;
     cursor: default;
   }
-}
-
-.save {
-  color: var(--pl-color-accent-text);
-  background: var(--pl-color-accent);
-}
-
-.remove {
-  min-height: 44px;
-  font-weight: 600;
-  color: var(--pl-color-danger);
-  background: none;
 }

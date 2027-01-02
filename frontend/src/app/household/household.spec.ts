@@ -160,27 +160,6 @@ describe('The household', () => {
     await waitFor(() => expect(document.activeElement).toBe(row('Name of the household')));
   });
 
-  it('keeps a name being typed when an earlier change is saved late', async () => {
-    await start({});
-    await openSettings();
-    const edit = async (name: string) => {
-      row('Your name').click();
-      await waitFor(() => expect(app.field('Your name')).not.toBeNull());
-      app.type('Your name', name);
-    };
-    await edit('Aninhas');
-    app.clickInSheet('Save');
-    const call = await change('display-name');
-    app.clickInSheet('Back');
-    await app.sheetShows('Default currency');
-    await edit('Ana T.');
-
-    call.flush(null, DONE);
-
-    await app.shows('Aninhas');
-    expect(app.field('Your name').value).toBe('Ana T.');
-  });
-
   it('shows what is wrong with a name', async () => {
     await start({});
     await openSettings();

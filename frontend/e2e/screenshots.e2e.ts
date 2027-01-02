@@ -17,6 +17,9 @@ test('every screen fits and has no errors', async ({ page }, { project }) => {
   }
   async function close(sheet: typeof form): Promise<void> {
     await sheet.getByRole('button', { name: 'Close', exact: true }).click();
+    const discard = page.locator('ion-alert').getByRole('button', { name: 'Discard' });
+    await expect(discard.or(page.locator('body:not(:has(ion-modal))'))).toBeVisible();
+    if (await discard.isVisible()) await discard.click();
     await expect(sheet).toBeHidden();
   }
   const open = (label: string) =>
@@ -266,6 +269,22 @@ test('every screen fits and has no errors', async ({ page }, { project }) => {
   await expect(members).toBeHidden();
   await expect(page.locator('pl-share-row')).toHaveCount(3);
   await take('home-after-leaving');
+
+  await expect(page.locator('ion-toast')).toHaveCount(0, { timeout: 10_000 });
+  // Never answered, so that the form keeps saving.
+  await page.route('**/api/spaces/*/entries', (route) =>
+    route.request().method() === 'POST' ? undefined : route.fallback(),
+  );
+  await open('Expense');
+  await form.getByLabel('Amount', { exact: true }).fill('12.50');
+  await form.getByRole('button', { name: 'Groceries' }).click();
+  await form.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.getByText('Discard this expense?')).toBeVisible();
+  await take('form-discard');
+  await page.getByRole('button', { name: 'Keep editing' }).click();
+  await form.getByRole('button', { name: 'Add €12.50' }).click();
+  await form.getByRole('button', { name: 'Saving…' }).scrollIntoViewIfNeeded();
+  await take('form-saving');
 
   await page.goto(INVITATION_LINK);
   await page.getByLabel('Your name').fill('Bruno');

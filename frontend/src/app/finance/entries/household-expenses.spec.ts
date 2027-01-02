@@ -295,12 +295,13 @@ describe('Household expenses', () => {
     await waitFor(() => expect(saveButton().disabled).toBe(false));
     saveButton().click();
     const save = await app.request('POST', '/api/spaces/space-id/categories');
-    app.clickInSheet('Close');
-    await app.sheetCloses();
     app.click('Household');
     await app.answerHousehold([], CATEGORIES);
 
     save.flush({ ...category('pets', 'OTHER'), starterKey: null, name: 'Pets' });
+    await app.sheetShows('Expenses');
+    app.clickInSheet('Close');
+    await app.sheetCloses();
 
     app.click('Categories');
     await app.sheetShows('Groceries');

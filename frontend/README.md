@@ -81,7 +81,9 @@ After sign-in there is one main screen, `src/app/home/`, and one for an [invitat
 - Open a sheet about the household with `ofHousehold: true`. When the user was removed from it with the personal space on screen, only such a sheet closes, so that an unsaved personal entry is not lost.
 - The settings must also open while the space is loading or failed to load.
 - `HouseholdStore.nameOf(userId)` also knows former members, but only `shownMembers` may be offered for something new. To know whether the user owns the household, use `isOwner` and not the role in `/api/me`, so that the owner on screen and what the user can do always agree.
-- `src/app/ui/` has the shared parts, such as `LoadState`, `Confirmation` and `Toasts`. A form saves through `Saving`, or `FormSaving` for one in a sheet of its own in `finance`. It also shows a failure when the user closed the form before the answer came. Provide one for each form.
+- `src/app/ui/` has the shared parts, such as `LoadState`, `Confirmation` and `Toasts`. A form saves through `Saving`, or `FormSaving` for one in a sheet of its own in `finance`. Provide one for each form.
+- Nothing the user entered is lost without asking. A form in a sheet calls `Saving.protect` and says whether it has changes, usually with `changesIn`. The sheet then asks before it closes, and stays open while the form saves. Only the app itself closes a sheet without asking, with `Sheets.close()`, for example when the session ends. Use `pl-save-button`, which shows that it is saving.
+- Calls to our API give up after 20 seconds (`time-limit-interceptor.ts`), so that a form that saves never stays open for good.
 
 ## Invitations
 
