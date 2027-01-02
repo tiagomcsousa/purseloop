@@ -55,7 +55,7 @@ The app is then on http://localhost:4200.
 
 These choices were made before the ADR process started. They are summarised here rather than as retroactive ADRs.
 
-- **PWA first.** One Angular codebase for both of us on iPhone, with no native development needed. Capacitor keeps the App Store open as an option.
+- **PWA first.** One Angular codebase for every device, designed for the iPhone first, with no native development needed. Capacitor keeps the App Store open as an option.
 - **Modular monolith.** One deployable unit with strict module boundaries (Spring Modulith). This gives clean separation without the operational cost of microservices.
 - **Domain-driven design.** Each module is a bounded context with its own model, and the shared language is in the [glossary](GLOSSARY.md) (see [ADR-0012](docs/adr/0012-domain-driven-design.md)).
 - **Multi-tenancy from day one.** Every record belongs to a space (see [ADR-0003](docs/adr/0003-tenancy-personal-space-and-groups.md)).
