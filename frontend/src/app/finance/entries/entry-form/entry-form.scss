@@ -131,21 +131,8 @@ pl-day-calendar {
   color: var(--pl-color-danger);
 }
 
-.save {
-  min-height: 50px;
-  margin: 6px 0 0;
-  border: 0;
-  border-radius: 25px;
-  font: inherit;
-  font-weight: 700;
-  color: var(--pl-color-accent-text);
-  background: var(--pl-color-accent);
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
+pl-save-button {
+  margin-top: 6px;
 }
 
 .delete {

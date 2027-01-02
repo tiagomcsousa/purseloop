@@ -16,6 +16,7 @@ import { AuthService } from './auth/auth-service';
 import { provideSignIn } from './auth/provide-sign-in';
 import { DEFAULT_LANGUAGE, LANGUAGES } from './language/language';
 import { noLongerMemberInterceptor } from './household/no-longer-member-interceptor';
+import { timeLimitInterceptor } from './ui/time-limit-interceptor';
 import { LanguageService } from './language/language-service';
 import { SinglePassTranspiler } from './language/single-pass-transpiler';
 import { TranslationLoader } from './language/translation-loader';
@@ -24,7 +25,9 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
-    provideHttpClient(withInterceptors([noLongerMemberInterceptor, authInterceptor])),
+    provideHttpClient(
+      withInterceptors([timeLimitInterceptor, noLongerMemberInterceptor, authInterceptor]),
+    ),
     provideSignIn(),
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     // The iOS look everywhere, so development on a desktop matches the iPhone.

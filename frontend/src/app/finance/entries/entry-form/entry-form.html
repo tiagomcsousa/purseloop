@@ -111,9 +111,11 @@
           (cancelled)="keep()"
         />
       } @else {
-        <button class="save" type="submit" [disabled]="!details() || saving.busy()">
-          {{ t(saveLabel()) }} {{ amountToSave() }}
-        </button>
+        <pl-save-button
+          [label]="(t(saveLabel()) + ' ' + amountToSave()).trim()"
+          [disabled]="!details()"
+          [busy]="saving.busy()"
+        />
         @if (entry()) {
           <button
             #deleteButton

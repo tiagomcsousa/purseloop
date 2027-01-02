@@ -11,6 +11,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { HouseholdStore } from '../../../household/household-store';
 import { LanguageService } from '../../../language/language-service';
 import { LoadState } from '../../../ui/load-state/load-state';
+import { SaveButton } from '../../../ui/save-button/save-button';
 import { Saving } from '../../../ui/saving';
 import { SheetHeader } from '../../../ui/sheet-header/sheet-header';
 import { Sheets } from '../../../ui/sheets';
@@ -24,7 +25,7 @@ const MEMBERS_CHANGED = 'household.usualSplit.membersChanged';
 
 /** A sheet of its own, or in the place of the settings. */
 @Component({
-  imports: [LoadState, SheetHeader, SplitEditor, TranslocoDirective],
+  imports: [LoadState, SaveButton, SheetHeader, SplitEditor, TranslocoDirective],
   selector: 'pl-usual-split-editor',
   templateUrl: './usual-split-editor.html',
   styleUrl: './usual-split-editor.scss',
@@ -45,14 +46,13 @@ export class UsualSplitEditor {
   protected readonly saving = inject(Saving);
   protected readonly canSave = computed(() => {
     const { members } = this.household;
-    return (
-      members.hasValue() && !members.isLoading() && !!this.draft.details() && !this.saving.busy()
-    );
+    return members.hasValue() && !members.isLoading() && !!this.draft.details();
   });
   private readonly sheets = inject(Sheets);
   private readonly header = viewChild.required(SheetHeader);
 
   constructor() {
+    this.saving.protect(() => this.draft.isChanged());
     this.household.reload();
     this.store.resource.reload();
     afterNextRender(() => this.header().focusTitle());

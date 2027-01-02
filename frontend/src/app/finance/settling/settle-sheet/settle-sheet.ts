@@ -21,6 +21,7 @@ import { CurrentSpace } from '../../../space/current-space';
 import { Avatar } from '../../../ui/avatar/avatar';
 import { Confirmation } from '../../../ui/confirmation/confirmation';
 import { LoadState } from '../../../ui/load-state/load-state';
+import { SaveButton } from '../../../ui/save-button/save-button';
 import { SheetHeader } from '../../../ui/sheet-header/sheet-header';
 import { amountToType, parseAmount } from '../../amounts/amount';
 import { AmountField } from '../../amounts/amount-field/amount-field';
@@ -47,6 +48,7 @@ type Suggestion = Omit<TransferDetails, 'date'>;
     IonIcon,
     LoadState,
     MemberPicker,
+    SaveButton,
     SheetHeader,
     TranslocoDirective,
   ],
@@ -110,7 +112,8 @@ export class SettleSheet implements OnInit {
   protected readonly amount = linkedSignal(() =>
     amountToType(this.start().amount, untracked(this.locale)),
   );
-  protected readonly date = linkedSignal(() => this.transfer()?.date ?? today());
+  private readonly startDate = linkedSignal(() => this.transfer()?.date ?? today());
+  protected readonly date = linkedSignal(() => this.startDate());
   protected readonly choosingDate = signal(false);
 
   private readonly parsedAmount = computed(() => parseAmount(this.amount(), this.currency()).value);
@@ -142,6 +145,10 @@ export class SettleSheet implements OnInit {
   });
 
   constructor() {
+    this.saving.protect(
+      () => this.isChanged(),
+      () => (this.transfer() ? 'common.discard.changes' : 'household.transfer.discard'),
+    );
     this.household.reload();
     this.sharedAccount.resource.reload();
   }
@@ -149,6 +156,18 @@ export class SettleSheet implements OnInit {
   ngOnInit(): void {
     // Another member may have just recorded what would be suggested.
     if (!this.transfer()) this.store.resource.reload();
+  }
+
+  /** Choosing another suggestion loses nothing. */
+  private isChanged(): boolean {
+    if (this.date() !== this.startDate()) return true;
+    return ![this.start(), ...(this.transfer() ? [] : this.suggested())].some(
+      (each) =>
+        each.fromId === this.fromId() &&
+        each.toId === this.toId() &&
+        each.currency === this.currency() &&
+        amountToType(each.amount, this.locale()) === this.amount(),
+    );
   }
 
   protected use({ fromId, toId, amount, currency }: Suggestion): void {

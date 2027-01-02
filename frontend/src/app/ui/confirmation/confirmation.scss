@@ -31,6 +31,14 @@ button {
   }
 }
 
+ion-spinner {
+  width: 18px;
+  height: 18px;
+  margin-inline-end: 6px;
+  vertical-align: middle;
+  color: inherit;
+}
+
 .danger {
   color: var(--pl-color-danger);
 }

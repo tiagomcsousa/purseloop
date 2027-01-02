@@ -4,7 +4,13 @@
     "tryAgain": "Try again",
     "close": "Close",
     "back": "Back",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "discard": {
+      "changes": "Discard your changes?",
+      "keepEditing": "Keep editing",
+      "yes": "Discard"
+    }
   },
   "welcome": {
     "intro": "Your household finances, in one place.",
@@ -167,7 +173,8 @@
       "changed": "Transfer saved",
       "movedTo": "Transfer moved to {{month}}",
       "deleted": "Transfer deleted",
-      "confirmDelete": "Delete this transfer? This cannot be undone."
+      "confirmDelete": "Delete this transfer? This cannot be undone.",
+      "discard": "Discard this transfer?"
     }
   },
   "invitation": {
@@ -378,6 +385,10 @@
     "noteHint": "Note (optional)",
     "save": "Save",
     "delete": "Delete",
+    "discard": {
+      "EXPENSE": "Discard this expense?",
+      "INCOME": "Discard this income?"
+    },
     "confirmDelete": "Delete this entry? This cannot be undone.",
     "yesDelete": "Yes, delete",
     "added": {

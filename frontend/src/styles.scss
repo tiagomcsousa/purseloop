@@ -191,6 +191,23 @@
   --border-radius: 34px;
 }
 
+ion-alert.pl-question {
+  --background: var(--pl-color-card);
+
+  .alert-title {
+    color: var(--ion-text-color);
+  }
+
+  .alert-button-role-destructive {
+    color: var(--pl-color-danger);
+  }
+
+  .alert-button.ion-focused {
+    outline: 3px solid var(--ion-color-primary);
+    outline-offset: -3px;
+  }
+}
+
 @media (min-width: 992px) {
   .pl-sheet {
     --width: 480px;

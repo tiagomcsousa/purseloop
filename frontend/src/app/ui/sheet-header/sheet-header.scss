@@ -25,4 +25,9 @@ button {
   color: inherit;
   background: var(--pl-button-background, var(--pl-color-card));
   cursor: pointer;
+
+  &[aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: default;
+  }
 }

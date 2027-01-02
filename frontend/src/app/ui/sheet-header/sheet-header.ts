@@ -11,7 +11,12 @@ import { Sheets } from '../sheets';
   template: `
     <ng-container *transloco="let t; prefix: 'common'">
       @if (canGoBack()) {
-        <button type="button" [attr.aria-label]="t('back')" (click)="back.emit()">
+        <button
+          type="button"
+          [attr.aria-label]="t('back')"
+          [attr.aria-disabled]="sheets.isSaving() || null"
+          (click)="sheets.leave(goBack)"
+        >
           <ion-icon aria-hidden="true" [icon]="backIcon" />
         </button>
       }
@@ -24,7 +29,8 @@ import { Sheets } from '../sheets';
       *transloco="let t"
       type="button"
       [attr.aria-label]="t('common.close')"
-      (click)="sheets.close()"
+      [attr.aria-disabled]="sheets.isSaving() || null"
+      (click)="sheets.leave(close)"
     >
       <ion-icon aria-hidden="true" [icon]="closeIcon" />
     </button>
@@ -39,6 +45,9 @@ export class SheetHeader {
   protected readonly sheets = inject(Sheets);
   protected readonly backIcon = arrowBackOutline;
   protected readonly closeIcon = closeOutline;
+
+  protected readonly goBack = () => this.back.emit();
+  protected readonly close = () => void this.sheets.close();
 
   /** For a new view inside the same sheet, so that screen readers announce it. */
   focusTitle(): void {

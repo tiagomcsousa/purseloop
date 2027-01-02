@@ -13,6 +13,8 @@ import {
 } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Confirmation } from '../../../ui/confirmation/confirmation';
+import { changesIn } from '../../../ui/changes-in';
+import { SaveButton } from '../../../ui/save-button/save-button';
 import { Saving } from '../../../ui/saving';
 import { SheetHeader } from '../../../ui/sheet-header/sheet-header';
 import {
@@ -28,7 +30,7 @@ import { CATEGORY_ICON_GROUPS, CategoryIconKey } from '../icon-catalogue';
 import { CategoryStore } from '../category-store';
 
 @Component({
-  imports: [CategoryIcon, Confirmation, SheetHeader, TranslocoDirective],
+  imports: [CategoryIcon, Confirmation, SaveButton, SheetHeader, TranslocoDirective],
   selector: 'pl-category-editor',
   templateUrl: './category-editor.html',
   styleUrl: './category-editor.scss',
@@ -73,6 +75,7 @@ export class CategoryEditor {
   private readonly saveId = crypto.randomUUID();
 
   constructor() {
+    this.saving.protect(changesIn(() => [this.name(), this.colour(), this.icon()]));
     afterNextRender(() => this.header().focusTitle());
   }
 

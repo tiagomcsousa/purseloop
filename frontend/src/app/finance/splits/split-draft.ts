@@ -129,6 +129,16 @@ export class SplitDraft {
 
   constructor(private readonly options: Options) {}
 
+  /** Whether it differs from the split it started with. */
+  isChanged(): boolean {
+    const start = this.options.start();
+    if (!start) return false;
+    if (this.method() !== start.method) return true;
+    if (start.method === 'EQUAL') return !!this.toggled().size;
+    const before = this.startingValues();
+    return Array.from(this.fields()).some(([id, text]) => text !== (before.get(id) ?? ''));
+  }
+
   toggle(id: string): void {
     this.toggled.update((all) => {
       const next = new Set(all);
