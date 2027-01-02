@@ -2,7 +2,7 @@
 
 Purseloop is a personal finance and household management app: an Angular + Ionic PWA, a Spring Boot modular monolith and AWS serverless infrastructure. Start with the [README](README.md), the [roadmap](docs/roadmap.md) and the [ADRs](docs/adr/README.md). Phases 1 to 3 are complete ([Phase 1 plan](docs/phase-1-plan.md), [Phase 2 plan](docs/phase-2-plan.md), [Phase 3 plan](docs/phase-3-plan.md)).
 
-**Current focus: importing entries, running locally only.** It comes before go-live and starts with a prototype ([deferred decisions](docs/deferred-decisions.md)). The MVP is complete. It is Phases 1 to 3: sign-in and personal space, expenses and incomes with categories, and a household that splits its expenses. Budgets, recurring items and other groups come after go-live. Do not create AWS resources or start on `infra/` before the go-live phase starts. AWS is still the target, so everything built now must respect [docs/aws-constraints.md](docs/aws-constraints.md). Say so when a request conflicts with it. Deployment is planned in [docs/go-live-plan.md](docs/go-live-plan.md).
+**Current focus: go-live, the first deployment to AWS** ([plan](docs/go-live-plan.md)), for two users and with closed sign-up. The MVP is complete. It is Phases 1 to 3: sign-in and personal space, expenses and incomes with categories, and a household that splits its expenses. Importing entries, budgets, recurring items and other groups come after go-live. Create AWS resources only as part of a go-live step that the owner approved, guardrails first. No real data goes in before step G5 is done. Everything built must respect [docs/aws-constraints.md](docs/aws-constraints.md). Say so when a request conflicts with it.
 
 ## How we work
 
@@ -19,7 +19,7 @@ Purseloop is a personal finance and household management app: an Angular + Ionic
 ## Hard rules
 
 - **Cost:** no surprise AWS spend. Guardrails are deployed before any application resource. Never add NAT gateways, load balancers, public IPv4 addresses, customer-managed KMS keys, Secrets Manager, provisioned database capacity or log groups without retention, unless a new ADR justifies it (ADR-0009). Tag every resource `project=purseloop`. Log retention is 14 days.
-- **Privacy:** never log personal data (emails, names, amounts, descriptions, tokens). Log only IDs (ADR-0011). Data stays in `eu-west-1`.
+- **Privacy:** never log personal data (emails, names, amounts, descriptions, tokens). Log only IDs (ADR-0011). Data stays in `eu-west-1`, except for the owner's encrypted monthly backup.
 - **Secrets:** the repository is public. Never commit emails, credentials, account IDs or tokens. Use GitHub secrets or deploy-time parameters. The only exception is local test data (below).
 - **Local test data:** `compose.yaml` and `docker/keycloak/` may contain fake users and placeholder passwords, because they protect nothing real. Emails must use the reserved `example.test` domain (RFC 2606), services must bind to `127.0.0.1` only, and none of these values may ever be used outside the local stack. Keep the users listed in `backend/README.md` in step with the realm file.
 - **Tenancy:** every tenant-owned table has a `space_id`, and every query is scoped to the current user's spaces, enforced centrally (ADR-0003). The only exception is a user's own shares, limited to their user ID (ADR-0018).

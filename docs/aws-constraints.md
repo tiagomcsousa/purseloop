@@ -2,7 +2,7 @@
 
 Purseloop runs only on the local stack until go-live, but it is built for AWS (ADRs 0004 and 0007 to 0011). This page lists what code must respect **now**, so that [going live](go-live-plan.md) is mostly configuration. Check it when planning any step that touches the database, sign-in, background work or files.
 
-Where the local stack is more permissive than AWS, the stricter rule wins. None of this has been tested on AWS yet, that happens in the go-live phase.
+Where the local stack is more permissive than AWS, the stricter rule wins. None of this has been tested on AWS yet, that happens in step G2 of the go-live phase.
 
 ## Database: Aurora DSQL
 
@@ -19,7 +19,7 @@ DSQL is PostgreSQL-compatible, not PostgreSQL. As of December 2026 ([unsupported
 
 Local PostgreSQL does not enforce these limits. `MigrationTests` checks the rules about schema changes, and reviews have to check the rest: retries, large transactions and sorting.
 
-**Local data is disposable until go-live.** The local database holds test data only, never real expenses, and nothing is migrated from it to AWS. If DSQL rejects a migration, we can rewrite it and recreate the local database.
+**All data is disposable until the end of go-live.** The local database holds test data only, never real expenses, and nothing is migrated from it to AWS. AWS has fake data only until step G5 is done. If DSQL rejects a migration, we can rewrite it and recreate the local database.
 
 ## Sign-in: Cognito, later with Google
 
